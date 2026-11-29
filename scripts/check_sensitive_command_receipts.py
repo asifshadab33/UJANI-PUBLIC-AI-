@@ -253,8 +253,6 @@ REQUIRED_ORDERED_MARKERS = {
         "trim_cache(&tx",
         "tx.commit()",
     ),
-}
-
     ("history.rs", "save_task_history"): (
         "validate_history_values(",
         "settings_read_only(&app)?",
@@ -264,6 +262,8 @@ REQUIRED_ORDERED_MARKERS = {
         "let mut db = open(&app)?",
         "if !is_enabled(&db)?",
     ),
+}
+
 REQUIRED_MARKERS = {
     ("lib.rs", "execute_local_ai_task"): (
         "execution_outcome(&result",
