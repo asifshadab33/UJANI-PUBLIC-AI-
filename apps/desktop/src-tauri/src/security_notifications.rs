@@ -329,11 +329,13 @@ mod tests {
 
     #[test]
     fn preferences_are_versioned_strictly_deserialized_and_policy_filtered() {
-        let mut preferences = SecurityNotificationPreferences::default();
-        preferences.enabled = true;
-        preferences.destination_verified = true;
-        preferences.minimum_severity = SecurityNotificationSeverity::Error;
-        preferences.categories = vec![SecurityNotificationCategory::Integrity];
+        let mut preferences = SecurityNotificationPreferences {
+            enabled: true,
+            destination_verified: true,
+            minimum_severity: SecurityNotificationSeverity::Error,
+            categories: vec![SecurityNotificationCategory::Integrity],
+            ..SecurityNotificationPreferences::default()
+        };
 
         assert!(preferences.permits_event(
             SecurityNotificationSeverity::Critical,
@@ -427,12 +429,15 @@ mod tests {
 
     #[test]
     fn notifications_are_disabled_by_default_and_require_verified_opt_in() {
-        let mut preferences = SecurityNotificationPreferences::default();
-        assert!(!preferences.enabled);
-        assert!(preferences.validate().is_ok());
+        let defaults = SecurityNotificationPreferences::default();
+        assert!(!defaults.enabled);
+        assert!(defaults.validate().is_ok());
 
-        preferences.enabled = true;
-        preferences.categories.push(SecurityNotificationCategory::Integrity);
+        let mut preferences = SecurityNotificationPreferences {
+            enabled: true,
+            categories: vec![SecurityNotificationCategory::Integrity],
+            ..SecurityNotificationPreferences::default()
+        };
         assert_eq!(
             preferences.validate(),
             Err(NotificationPreferencesError::DestinationNotVerified)
@@ -470,11 +475,13 @@ mod tests {
 
     #[test]
     fn quiet_hours_are_bounded_and_must_have_distinct_endpoints() {
-        let mut preferences = SecurityNotificationPreferences::default();
-        preferences.quiet_hours_utc = Some(QuietHoursUtc {
-            start_minute: 60,
-            end_minute: 60,
-        });
+        let mut preferences = SecurityNotificationPreferences {
+            quiet_hours_utc: Some(QuietHoursUtc {
+                start_minute: 60,
+                end_minute: 60,
+            }),
+            ..SecurityNotificationPreferences::default()
+        };
         assert_eq!(
             preferences.validate(),
             Err(NotificationPreferencesError::InvalidQuietHours)
