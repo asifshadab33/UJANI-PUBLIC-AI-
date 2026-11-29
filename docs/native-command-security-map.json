@@ -551,16 +551,16 @@
       "capability": "history.save",
       "scope": "Caller-supplied prompt/output plus bounded mode/model/kind metadata",
       "effects": "Encrypted local history write; no external transfer",
-      "boundary": "Validate prompt (32 KiB), output (2 MiB) and metadata before receipt reservation; persist AES-256-GCM v3 with row/column/metadata AAD",
+      "boundary": "Read existing history settings through a read-only SQLite connection before receipt reservation or create-capable open; reject missing/disabled stores without creating storage. Recheck enabled state after writable open before key access, migration or write.",
       "receipt": "metadata-outcome-receipt",
-      "tests": "History AES-GCM v3 AAD and legacy migration tests; pre-receipt input-bound tests; static content-free receipt guard; missing-key detection and no-silent-key-replacement tests",
-      "status": "source-reviewed targeted privacy slice: bounded validation before receipt reservation and metadata-only receipt input; full IPC authorization review pending; if the vault key is missing while history rows exist, the DB is preserved and no replacement key is generated",
+      "tests": "History AES-GCM v3 AAD and legacy migration tests; pre-receipt input-bound tests; disabled/missing-store read-only preflight test; ordered source guard; static content-free receipt guard; missing-key detection and no-silent-key-replacement tests",
+      "status": "disabled-state read-only preflight prevents rejected saves from creating app-data storage; enabled path remains receipt-wrapped and rechecks the current setting after writable open; full IPC authorization review remains pending",
       "caller": "Registered Tauri IPC command; caller arguments are untrusted; recording requires history enabled and the OS credential vault; no external transfer",
       "data_classification": "Prompt/output remain encrypted local content; receipt digest covers only mode/model/kind and byte lengths, never content or content hashes",
       "consent": "Explicit opt-in history setting; no external transfer; history is disabled by default",
       "cancellation": "Synchronous bounded local DB operation with a 3-second SQLite busy timeout; no asynchronous runtime or network work",
       "resource_limits": "Prompt max 32 KiB and output max 2 MiB before receipt reservation; stored output capped at 64 KiB; 100 entries/30 days",
-      "failure_mode": "Reject invalid or oversized fields before receipt reservation; fail closed on key, AEAD, database or receipt errors; missing key with existing rows fails closed pending trusted key recovery or explicit history clearing"
+      "failure_mode": "Reject invalid input or a missing/disabled store before receipt reservation or writable open; recheck enabled state after writable open; fail closed on key, AEAD, database or receipt errors; missing key with existing rows fails closed pending trusted key recovery or explicit history clearing"
     },
     "history::list_task_history": {
       "classification": "persistent_local_maintenance",
