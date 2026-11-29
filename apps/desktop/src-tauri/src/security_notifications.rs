@@ -197,7 +197,11 @@ impl SecurityNotificationPreferences {
         severity: SecurityNotificationSeverity,
         category: SecurityNotificationCategory,
     ) -> bool {
-        if !self.enabled || !self.destination_verified || !self.categories.contains(&category) {
+        if self.validate().is_err()
+            || !self.enabled
+            || !self.destination_verified
+            || !self.categories.contains(&category)
+        {
             return false;
         }
         severity_rank(severity) >= severity_rank(self.minimum_severity)
