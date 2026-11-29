@@ -255,6 +255,15 @@ REQUIRED_ORDERED_MARKERS = {
     ),
 }
 
+    ("history.rs", "save_task_history"): (
+        "validate_history_values(",
+        "settings_read_only(&app)?",
+        "require_history_enabled(&current_settings)?",
+        "history_receipt_metadata(",
+        "with_local_state_receipt",
+        "let mut db = open(&app)?",
+        "if !is_enabled(&db)?",
+    ),
 REQUIRED_MARKERS = {
     ("lib.rs", "execute_local_ai_task"): (
         "execution_outcome(&result",
@@ -384,7 +393,10 @@ def main() -> None:
             "registered_local_preflight_invokes_picker_only_after_all_checks",
             "missing_or_malformed_native_folder_scope_fails_before_traversal",
         ),
-        "history.rs": ("read_only_settings_path_does_not_create_missing_storage",),
+        "history.rs": (
+            "read_only_settings_path_does_not_create_missing_storage",
+            "save_history_disabled_preflight_does_not_create_missing_storage",
+        ),
         "device_identity.rs": ("public_key_hex_is_fixed_width_and_lowercase",),
         "folder_import.rs": (
             "optional_model_identifier_allows_analysis_only_and_valid_models",
