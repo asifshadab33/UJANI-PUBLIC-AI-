@@ -403,6 +403,16 @@ mod tests {
     }
 
     #[test]
+    fn bounded_output_never_splits_a_four_byte_utf8_character() {
+        let text = format!("{}🧪tail", "a".repeat(MAX_OUTPUT_BYTES - 1));
+        let output = bounded_output(&text);
+        assert_eq!(output.len(), MAX_OUTPUT_BYTES - 1);
+        assert!(output.is_char_boundary(output.len()));
+        assert!(output.ends_with('a'));
+        assert!(std::str::from_utf8(output.as_bytes()).is_ok());
+    }
+
+    #[test]
     fn output_limit_preserves_utf8_boundaries() {
         let text = format!("{}x", "م".repeat(MAX_OUTPUT_BYTES / 2 + 10));
         let output = bounded_output(&text);
