@@ -90,6 +90,98 @@ impl SecurityNotificationMetadata {
     }
 }
 
+
+/// Categories are explicit so a future dispatcher cannot broaden delivery by default.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SecurityNotificationCategory {
+    Integrity,
+    PolicyDrift,
+    PermissionChange,
+    ProviderHealth,
+    LocalTaskFailure,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NotificationDeliveryMode {
+    Immediate,
+    Digest,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct QuietHoursUtc {
+    pub start_minute: u16,
+    pub end_minute: u16,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SecurityNotificationPreferences {
+    pub enabled: bool,
+    /// This is a verification state, not an address or proof by itself.
+    pub destination_verified: bool,
+    pub minimum_severity: SecurityNotificationSeverity,
+    pub categories: Vec<SecurityNotificationCategory>,
+    pub quiet_hours_utc: Option<QuietHoursUtc>,
+    pub delivery_mode: NotificationDeliveryMode,
+    pub max_messages_per_hour: u8,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NotificationPreferencesError {
+    DestinationNotVerified,
+    NoCategoriesSelected,
+    InvalidRateLimit,
+    InvalidQuietHours,
+    DuplicateCategory,
+}
+
+impl Default for SecurityNotificationPreferences {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            destination_verified: false,
+            minimum_severity: SecurityNotificationSeverity::Warning,
+            categories: Vec::new(),
+            quiet_hours_utc: None,
+            delivery_mode: NotificationDeliveryMode::Immediate,
+            max_messages_per_hour: 3,
+        }
+    }
+}
+
+impl SecurityNotificationPreferences {
+    /// Validate before persistence or dispatch. Disabled preferences remain valid
+    /// even when no destination has been configured or verified.
+    pub fn validate(&self) -> Result<(), NotificationPreferencesError> {
+        if !(1..=10).contains(&self.max_messages_per_hour) {
+            return Err(NotificationPreferencesError::InvalidRateLimit);
+        }
+        if let Some(hours) = self.quiet_hours_utc {
+            if hours.start_minute >= 1440
+                || hours.end_minute >= 1440
+                || hours.start_minute == hours.end_minute
+            {
+                return Err(NotificationPreferencesError::InvalidQuietHours);
+            }
+        }
+        for (index, category) in self.categories.iter().enumerate() {
+            if self.categories[index + 1..].contains(category) {
+                return Err(NotificationPreferencesError::DuplicateCategory);
+            }
+        }
+        if self.enabled {
+            if !self.destination_verified {
+                return Err(NotificationPreferencesError::DestinationNotVerified);
+            }
+            if self.categories.is_empty() {
+                return Err(NotificationPreferencesError::NoCategoriesSelected);
+            }
+        }
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -173,6 +265,76 @@ mod tests {
             )
             .unwrap_err(),
             NotificationMetadataError::InvalidSummary
+        );
+    }
+
+
+    #[test]
+    fn notifications_are_disabled_by_default_and_require_verified_opt_in() {
+        let mut preferences = SecurityNotificationPreferences::default();
+        assert!(!preferences.enabled);
+        assert!(preferences.validate().is_ok());
+
+        preferences.enabled = true;
+        preferences.categories.push(SecurityNotificationCategory::Integrity);
+        assert_eq!(
+            preferences.validate(),
+            Err(NotificationPreferencesError::DestinationNotVerified)
+        );
+        preferences.destination_verified = true;
+        assert!(preferences.validate().is_ok());
+    }
+
+    #[test]
+    fn notification_preferences_reject_empty_categories_duplicate_and_bad_rate() {
+        let mut preferences = SecurityNotificationPreferences {
+            enabled: true,
+            destination_verified: true,
+            ..SecurityNotificationPreferences::default()
+        };
+        assert_eq!(
+            preferences.validate(),
+            Err(NotificationPreferencesError::NoCategoriesSelected)
+        );
+        preferences.categories = vec![
+            SecurityNotificationCategory::Integrity,
+            SecurityNotificationCategory::Integrity,
+        ];
+        assert_eq!(
+            preferences.validate(),
+            Err(NotificationPreferencesError::DuplicateCategory)
+        );
+        preferences.categories = vec![SecurityNotificationCategory::Integrity];
+        preferences.max_messages_per_hour = 0;
+        assert_eq!(
+            preferences.validate(),
+            Err(NotificationPreferencesError::InvalidRateLimit)
+        );
+    }
+
+    #[test]
+    fn quiet_hours_are_bounded_and_must_have_distinct_endpoints() {
+        let mut preferences = SecurityNotificationPreferences::default();
+        preferences.quiet_hours_utc = Some(QuietHoursUtc {
+            start_minute: 60,
+            end_minute: 60,
+        });
+        assert_eq!(
+            preferences.validate(),
+            Err(NotificationPreferencesError::InvalidQuietHours)
+        );
+        preferences.quiet_hours_utc = Some(QuietHoursUtc {
+            start_minute: 1380,
+            end_minute: 420,
+        });
+        assert!(preferences.validate().is_ok());
+        preferences.quiet_hours_utc = Some(QuietHoursUtc {
+            start_minute: 1440,
+            end_minute: 420,
+        });
+        assert_eq!(
+            preferences.validate(),
+            Err(NotificationPreferencesError::InvalidQuietHours)
         );
     }
 
