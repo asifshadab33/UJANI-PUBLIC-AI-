@@ -408,6 +408,15 @@ fn settings_read_only(app: &AppHandle) -> Result<HistorySettings, String> {
     settings_read_only_at_path(&path)
 }
 
+fn require_history_enabled(settings: &HistorySettings) -> Result<(), String> {
+    if settings.enabled {
+        Ok(())
+    } else {
+        Err("Task history is disabled.".into())
+    }
+}
+
+
 #[cfg(test)]
 fn save(db:&mut Connection,prompt:&str,output:&str,mode:&str,model:&str,kind:&str,created_at:i64)->Result<i64,String>{
  if !is_enabled(db)? { return Err("Task history is disabled.".into()); }
@@ -488,8 +497,12 @@ pub fn save_task_history(
     model: String,
     kind: String,
 ) -> Result<i64, String> {
-    // Reject unbounded IPC input before receipt reservation or any content-derived work.
+    // Reject unbounded IPC input before any state inspection or receipt work.
     validate_history_values(&prompt, &output, &mode, &model, &kind)?;
+    // A disabled or not-yet-created history store must remain read-only. Do not
+    // reserve a receipt or call the create-capable open() path for a rejected save.
+    let current_settings = settings_read_only(&app)?;
+    require_history_enabled(&current_settings)?;
     let input = history_receipt_metadata(&mode, &model, &kind, prompt.len(), output.len())?;
     crate::with_local_state_receipt(&app, "history.entry.create", &input, || {
         let mut db = open(&app)?;
@@ -633,6 +646,20 @@ pub async fn clear_task_history(app: AppHandle) -> Result<(), String> {
   drop(db);
 
   assert!(settings_read_only_at_path(&path).unwrap().enabled);
+  fs::remove_dir_all(directory).unwrap();
+ }
+
+ #[test]
+ fn save_history_disabled_preflight_does_not_create_missing_storage() {
+  let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+  let directory = std::env::temp_dir().join(format!("ujani-history-save-preflight-{nonce}"));
+  fs::create_dir_all(&directory).unwrap();
+  let path = directory.join("task-history.sqlite3");
+
+  let current_settings = settings_read_only_at_path(&path).unwrap();
+  assert!(require_history_enabled(&current_settings).is_err());
+  assert!(!path.exists(), "a rejected history save must not create the database");
+
   fs::remove_dir_all(directory).unwrap();
  }
  fn test_key()->[u8;32]{crate::os_random_bytes::<32>().expect("OS CSPRNG should be available in tests")}
