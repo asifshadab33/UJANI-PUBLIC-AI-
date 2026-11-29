@@ -206,6 +206,29 @@ impl SecurityNotificationPreferences {
         }
         severity_rank(severity) >= severity_rank(self.minimum_severity)
     }
+
+    /// Apply the configured quiet-hours suppression to a UTC minute-of-day value.
+    /// The interval is start-inclusive/end-exclusive and supports midnight wrap.
+    /// Returns false for invalid preferences or an out-of-range clock value.
+    pub fn permits_event_at_utc_minute(
+        &self,
+        severity: SecurityNotificationSeverity,
+        category: SecurityNotificationCategory,
+        minute_of_day: u16,
+    ) -> bool {
+        if minute_of_day >= 1440 || !self.permits_event(severity, category) {
+            return false;
+        }
+        let Some(hours) = self.quiet_hours_utc else {
+            return true;
+        };
+        let suppressed = if hours.start_minute < hours.end_minute {
+            (hours.start_minute..hours.end_minute).contains(&minute_of_day)
+        } else {
+            minute_of_day >= hours.start_minute || minute_of_day < hours.end_minute
+        };
+        !suppressed
+    }
 }
 
 fn severity_rank(severity: SecurityNotificationSeverity) -> u8 {
@@ -340,6 +363,66 @@ mod tests {
             preferences.validate(),
             Err(NotificationPreferencesError::UnsupportedSchemaVersion)
         );
+    }
+
+    #[test]
+    fn quiet_hours_suppress_daytime_and_overnight_intervals_with_exact_boundaries() {
+        let mut preferences = SecurityNotificationPreferences {
+            enabled: true,
+            destination_verified: true,
+            categories: vec![SecurityNotificationCategory::Integrity],
+            quiet_hours_utc: Some(QuietHoursUtc {
+                start_minute: 60,
+                end_minute: 120,
+            }),
+            ..SecurityNotificationPreferences::default()
+        };
+
+        assert!(!preferences.permits_event_at_utc_minute(
+            SecurityNotificationSeverity::Critical,
+            SecurityNotificationCategory::Integrity,
+            60
+        ));
+        assert!(!preferences.permits_event_at_utc_minute(
+            SecurityNotificationSeverity::Critical,
+            SecurityNotificationCategory::Integrity,
+            119
+        ));
+        assert!(preferences.permits_event_at_utc_minute(
+            SecurityNotificationSeverity::Critical,
+            SecurityNotificationCategory::Integrity,
+            120
+        ));
+
+        preferences.quiet_hours_utc = Some(QuietHoursUtc {
+            start_minute: 1380,
+            end_minute: 420,
+        });
+        assert!(!preferences.permits_event_at_utc_minute(
+            SecurityNotificationSeverity::Critical,
+            SecurityNotificationCategory::Integrity,
+            23
+        ));
+        assert!(!preferences.permits_event_at_utc_minute(
+            SecurityNotificationSeverity::Critical,
+            SecurityNotificationCategory::Integrity,
+            419
+        ));
+        assert!(preferences.permits_event_at_utc_minute(
+            SecurityNotificationSeverity::Critical,
+            SecurityNotificationCategory::Integrity,
+            420
+        ));
+        assert!(preferences.permits_event_at_utc_minute(
+            SecurityNotificationSeverity::Critical,
+            SecurityNotificationCategory::Integrity,
+            1379
+        ));
+        assert!(!preferences.permits_event_at_utc_minute(
+            SecurityNotificationSeverity::Critical,
+            SecurityNotificationCategory::Integrity,
+            1440
+        ));
     }
 
     #[test]
