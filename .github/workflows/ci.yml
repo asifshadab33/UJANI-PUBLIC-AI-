@@ -117,7 +117,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          graph="$(cargo tree --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --prefix none)"
+          # cargo-audit scans the lockfile, including optional and target-specific
+          # dependencies. Build the diagnostic graph with the same broad scope so
+          # an advisory cannot appear "absent" merely because a feature is inactive.
+          graph="$(cargo tree --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --all-features --target all --prefix none)"
           for package in \
             glib@0.18.5 \
             proc-macro-error@1.0.4 \
@@ -131,7 +134,7 @@ jobs:
             version="${package#*@}"
             echo "::group::Reverse dependency path: ${package}"
             if grep -Fqx "${name} v${version}" <<< "${graph}"; then
-              cargo tree --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --invert "${package}"
+              cargo tree --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --all-features --target all --invert "${package}"
             else
               echo "${package} is not present in the locked desktop dependency graph (possibly remediated)."
             fi
