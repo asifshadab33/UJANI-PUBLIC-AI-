@@ -114,8 +114,10 @@ jobs:
         working-directory: apps/desktop/src-tauri
         run: cargo audit
       - name: Report reverse dependency paths for allowed desktop advisories
+        shell: bash
         run: |
           set -euo pipefail
+          graph="$(cargo tree --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --prefix none)"
           for package in \
             glib@0.18.5 \
             proc-macro-error@1.0.4 \
@@ -125,8 +127,14 @@ jobs:
             zvariant_derive@4.2.0 \
             chrono@0.4.45
           do
+            name="${package%@*}"
+            version="${package#*@}"
             echo "::group::Reverse dependency path: ${package}"
-            cargo tree --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --invert "${package}"
+            if grep -Fqx "${name} v${version}" <<< "${graph}"; then
+              cargo tree --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --invert "${package}"
+            else
+              echo "${package} is not present in the locked desktop dependency graph (possibly remediated)."
+            fi
             echo "::endgroup::"
           done
 
