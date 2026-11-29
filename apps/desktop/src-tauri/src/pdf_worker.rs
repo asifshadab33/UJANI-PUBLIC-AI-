@@ -252,6 +252,19 @@ mod tests {
         assert!(super::output_was_truncated(&"x".repeat(MAX_OUTPUT_BYTES + 1)));
     }
 
+    #[test]
+    fn bounded_output_never_splits_a_multibyte_utf8_character() {
+        // Place the first byte of a three-byte character at the final byte
+        // available in the output budget. The worker must back up to the
+        // previous UTF-8 boundary rather than emit an invalid prefix.
+        let text = format!("{}€tail", "a".repeat(MAX_OUTPUT_BYTES - 1));
+        let bounded = bounded_output(&text);
+        assert_eq!(bounded.len(), MAX_OUTPUT_BYTES - 1);
+        assert!(bounded.is_char_boundary(bounded.len()));
+        assert!(bounded.ends_with('a'));
+        assert!(std::str::from_utf8(bounded.as_bytes()).is_ok());
+    }
+
 
     #[cfg(target_os = "linux")]
     #[test]
@@ -387,6 +400,16 @@ mod tests {
         assert_eq!(source_content, ORIGINAL_CONTENT, "truncate/rename/unlink must not alter the source");
         assert_eq!(source_mode, 0o600, "fchmodat2 must not change source permissions");
         assert!(!target_exists, "rename must not create the target");
+    }
+
+    #[test]
+    fn bounded_output_never_splits_a_four_byte_utf8_character() {
+        let text = format!("{}🧪tail", "a".repeat(MAX_OUTPUT_BYTES - 1));
+        let output = bounded_output(&text);
+        assert_eq!(output.len(), MAX_OUTPUT_BYTES - 1);
+        assert!(output.is_char_boundary(output.len()));
+        assert!(output.ends_with('a'));
+        assert!(std::str::from_utf8(output.as_bytes()).is_ok());
     }
 
     #[test]
