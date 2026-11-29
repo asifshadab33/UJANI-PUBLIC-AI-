@@ -4,13 +4,13 @@
 //! filesystem path, command-line, packet or diagnostic-bundle field. Local Security
 //! Watch remains authoritative; this DTO is not evidence that email delivery exists.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 const MAX_IDENTIFIER_BYTES: usize = 128;
 const MAX_LABEL_BYTES: usize = 64;
 const MAX_SUMMARY_BYTES: usize = 240;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SecurityNotificationSeverity {
     Info,
@@ -92,7 +92,7 @@ impl SecurityNotificationMetadata {
 
 
 /// Categories are explicit so a future dispatcher cannot broaden delivery by default.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SecurityNotificationCategory {
     Integrity,
@@ -102,21 +102,25 @@ pub enum SecurityNotificationCategory {
     LocalTaskFailure,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum NotificationDeliveryMode {
     Immediate,
     Digest,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct QuietHoursUtc {
     pub start_minute: u16,
     pub end_minute: u16,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SecurityNotificationPreferences {
+    /// Versioned local preferences schema; unknown versions must be migrated explicitly.
+    pub schema_version: u16,
     pub enabled: bool,
     /// This is a verification state, not an address or proof by itself.
     pub destination_verified: bool,
@@ -134,11 +138,13 @@ pub enum NotificationPreferencesError {
     InvalidRateLimit,
     InvalidQuietHours,
     DuplicateCategory,
+    UnsupportedSchemaVersion,
 }
 
 impl Default for SecurityNotificationPreferences {
     fn default() -> Self {
         Self {
+            schema_version: 1,
             enabled: false,
             destination_verified: false,
             minimum_severity: SecurityNotificationSeverity::Warning,
@@ -154,6 +160,9 @@ impl SecurityNotificationPreferences {
     /// Validate before persistence or dispatch. Disabled preferences remain valid
     /// even when no destination has been configured or verified.
     pub fn validate(&self) -> Result<(), NotificationPreferencesError> {
+        if self.schema_version != 1 {
+            return Err(NotificationPreferencesError::UnsupportedSchemaVersion);
+        }
         if !(1..=10).contains(&self.max_messages_per_hour) {
             return Err(NotificationPreferencesError::InvalidRateLimit);
         }
@@ -179,6 +188,28 @@ impl SecurityNotificationPreferences {
             }
         }
         Ok(())
+    }
+
+    /// Whether an event is eligible under the local category and severity policy.
+    /// Quiet-hours scheduling and delivery rate limiting remain dispatcher duties.
+    pub fn permits_event(
+        &self,
+        severity: SecurityNotificationSeverity,
+        category: SecurityNotificationCategory,
+    ) -> bool {
+        if !self.enabled || !self.destination_verified || !self.categories.contains(&category) {
+            return false;
+        }
+        severity_rank(severity) >= severity_rank(self.minimum_severity)
+    }
+}
+
+fn severity_rank(severity: SecurityNotificationSeverity) -> u8 {
+    match severity {
+        SecurityNotificationSeverity::Info => 1,
+        SecurityNotificationSeverity::Warning => 2,
+        SecurityNotificationSeverity::Error => 3,
+        SecurityNotificationSeverity::Critical => 4,
     }
 }
 
@@ -268,6 +299,44 @@ mod tests {
         );
     }
 
+
+    #[test]
+    fn preferences_are_versioned_strictly_deserialized_and_policy_filtered() {
+        let mut preferences = SecurityNotificationPreferences::default();
+        preferences.enabled = true;
+        preferences.destination_verified = true;
+        preferences.minimum_severity = SecurityNotificationSeverity::Error;
+        preferences.categories = vec![SecurityNotificationCategory::Integrity];
+
+        assert!(preferences.permits_event(
+            SecurityNotificationSeverity::Critical,
+            SecurityNotificationCategory::Integrity
+        ));
+        assert!(!preferences.permits_event(
+            SecurityNotificationSeverity::Warning,
+            SecurityNotificationCategory::Integrity
+        ));
+        assert!(!preferences.permits_event(
+            SecurityNotificationSeverity::Critical,
+            SecurityNotificationCategory::ProviderHealth
+        ));
+
+        let encoded = serde_json::to_vec(&preferences).unwrap();
+        let decoded: SecurityNotificationPreferences = serde_json::from_slice(&encoded).unwrap();
+        assert_eq!(decoded, preferences);
+
+        let unknown = String::from_utf8(encoded).unwrap().replace(
+            "\"schema_version\":1",
+            "\"schema_version\":1,\"unexpected\":true"
+        );
+        assert!(serde_json::from_str::<SecurityNotificationPreferences>(&unknown).is_err());
+
+        preferences.schema_version = 2;
+        assert_eq!(
+            preferences.validate(),
+            Err(NotificationPreferencesError::UnsupportedSchemaVersion)
+        );
+    }
 
     #[test]
     fn notifications_are_disabled_by_default_and_require_verified_opt_in() {
