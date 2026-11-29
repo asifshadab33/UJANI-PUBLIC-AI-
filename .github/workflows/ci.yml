@@ -138,7 +138,7 @@ jobs:
             else
               locked="$(python3 -c 'import sys, tomllib; data=tomllib.loads(sys.stdin.read()); name, version=sys.argv[1:3]; print("yes" if any(p.get("name")==name and p.get("version")==version for p in data.get("package", [])) else "no")' "${name}" "${version}" < apps/desktop/src-tauri/Cargo.lock)"
               if [[ "${locked}" == "yes" ]]; then
-                echo "${package} remains in Cargo.lock but is not reachable in the all-features/all-targets resolved graph; inspect for stale lockfile residue or resolver/target differences."
+                echo "${package} remains in Cargo.lock but is not activated in this workspace's all-features/all-targets graph; it may be an optional dependency feature, target-specific dependency, or stale lockfile residue. This is not a remediation claim."
               else
                 echo "${package} is absent from the desktop lockfile."
               fi
