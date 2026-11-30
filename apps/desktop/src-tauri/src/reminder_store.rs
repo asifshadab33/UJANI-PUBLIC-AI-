@@ -450,8 +450,12 @@ fn manage_blocking(app: AppHandle, request: ReminderRequest) -> Result<ReminderR
     }
 }
 
-fn destructive_confirmation(request: &ReminderRequest) -> Result<Option<(&'static str, &'static str)>, String> {
+fn native_confirmation(request: &ReminderRequest) -> Result<Option<(&'static str, &'static str)>, String> {
     match request {
+        ReminderRequest::SetEnabled { enabled: true } => Ok(Some((
+            "Enable local reminders",
+            "Enable the optional UJANI local reminder list? Reminder titles, notes and due times are stored encrypted on this device using your operating-system credential vault. No cloud service is contacted. Background scheduling and OS notifications are not enabled, and UJANI will not wake your device. You can disable local reminders at any time. Continue?",
+        ))),
         ReminderRequest::Delete { id } => {
             // Reject malformed caller-controlled identifiers before asking the user to approve anything.
             valid_id(id)?;
@@ -467,10 +471,9 @@ fn destructive_confirmation(request: &ReminderRequest) -> Result<Option<(&'stati
         _ => Ok(None),
     }
 }
-
 #[tauri::command]
 pub async fn manage_local_reminders(app: AppHandle, request: ReminderRequest) -> Result<ReminderResponse, String> {
-    if let Some((title, message)) = destructive_confirmation(&request)? {
+    if let Some((title, message)) = native_confirmation(&request)? {
         let approved = crate::native_consent::confirm_native(
             &app,
             title,
@@ -480,7 +483,11 @@ pub async fn manage_local_reminders(app: AppHandle, request: ReminderRequest) ->
         )
         .await;
         if !approved {
-            return Err("Reminder deletion was declined, cancelled or timed out. No data was changed.".into());
+            return Err(match &request {
+                ReminderRequest::SetEnabled { enabled: true } =>
+                    "Local reminders were not enabled because native confirmation was declined, cancelled or timed out. No data was changed.",
+                _ => "Reminder deletion was declined, cancelled or timed out. No data was changed.",
+            }.into());
         }
     }
 
@@ -493,12 +500,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn destructive_reminder_actions_require_native_confirmation_and_validate_delete_ids_first() {
-        assert!(destructive_confirmation(&ReminderRequest::Delete { id: "r-test".into() }).unwrap().is_some());
-        assert!(destructive_confirmation(&ReminderRequest::Delete { id: "../escape".into() }).is_err());
-        assert!(destructive_confirmation(&ReminderRequest::ClearAll).unwrap().is_some());
-        assert!(destructive_confirmation(&ReminderRequest::GetSettings).unwrap().is_none());
-        assert!(destructive_confirmation(&ReminderRequest::List).unwrap().is_none());
+    fn native_confirmation_requires_opt_in_and_destructive_approval() {
+        let enable = native_confirmation(&ReminderRequest::SetEnabled { enabled: true }).unwrap().unwrap();
+        assert_eq!(enable.0, "Enable local reminders");
+        assert!(enable.1.contains("encrypted on this device"));
+        assert!(enable.1.contains("operating-system credential vault"));
+        assert!(enable.1.contains("No cloud service"));
+        assert!(enable.1.contains("Background scheduling and OS notifications are not enabled"));
+
+        assert!(native_confirmation(&ReminderRequest::SetEnabled { enabled: false }).unwrap().is_none());
+        assert!(native_confirmation(&ReminderRequest::Delete { id: "r-test".into() }).unwrap().is_some());
+        assert!(native_confirmation(&ReminderRequest::Delete { id: "../escape".into() }).is_err());
+        assert!(native_confirmation(&ReminderRequest::ClearAll).unwrap().is_some());
+        assert!(native_confirmation(&ReminderRequest::GetSettings).unwrap().is_none());
+        assert!(native_confirmation(&ReminderRequest::List).unwrap().is_none());
     }
 
     fn reminder() -> LocalReminder {

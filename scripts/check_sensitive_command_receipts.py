@@ -31,6 +31,11 @@ FORBIDDEN_MARKERS = {
 }
 
 REQUIRED_POLICY_MARKERS = {
+    ("reminder_store.rs", "manage_local_reminders"): (
+        "native_confirmation(&request)?",
+        "native_consent::confirm_native",
+        "tauri::async_runtime::spawn_blocking",
+    ),
     ("lib.rs", "execute_local_ai_task"): ("plan_local_task(", "local_plan.accepted"),
     ("lib.rs", "get_security_provider_status"): (
         "validate_security_provider_ids",
@@ -121,6 +126,11 @@ REQUIRED_POLICY_MARKERS = {
 }
 
 REQUIRED_ORDERED_MARKERS = {
+    ("reminder_store.rs", "manage_local_reminders"): (
+        "native_confirmation(&request)?",
+        "native_consent::confirm_native",
+        "tauri::async_runtime::spawn_blocking",
+    ),
     ("lib.rs", "execute_cloud_ai_task"): (
         "security_store::reserve_execution_receipt_slot",
         "ujani_core::policy_gate::parse_data_class",
@@ -354,6 +364,7 @@ def main() -> None:
         require_ordered_markers(path, name, function_body(path, name), markers)
 
     required_tests = {
+        "reminder_store.rs": ("native_confirmation_requires_opt_in_and_destructive_approval",),
         "search_cache.rs": (
             "cache_store_receipt_input_uses_only_non_sensitive_flags",
         ),
