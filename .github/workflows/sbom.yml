@@ -1,0 +1,70 @@
+name: UJANI Public SBOM
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "29 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-sbom-${{ github.event_name == 'schedule' && github.run_id || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sbom:
+    name: Generate locked Rust and frontend SBOMs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - name: Install pinned CycloneDX Rust generator
+        run: cargo install cargo-cyclonedx --version 0.5.10 --locked
+
+      - name: Generate core Rust SBOM from the locked workspace
+        run: cargo cyclonedx --manifest-path Cargo.toml --format json --spec-version 1.7 --all-features --target all --override-filename ujani-public-core
+
+      - name: Generate desktop Rust SBOM from the locked Tauri workspace
+        run: cargo cyclonedx --manifest-path apps/desktop/src-tauri/Cargo.toml --format json --spec-version 1.7 --all-features --target all --override-filename ujani-public-desktop
+
+      - name: Install locked frontend dependencies without lifecycle scripts
+        working-directory: apps/desktop
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Generate frontend CycloneDX SBOM
+        working-directory: apps/desktop
+        run: npm sbom --sbom-format cyclonedx --sbom-type application > ../../ujani-public-frontend.cdx.json
+
+      - name: Collect SBOMs and record artifact digests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p sbom
+          for file in ujani-public-core.json ujani-public-desktop.json ujani-public-frontend.cdx.json; do
+            test -s "$file"
+            cp "$file" sbom/
+          done
+          sha256sum sbom/* > sbom/SHA256SUMS
+          for file in sbom/*.json; do
+            node -e 'const fs=require("node:fs"); const p=process.argv[1]; const bom=JSON.parse(fs.readFileSync(p,"utf8")); if (bom.bomFormat !== "CycloneDX" || !bom.components) { throw new Error("Invalid or unexpected CycloneDX SBOM: "+p); }' "$file"
+          done
+
+      - name: Upload SBOM evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ujani-public-sbom-${{ github.sha }}
+          path: sbom/
+          if-no-files-found: error
+          retention-days: 30
