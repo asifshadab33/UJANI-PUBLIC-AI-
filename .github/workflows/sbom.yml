@@ -53,13 +53,13 @@ jobs:
           set -euo pipefail
           mkdir -p sbom
           mapfile -d '' candidates < <(
-            find . -type f \( -name '*.cdx.json' -o -name '*.bom.json' -o -name 'bom.json' \) \
+            find . -type f \( -name 'ujani-public-core.json' -o -name 'ujani-public-desktop.json' -o -name 'ujani-public-frontend.cdx.json' \) \
               -not -path './.git/*' \
               -not -path './apps/desktop/node_modules/*' \
               -not -path './sbom/*' -print0 | sort -z
           )
           if [[ "${#candidates[@]}" -ne 3 ]]; then
-            printf 'Expected exactly 3 SBOM files (core, desktop, frontend); found %s. Candidates:\n' "${#candidates[@]}"
+            printf 'Expected exactly 3 Public SBOM files; found %s. Candidates:\n' "${#candidates[@]}"
             printf '  %s\n' "${candidates[@]}"
             exit 1
           fi
