@@ -1,7 +1,7 @@
 # Dependency advisory triage
 
 **Snapshot:** 2026-11-30  
-**Evidence:** Public dependency-fix PR #499. The RustSec workflow passed on the lockfile-patch commit `ba80baf8fc973acc0df265e5ac4c1630eb240b71`. The current PR head `7f2094cdc37f56df7a66ca3ea6ec701f14052378` adds only this evidence-document correction; RustSec was not rerun for that documentation-only commit.
+**Evidence:** Public dependency-fix PR #499. The RustSec workflow passed on the dependency-lockfile patch commit `ba80baf8fc973acc0df265e5ac4c1630eb240b71`. Subsequent commits in this PR change only this evidence documentation; the Cargo lockfiles and dependency graph are unchanged.
 
 This register distinguishes a patched vulnerability from maintenance and soundness warnings. A successful `cargo audit` job does not mean every warning is risk-free.
 
@@ -18,7 +18,7 @@ This register distinguishes a patched vulnerability from maintenance and soundne
 | RUSTSEC-2026-0370 — `zvariant` | 4.2.0 | B candidate — unmaintained | Reverse dependency and platform-specific usage review pending. No ignore entry. |
 | RUSTSEC-2026-0372 — `zvariant_derive` | 4.2.0 | B candidate — unmaintained | Reverse dependency and build/runtime usage review pending. No ignore entry. |
 
-The RustSec workflow on the lockfile-patch commit reported seven allowed warnings and no blocking vulnerability after the curve25519-dalek update. The warning count is not an approval of the remaining advisories.
+The RustSec workflow on the dependency-lockfile patch commit reported seven allowed warnings and no blocking vulnerability after the curve25519-dalek update. Later documentation-only commits do not change that dependency graph. The warning count is not an approval of the remaining advisories.
 
 ## Required next evidence
 
