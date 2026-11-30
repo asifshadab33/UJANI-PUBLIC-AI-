@@ -111,7 +111,9 @@ pub async fn find_duplicate_files(
         &token,
         fresh_snapshot.as_ref().map_err(Clone::clone),
         &["file.duplicates.preview"],
-        move || tauri::async_runtime::spawn_blocking(move || scan_duplicates(&folder, &scan_token)),
+        move || {
+            tauri::async_runtime::spawn_blocking(move || scan_duplicates(&folder, &scan_token))
+        },
     )?;
     let result = tokio::select! {
         _ = token.cancelled() => Err("Duplicate scan cancelled by user.".to_string()),
