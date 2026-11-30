@@ -58,7 +58,7 @@ jobs:
           done
           sha256sum sbom/* > sbom/SHA256SUMS
           for file in sbom/*.json; do
-            node -e 'const fs=require("node:fs"); const p=process.argv[1]; const bom=JSON.parse(fs.readFileSync(p,"utf8")); if (bom.bomFormat !== "CycloneDX" || !bom.components) { throw new Error("Invalid or unexpected CycloneDX SBOM: "+p); }' "$file"
+            node -e 'const fs=require("node:fs"); const p=process.argv[1]; const bom=JSON.parse(fs.readFileSync(p,"utf8")); if (bom.bomFormat !== "CycloneDX" || typeof bom.specVersion !== "string") { throw new Error("Invalid CycloneDX SBOM root: "+p); }' "$file"
           done
 
       - name: Upload SBOM evidence
