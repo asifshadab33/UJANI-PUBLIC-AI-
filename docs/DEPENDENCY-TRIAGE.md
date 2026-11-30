@@ -1,7 +1,7 @@
 # Dependency advisory triage
 
 **Snapshot:** 2026-11-30  
-**Evidence:** Public dependency-fix PR #499, exact-head RustSec check at `700cf158b8061f6122336454484167d70238bb63`.
+**Evidence:** Public dependency-fix PR #499, RustSec workflow run attached to exact PR head `ba80baf8fc973acc0df265e5ac4c1630eb240b71`.
 
 This register distinguishes a patched vulnerability from maintenance and soundness warnings. A successful `cargo audit` job does not mean every warning is risk-free.
 
@@ -18,7 +18,7 @@ This register distinguishes a patched vulnerability from maintenance and soundne
 | RUSTSEC-2026-0370 — `zvariant` | 4.2.0 | B candidate — unmaintained | Reverse dependency and platform-specific usage review pending. No ignore entry. |
 | RUSTSEC-2026-0372 — `zvariant_derive` | 4.2.0 | B candidate — unmaintained | Reverse dependency and build/runtime usage review pending. No ignore entry. |
 
-The exact-head PR #499 audit reported seven allowed warnings and no blocking vulnerability after the curve25519-dalek update. The warning count is not an approval of the remaining advisories.
+The RustSec workflow attached to the exact PR #499 head reported seven allowed warnings and no blocking vulnerability after the curve25519-dalek update. The warning count is not an approval of the remaining advisories.
 
 ## Required next evidence
 
