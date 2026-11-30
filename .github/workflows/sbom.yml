@@ -51,10 +51,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          set -euo pipefail
           mkdir -p sbom
-          for file in crates/ujani-core/ujani-public-core.cdx.json apps/desktop/src-tauri/ujani-public-desktop.cdx.json ujani-public-frontend.cdx.json; do
+          mapfile -d '' candidates < <(
+            find . -type f \\( -name '*.cdx.json' -o -name '*.bom.json' -o -name 'bom.json' \\) \\
+              -not -path './.git/*' \\
+              -not -path './apps/desktop/node_modules/*' \\
+              -not -path './sbom/*' -print0 | sort -z
+          )
+          if [[ "${#candidates[@]}" -ne 3 ]]; then
+            printf 'Expected exactly 3 SBOM files (core, desktop, frontend); found %s. Candidates:\\n' "${#candidates[@]}"
+            printf '  %s\\n' "${candidates[@]}"
+            exit 1
+          fi
+          for file in "${candidates[@]}"; do
             test -s "$file"
-            cp "$file" "sbom/$(basename "$file")"
+            relative_path="${file#./}"
+            destination="${relative_path//\\//__}"
+            cp "$file" "sbom/$destination"
           done
           sha256sum sbom/*.json > sbom/SHA256SUMS
 
