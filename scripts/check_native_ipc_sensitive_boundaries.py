@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""Guard reviewed ordering at high-risk Public AI native IPC boundaries.
+
+This source-order check is deliberately conservative: it detects accidental
+removal/reordering of known preflight gates. It is not a Rust parser, runtime
+authorization proof, or substitute for handler-level negative tests.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / "apps/desktop/src-tauri/src/lib.rs"
+FOLDER_SOURCE = ROOT / "apps/desktop/src-tauri/src/folder_import.rs"
+
+
+def command_body(source: str, name: str) -> str:
+    marker = f"async fn {name}("
+    start = source.find(marker)
+    if start < 0:
+        raise ValueError(f"native command {name} is missing")
+    end = source.find("\n#[tauri::command]", start)
+    if end < 0:
+        end = len(source)
+    return source[start:end]
+
+
+def require_order(name: str, body: str, markers: tuple[str, ...]) -> None:
+    positions = []
+    for marker in markers:
+        position = body.find(marker)
+        if position < 0:
+            raise ValueError(f"{name}: required security gate is missing: {marker}")
+        positions.append(position)
+    if positions != sorted(positions) or len(set(positions)) != len(positions):
+        raise ValueError(f"{name}: security gates are not in the required order: {markers}")
+
+
+def check_source(source: str, folder_source: str) -> None:
+    cloud = command_body(source, "execute_cloud_ai_task")
+    require_order(
+        "execute_cloud_ai_task",
+        cloud,
+        (
+            "reserve_execution_receipt_slot(",
+            "evaluate_registered_external_transfer(",
+            "cloud_gateway::validate_request(",
+            "native_consent::confirm_native(",
+            "reserve_cloud_tokens(",
+            "cloud_gateway::execute(",
+            "dispatch_started = true",
+        ),
+    )
+
+    model_pull = command_body(source, "pull_ollama_model")
+    require_order(
+        "pull_ollama_model",
+        model_pull,
+        (
+            "with_verified_model_download_preflight(|| ())?",
+            "native_consent::confirm_native(",
+            "reserve_execution_receipt_slot(",
+            "ollama::pull_model(",
+        ),
+    )
+    model_preflight = source.find("fn with_verified_model_download_preflight")
+    model_preflight_end = source.find("\n#[cfg(test)]", model_preflight)
+    if model_preflight < 0 or model_preflight_end < 0:
+        raise ValueError("pull_ollama_model: shared model-download preflight helper is missing")
+    model_preflight_body = source[model_preflight:model_preflight_end]
+    if "if !model_download_preflight_ready()" not in model_preflight_body or "return Err(" not in model_preflight_body:
+        raise ValueError("pull_ollama_model: shared model-download preflight must fail closed before invoking its callback")
+    if "fn model_download_preflight_ready() -> bool {\n    false\n}" not in source:
+        raise ValueError(
+            "pull_ollama_model: managed downloads must remain disabled until "
+            "artifact provenance and daemon storage verification are implemented"
+        )
+
+    document = command_body(source, "execute_document_workflow")
+    require_order(
+        "execute_document_workflow",
+        document,
+        (
+            "task_engine::validate_document_request(",
+            "validate_document_workflow_content(",
+            "register_active_task(",
+            "get_capability_snapshot_for_task(",
+            "plan_task_graph(",
+            "LocalTaskEngine::process_document(",
+        ),
+    )
+
+    folder = command_body(folder_source, "process_selected_folder")
+    signature = folder.split(") ->", 1)[0]
+    if "path:" in signature or "folder_path" in signature:
+        raise ValueError(
+            "process_selected_folder: webview-supplied filesystem paths are forbidden"
+        )
+    require_order(
+        "process_selected_folder",
+        folder,
+        (
+            "validate_optional_model_identifier(",
+            "register_active_task(",
+            "get_capability_snapshot_for_task(",
+            "require_local_operation(",
+            "blocking_pick_folder(",
+            "fresh_capability_snapshot",
+            "run_folder_read_preflight(",
+            "collect_selected_folder(",
+            "local_receipt_context(",
+            "run_managed_task_registered(",
+        ),
+    )
+
+    pdf = command_body(source, "process_selected_pdf")
+    require_order(
+        "process_selected_pdf",
+        pdf,
+        (
+            "validate_model_identifier(",
+            "task_engine::validate_pdf_metadata(",
+            "validate_bounded_pdf_encoded_length(",
+            "register_active_task(",
+            "get_capability_snapshot_for_task(",
+            "require_local_operation(",
+            "decode_pdf_upload_off_thread(",
+            "local_receipt_context(",
+            "run_managed_task_registered(",
+        ),
+    )
+
+
+def main() -> int:
+    try:
+        check_source(
+            SOURCE.read_text(encoding="utf-8"),
+            FOLDER_SOURCE.read_text(encoding="utf-8"),
+        )
+    except (OSError, ValueError) as error:
+        print(f"Native IPC sensitive-boundary guard failed: {error}")
+        return 1
+    print(
+        "Native IPC sensitive-boundary ordering passed for cloud transfer, "
+        "managed model pull and PDF processing. This is a source-order guard "
+        "only; runtime denial-before-side-effect tests and OS/device evidence "
+        "remain separate requirements."
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

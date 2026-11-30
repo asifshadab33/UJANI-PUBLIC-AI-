@@ -1129,11 +1129,34 @@ fn model_download_preflight_ready() -> bool {
     false
 }
 
+/// Keep the side-effecting download path behind the same readiness gate used by
+/// the command. The closure is intentionally lazy so a denied preflight cannot
+/// accidentally start a network request or mutate the Ollama model store.
+fn with_verified_model_download_preflight<T>(
+    start: impl FnOnce() -> T,
+) -> Result<T, String> {
+    if !model_download_preflight_ready() {
+        return Err("UJANI-managed model downloads are temporarily disabled because UJANI cannot verify the exact registry artifact digest, licence, download size, or the Ollama daemon's actual model-store path and free space. You may install a model directly through your trusted Ollama interface after checking its source, licence and available storage, then refresh UJANI's model inventory.".into());
+    }
+    Ok(start())
+}
+
 #[cfg(test)]
 mod model_download_preflight_tests {
+    use std::cell::Cell;
+
     #[test]
     fn managed_model_downloads_stay_disabled_without_artifact_and_storage_evidence() {
         assert!(!super::model_download_preflight_ready());
+    }
+
+    #[test]
+    fn failed_model_download_preflight_does_not_start_side_effecting_work() {
+        let started = Cell::new(false);
+        let result = super::with_verified_model_download_preflight(|| started.set(true));
+
+        assert!(result.is_err());
+        assert!(!started.get());
     }
 }
 
@@ -1146,9 +1169,7 @@ async fn pull_ollama_model(
     model: String,
     mode: String,
 ) -> Result<(), String> {
-    if !model_download_preflight_ready() {
-        return Err("UJANI-managed model downloads are temporarily disabled because UJANI cannot verify the exact registry artifact digest, licence, download size, or the Ollama daemon's actual model-store path and free space. You may install a model directly through your trusted Ollama interface after checking its source, licence and available storage, then refresh UJANI's model inventory.".into());
-    }
+    with_verified_model_download_preflight(|| ())?;
     if mode == "fortress" {
         return Err("Fortress mode blocks model downloads because they require internet access.".into());
     }
