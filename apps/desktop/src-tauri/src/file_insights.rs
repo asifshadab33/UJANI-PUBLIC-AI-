@@ -69,8 +69,18 @@ pub async fn find_large_files(
     }
     super::emit_task_progress(&app, &task_id, "scanning", "Reading file metadata in the selected folder.", 10);
 
-    let worker_token = token.clone();
-    let worker = tauri::async_runtime::spawn_blocking(move || scan_large_files(&folder, min_size_bytes, &worker_token));
+    // Revalidate the local capability snapshot after the native picker returns.
+    // A stale pre-picker decision must not authorize a later filesystem traversal.
+    let fresh_snapshot = super::get_selected_folder_capability_snapshot_for_task(&token).await;
+    let scan_token = token.clone();
+    let worker = super::run_selected_folder_preflight(
+        &token,
+        fresh_snapshot.as_ref().map_err(Clone::clone),
+        &["file.large_files.preview"],
+        move || tauri::async_runtime::spawn_blocking(move || {
+            scan_large_files(&folder, min_size_bytes, &scan_token)
+        }),
+    )?;
     let result = tokio::select! {
         _ = token.cancelled() => Err("Large-file scan cancelled by user.".to_string()),
         outcome = tokio::time::timeout(Duration::from_secs(SCAN_TIMEOUT_SECS), worker) => {
