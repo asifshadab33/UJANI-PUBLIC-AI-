@@ -103,8 +103,16 @@ pub async fn find_duplicate_files(
     }
     super::emit_task_progress(&app, &task_id, "scanning", "Scanning the selected folder for duplicates.", 10);
 
-    let worker_token = token.clone();
-    let worker = tauri::async_runtime::spawn_blocking(move || scan_duplicates(&folder, &worker_token));
+    // The user may leave the picker open while device resources change. Re-read
+    // capabilities after selection and before the first directory traversal.
+    let fresh_snapshot = super::get_selected_folder_capability_snapshot_for_task(&token).await;
+    let scan_token = token.clone();
+    let worker = super::run_selected_folder_preflight(
+        &token,
+        fresh_snapshot.as_ref().map_err(Clone::clone),
+        &["file.duplicates.preview"],
+        move || tauri::async_runtime::spawn_blocking(move || scan_duplicates(&folder, &scan_token)),
+    )?;
     let result = tokio::select! {
         _ = token.cancelled() => Err("Duplicate scan cancelled by user.".to_string()),
         outcome = tokio::time::timeout(std::time::Duration::from_secs(SCAN_TIMEOUT_SECS), worker) => {
