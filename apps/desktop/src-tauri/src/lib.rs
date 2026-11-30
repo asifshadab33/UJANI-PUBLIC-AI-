@@ -584,6 +584,30 @@ mod selected_folder_preflight_regressions {
     }
 
     #[test]
+    fn stale_post_picker_snapshot_denies_every_metadata_scan_before_traversal() {
+        let stale = snapshot(vec![capability("cpu", CapabilityState::Unknown)], 4096);
+        for operation in [
+            "file.duplicates.preview",
+            "file.large_files.preview",
+            "file.recent.preview",
+        ] {
+            let token = CancellationToken::new();
+            let traversal_started = Cell::new(false);
+            let result = run_selected_folder_preflight(
+                &token,
+                Ok(&stale),
+                &[operation],
+                || traversal_started.set(true),
+            );
+            assert!(result.is_err(), "stale capability unexpectedly allowed {operation}");
+            assert!(
+                !traversal_started.get(),
+                "filesystem traversal started after stale capability for {operation}"
+            );
+        }
+    }
+
+    #[test]
     fn optional_pdf_search_requires_its_own_capability_before_picker() {
         let snapshot = snapshot(cpu_ready(), 4096);
         let token = CancellationToken::new();
