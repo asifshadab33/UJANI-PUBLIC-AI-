@@ -52,7 +52,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p sbom
-          for file in ujani-public-core.cdx.json apps/desktop/src-tauri/ujani-public-desktop.cdx.json ujani-public-frontend.cdx.json; do
+          for file in crates/ujani-core/ujani-public-core.cdx.json apps/desktop/src-tauri/ujani-public-desktop.cdx.json ujani-public-frontend.cdx.json; do
             test -s "$file"
             cp "$file" "sbom/$(basename "$file")"
           done
