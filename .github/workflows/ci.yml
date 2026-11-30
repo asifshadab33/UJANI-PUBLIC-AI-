@@ -4,7 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    # Keep dependent security/onboarding PRs on the same full validation path.
+    branches: [main, security/curve25519-dalek-5.1.0-20261130, security/ipc-policy-manifest-parity-2026-11-29]
   # Run the full validation suite nightly (UTC); pull requests and main pushes remain immediate.
   schedule:
     - cron: "13 2 * * *"
