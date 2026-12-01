@@ -54,22 +54,22 @@ const categories: Category[] = [
 ];
 
 export default function IntegrationDirectory() {
-  return <section id="integration-directory" tabIndex={-1} aria-labelledby="integration-directory-title" style={{ margin: "1rem 0 2rem", padding: "1rem", border: "1px solid var(--border, #d1d5db)", borderRadius: "12px", scrollMarginTop: "1rem" }}>
-    <h2 id="integration-directory-title" style={{ margin: 0, fontSize: "1.1rem" }}>External tools directory</h2>
-    <p style={{ margin: "0.35rem 0 0.75rem", opacity: 0.8 }}>Optional links only — these are not connected accounts. No credentials or user data are sent by UJANI when this directory is displayed. Entries are free tiers, open-source projects or public resources; providers may change limits, terms or availability.</p>
-    <div style={{ display: "grid", gap: "1rem" }}>
+  return <section id="integration-directory" tabIndex={-1} aria-labelledby="integration-directory-title" className="integration-directory">
+    <h2 id="integration-directory-title" className="integration-directory__title">External tools directory</h2>
+    <p className="integration-directory__intro">Optional links only — these are not connected accounts. No credentials or user data are sent by UJANI when this directory is displayed. Entries are free tiers, open-source projects or public resources; providers may change limits, terms or availability.</p>
+    <div className="integration-directory__categories">
       {categories.map((category) => <section key={category.name} aria-labelledby={`integration-${category.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}>
-        <h3 id={`integration-${category.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} style={{ margin: "0 0 0.5rem", fontSize: "1rem" }}>{category.name}</h3>
-        <ul style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "0.65rem", listStyle: "none", padding: 0, margin: 0 }}>
-          {category.items.map((item) => <li key={item.name} style={{ padding: "0.7rem", border: "1px solid var(--border, #d1d5db)", borderRadius: "8px" }}>
-            <div style={{ fontWeight: 600 }}>{item.name}</div>
-            <div style={{ fontSize: "0.75rem", opacity: 0.75 }}>{item.access}</div>
-            <p style={{ margin: "0.35rem 0", fontSize: "0.85rem" }}>{item.description}</p>
+        <h3 id={`integration-${category.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} className="integration-directory__category-title">{category.name}</h3>
+        <ul className="integration-directory__items">
+          {category.items.map((item) => <li key={item.name} className="integration-directory__item">
+            <div className="integration-directory__name">{item.name}</div>
+            <div className="integration-directory__access">{item.access}</div>
+            <p className="integration-directory__description">{item.description}</p>
             <a href={item.url} target="_blank" rel="noopener noreferrer">Visit {item.name}</a>
           </li>)}
         </ul>
       </section>)}
     </div>
-    <p style={{ margin: "0.75rem 0 0", fontSize: "0.8rem", opacity: 0.75 }}>External providers have their own accounts, terms, privacy policies and retention practices. Opening a link leaves UJANI. Check the destination and avoid sharing sensitive information unless you trust the provider.</p>
+    <p className="integration-directory__footnote">External providers have their own accounts, terms, privacy policies and retention practices. Opening a link leaves UJANI. Check the destination and avoid sharing sensitive information unless you trust the provider.</p>
   </section>;
 }

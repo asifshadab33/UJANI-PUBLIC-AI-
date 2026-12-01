@@ -122,28 +122,21 @@ export default function UpdateNotice() {
 
   if (dismissed || (!available && !message)) return null;
   return (
-    <section role="status" aria-live="polite" style={{
-      position: "fixed", zIndex: 1000, top: 12, left: "50%", transform: "translateX(-50%)",
-      width: "min(680px, calc(100vw - 24px))", boxSizing: "border-box",
-      display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
-      padding: "12px 16px", border: "1px solid var(--border, #526174)",
-      borderRadius: 12, background: "var(--panel, #17212d)", color: "var(--text, #fff)",
-      boxShadow: "0 8px 30px rgba(0,0,0,.25)"
-    }}>
-      <div style={{ minWidth: 0 }}>
-        <strong style={{ display: "block", marginBottom: 3 }}>
+    <section className="update-notice" role="status" aria-live="polite">
+      <div className="update-notice__content">
+        <strong className="update-notice__title">
           {available ? "UJANI update available · " + available.version : "UJANI update center"}
         </strong>
-        <span style={{ fontSize: 13, opacity: .85, overflowWrap: "anywhere" }}>
+        <span className="update-notice__message">
           {message || available?.body || "A signed update is ready to install."}
         </span>
-        {installing && <small style={{ display: "block", marginTop: 5 }}>
+        {installing && <small className="update-notice__progress">
           {downloadPercent === null
             ? `Downloaded ${formatBytes(downloadedBytes)}`
             : `${downloadPercent}% · ${formatBytes(downloadedBytes)} of ${formatBytes(contentLength ?? 0)}`}
         </small>}
       </div>
-      <div style={{ display: "flex", flexShrink: 0, gap: 8 }}>
+      <div className="update-notice__actions">
         {!available && !installing && <button type="button" onClick={() => { void checkForUpdates(); }} disabled={checking}>
           {checking ? "Checking…" : "Check again"}
         </button>}

@@ -12,10 +12,10 @@ class AppErrorBoundary extends React.Component<React.PropsWithChildren, Boundary
   }
   render() {
     if (this.state.error) {
-      return <main style={{ minHeight: "100vh", padding: 32, background: "#101812", color: "#edf4ee", fontFamily: "sans-serif" }}>
+      return <main className="app-error-boundary">
         <h1>UJANI could not render this workspace</h1>
         <p>The application caught a UI error instead of leaving a blank or frozen screen.</p>
-        <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: "#ffcfaa" }}>{this.state.error.message}</pre>
+        <pre className="app-error-boundary__details">{this.state.error.message}</pre>
         <button onClick={() => window.location.reload()}>Reload UJANI</button>
       </main>;
     }
