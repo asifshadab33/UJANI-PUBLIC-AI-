@@ -580,7 +580,7 @@ mod selected_folder_picker_cancellation_tests {
     }
 
     #[test]
-    fn duplicate_and_large_file_previews_observe_picker_cancellation_before_scanning() {
+    fn selected_folder_flows_observe_picker_cancellation_before_scanning() {
         let cases = [
             (
                 "duplicate-file preview",
@@ -615,6 +615,32 @@ mod selected_folder_picker_cancellation_tests {
                 "{name}: cancellation and selected-folder validation must precede scanning",
             );
         }
+
+        let import_source = include_str!("folder_import.rs");
+        let picker = import_source
+            .find("blocking_pick_folder")
+            .expect("folder import must use the native folder picker");
+        let cancellation_aware_wait = import_source
+            .find("await_selected_folder_picker")
+            .expect("folder import must observe cancellation while the picker is pending");
+        let selected_folder = import_source
+            .find("let Some(folder) = selected else")
+            .expect("folder import must handle a cancelled picker result");
+        let post_picker_capability = import_source[selected_folder..]
+            .find("get_capability_snapshot_for_task")
+            .map(|offset| selected_folder + offset)
+            .expect("folder import must revalidate capabilities after selection");
+        let traversal = import_source
+            .find("collect_selected_folder(&folder")
+            .expect("folder import traversal entry point is missing");
+
+        assert!(
+            picker < cancellation_aware_wait
+                && cancellation_aware_wait < selected_folder
+                && selected_folder < post_picker_capability
+                && post_picker_capability < traversal,
+            "folder import must observe cancellation and revalidate selected-folder capability before traversal",
+        );
     }
 }
 

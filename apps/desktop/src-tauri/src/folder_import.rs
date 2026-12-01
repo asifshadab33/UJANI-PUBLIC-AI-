@@ -161,7 +161,7 @@ pub async fn process_selected_folder(
     // never supplies a filesystem path or receives a persistent directory grant.
     let picker_app = app.clone();
     let picker_token = task_token.clone();
-    let selected = tauri::async_runtime::spawn_blocking(move || -> Result<Option<std::path::PathBuf>, String> {
+    let picker = tauri::async_runtime::spawn_blocking(move || -> Result<Option<std::path::PathBuf>, String> {
         crate::ensure_task_not_cancelled(&picker_token)?;
         let Some(folder) = picker_app.dialog().file().blocking_pick_folder() else {
             return Ok(None);
@@ -170,9 +170,14 @@ pub async fn process_selected_folder(
             .into_path()
             .map_err(|_| "The selected folder path is not a local filesystem path.".to_string())?;
         Ok(Some(path))
-    })
-    .await
-    .map_err(|error| format!("Folder selection worker failed: {error}"))??;
+    });
+    let selected = crate::await_selected_folder_picker(
+        &task_token,
+        picker,
+        "Folder import cancelled by user.",
+        "Folder selection worker failed",
+    )
+    .await??;
 
     let Some(folder) = selected else {
         return Ok(FolderImportResult {
