@@ -164,9 +164,7 @@ def check_source(source: str, folder_source: str) -> None:
         local_chat,
         (
             "ollama::validate_chat_input(",
-            "register_active_task(",
-            "ensure_task_not_cancelled(",
-            "get_capability_snapshot_for_task(",
+            "register_active_task(&control, &task_id)?;\n    let token = registration.token.clone();\n    ensure_task_not_cancelled(&token)?;",
             "let capability_snapshot = get_capability_snapshot_for_task(&token).await?;\n    ensure_task_not_cancelled(&token)?;",
             "plan_local_task(",
             "ollama::list_models()",
