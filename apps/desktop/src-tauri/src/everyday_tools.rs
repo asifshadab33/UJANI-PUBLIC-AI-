@@ -96,7 +96,13 @@ pub async fn find_duplicate_files(
                 .map_err(|_| "The selected folder is not a local filesystem path.".to_string())
         }),
     )?;
-    let selected = selected.await.map_err(|error| format!("Folder picker failed: {error}"))?;
+    let selected = super::await_selected_folder_picker(
+        &token,
+        selected,
+        "Duplicate scan cancelled by user.",
+        "Folder picker failed",
+    )
+    .await?;
     let folder = super::require_selected_folder(selected, "Folder selection cancelled. Nothing was scanned.")?;
     if token.is_cancelled() {
         return Err("Duplicate scan cancelled by user.".into());
