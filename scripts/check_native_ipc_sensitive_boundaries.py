@@ -113,6 +113,77 @@ def check_source(source: str, folder_source: str) -> None:
         ),
     )
 
+    document_task = command_body(source, "process_selected_document")
+    require_order(
+        "process_selected_document",
+        document_task,
+        (
+            "validate_model_identifier(",
+            "task_engine::validate_document_request(",
+            "register_active_task(",
+            "ensure_task_not_cancelled(",
+            "get_capability_snapshot_for_task(",
+            "ensure_task_not_cancelled(",
+            'require_local_operation(&snapshot, "document.summarize", &mode)?',
+            "local_receipt_context(",
+            "run_managed_task_registered(",
+        ),
+    )
+
+    summary = command_body(source, "summarize_selected_text")
+    require_order(
+        "summarize_selected_text",
+        summary,
+        (
+            "validate_model_identifier(",
+            "task_engine::validate_summarize_input(",
+            "register_active_task(",
+            "ensure_task_not_cancelled(",
+            "get_capability_snapshot_for_task(",
+            "ensure_task_not_cancelled(",
+            'require_local_operation(&snapshot, "document.summarize", &mode)?',
+            "local_receipt_context(",
+            "run_managed_task_registered(",
+        ),
+    )
+
+    translation = command_body(source, "translate_text_local")
+    require_order(
+        "translate_text_local",
+        translation,
+        (
+            "validate_model_identifier(",
+            "task_engine::validate_translation_input(",
+            "register_active_task(",
+            "ensure_task_not_cancelled(",
+            "get_capability_snapshot_for_task(",
+            "ensure_task_not_cancelled(",
+            'require_local_operation(&snapshot, "translate.text", &mode)?',
+            "local_receipt_context(",
+            "run_managed_task_registered(",
+        ),
+    )
+
+    local_chat = command_body(source, "execute_local_ai_task")
+    require_order(
+        "execute_local_ai_task",
+        local_chat,
+        (
+            "ollama::validate_chat_input(",
+            "register_active_task(",
+            "ensure_task_not_cancelled(",
+            "get_capability_snapshot_for_task(",
+            "ensure_task_not_cancelled(",
+            "plan_local_task(",
+            "ollama::list_models()",
+            "ensure_task_not_cancelled(",
+            "MemoryReservation::acquire_queued(",
+            "reserve_execution_receipt_slot(",
+            "LocalTaskEngine::execute_stream(",
+            "_ = token.cancelled()",
+        ),
+    )
+
     pdf = command_body(source, "process_selected_pdf")
     require_order(
         "process_selected_pdf",
@@ -142,7 +213,8 @@ def main() -> int:
         return 1
     print(
         "Native IPC sensitive-boundary ordering passed for cloud transfer, "
-        "managed model pull and PDF processing. This is a source-order guard "
+        "managed model pull, document workflows, local summaries, translation, "
+        "local chat and PDF processing. This is a source-order guard "
         "only; runtime denial-before-side-effect tests and OS/device evidence "
         "remain separate requirements."
     )
