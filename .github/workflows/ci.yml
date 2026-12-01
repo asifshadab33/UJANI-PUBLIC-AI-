@@ -4,7 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    # Run full validation for stacked security work on the patched dependency base.
+    branches: [main, security/curve25519-dalek-5.1.0-20261130]
   # Run the full validation suite nightly (UTC); pull requests and main pushes remain immediate.
   schedule:
     - cron: "13 2 * * *"
