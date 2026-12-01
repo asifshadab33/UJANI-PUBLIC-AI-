@@ -1,4 +1,6 @@
+import json
 import unittest
+from pathlib import Path
 
 from scripts.public_release_readiness import (
     REQUIRED_EVIDENCE, missing_release_evidence, release_ready,
@@ -40,6 +42,23 @@ class PublicReleaseReadinessTests(unittest.TestCase):
         self.assertEqual(
             missing_release_evidence(evidence), ["independent_external_test_report"]
         )
+
+    def test_signed_updater_release_workflow_validates_injected_trust_anchor(self):
+        root = Path(__file__).resolve().parents[1]
+        config = json.loads(
+            (root / "apps/desktop/src-tauri/tauri.conf.json").read_text(encoding="utf-8")
+        )
+        workflow = (root / ".github/workflows/release.yml").read_text(encoding="utf-8")
+
+        self.assertIs(config["plugins"]["updater"]["requireSignedVersion"], True)
+        self.assertIn('test -n "$TAURI_UPDATER_PUBLIC_KEY"', workflow)
+        self.assertIn('test -n "$TAURI_SIGNING_PRIVATE_KEY"', workflow)
+        self.assertIn("c.plugins.updater.pubkey=process.env.TAURI_UPDATER_PUBLIC_KEY", workflow)
+        self.assertIn("c.bundle.createUpdaterArtifacts=true", workflow)
+        self.assertIn("Verify release updater trust configuration", workflow)
+        self.assertIn("publicKey.trim().length === 0", workflow)
+        self.assertIn("config.plugins?.updater?.requireSignedVersion !== true", workflow)
+        self.assertIn("config.bundle?.createUpdaterArtifacts !== true", workflow)
 
     def test_unknown_or_malformed_evidence_never_counts_as_release_ready(self):
         self.assertFalse(release_ready(None))
