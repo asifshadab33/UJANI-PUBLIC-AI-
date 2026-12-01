@@ -62,6 +62,8 @@ class PublicReleaseReadinessTests(unittest.TestCase):
             "c.bundle.createUpdaterArtifacts=true",
             "Refuse release build with an empty updater public key",
             "if(!c.plugins.updater.pubkey)",
+            "if(c.plugins.updater.requireSignedVersion !== true)",
+            "if(c.bundle.createUpdaterArtifacts !== true)",
             "needs: verify",
         )
         for fragment in required_fragments:
