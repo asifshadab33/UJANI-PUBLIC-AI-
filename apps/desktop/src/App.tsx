@@ -1161,7 +1161,7 @@ export default function App() {
           </button>
         </div>
         <p className="launcher-footnote" id="advanced-mode-status">Worker and Partner remain preview-only until authenticated gateways, signed task contracts, exact-scope consent, data/round quotas, cancellation, output verification and durable receipts are ready. Neither mode grants an external service free device control or automatic access to files/history.</p>
-        <details className="result" style={{ marginTop: "0.75rem" }}>
+        <details className="result result-details">
           <summary><b>Worker and Partner mode — why these features are locked</b> <span className="muted">HIGH RISK · EXPLICIT APPROVAL REQUIRED</span></summary>
           <p><b>Worker mode</b> is intended to receive bounded, signed cloud plans or delegations while this device performs only approved, allow-listed local operations. An external service must never receive free device control, shell access or unrestricted file access.</p>
           <p><b>Partner mode</b> is intended for iterative, bounded collaboration between local AI and an approved cloud/partner service. Each outbound transfer requires explicit approval; rounds and data volume must be capped; the user must be able to cancel; returned outputs must be verified locally. Full files and conversation history must never be shared automatically.</p>
