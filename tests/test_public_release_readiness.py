@@ -46,6 +46,37 @@ class PublicReleaseReadinessTests(unittest.TestCase):
         self.assertFalse(release_ready(["native_builds_all_supported_os"]))
         self.assertFalse(release_ready(set(REQUIRED_EVIDENCE) | {"someone_said_ok"}))
 
+    def test_signed_updater_release_workflow_fails_closed_on_missing_trust_material(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        workflow = (root / ".github" / "workflows" / "release.yml").read_text(
+            encoding="utf-8"
+        )
+        required_fragments = (
+            "TAURI_UPDATER_PUBLIC_KEY: ${{ secrets.TAURI_UPDATER_PUBLIC_KEY }}",
+            "TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}",
+            'test -n "$TAURI_UPDATER_PUBLIC_KEY"',
+            'test -n "$TAURI_SIGNING_PRIVATE_KEY"',
+            "c.plugins.updater.pubkey=process.env.TAURI_UPDATER_PUBLIC_KEY",
+            "c.bundle.createUpdaterArtifacts=true",
+            "Refuse release build with an empty updater public key",
+            "if(!c.plugins.updater.pubkey)",
+            "needs: verify",
+        )
+        for fragment in required_fragments:
+            with self.subTest(required=fragment):
+                self.assertIn(fragment, workflow)
+
+        self.assertLess(
+            workflow.index("Validate release signing secrets and inject public key"),
+            workflow.index("Refuse release build with an empty updater public key"),
+        )
+        self.assertLess(
+            workflow.index("Refuse release build with an empty updater public key"),
+            workflow.index("tauri-apps/tauri-action"),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
