@@ -41,6 +41,21 @@ class PublicReleaseReadinessTests(unittest.TestCase):
             missing_release_evidence(evidence), ["independent_external_test_report"]
         )
 
+    def test_signed_release_workflow_is_tag_or_manual_only_and_requires_main_ancestry(self):
+        root = Path(__file__).resolve().parents[1]
+        workflow = (root / ".github/workflows/release.yml").read_text(encoding="utf-8")
+
+        # Signed publishing is an explicit tag/manual operation, never a PR side effect.
+        self.assertIn('on:\n  push:\n    tags:\n      - "v*"\n  workflow_dispatch:', workflow)
+        self.assertNotIn("\\n  pull_request:", workflow)
+        # A manually selected tag is still rejected unless its commit is reachable from main.
+        self.assertIn(
+            'git merge-base --is-ancestor "$(git rev-parse HEAD)" origin/main',
+            workflow,
+        )
+        self.assertIn("needs: verify", workflow)
+        self.assertIn("environment: release", workflow)
+
     def test_unknown_or_malformed_evidence_never_counts_as_release_ready(self):
         self.assertFalse(release_ready(None))
         self.assertFalse(release_ready(["native_builds_all_supported_os"]))
