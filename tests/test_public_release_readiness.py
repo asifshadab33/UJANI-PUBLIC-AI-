@@ -47,7 +47,7 @@ class PublicReleaseReadinessTests(unittest.TestCase):
 
         # Signed publishing is an explicit tag/manual operation, never a PR side effect.
         self.assertIn('on:\n  push:\n    tags:\n      - "v*"\n  workflow_dispatch:', workflow)
-        self.assertNotIn("\\n  pull_request:", workflow)
+        self.assertNotIn("\n  pull_request:", workflow)
         # A manually selected tag is still rejected unless its commit is reachable from main.
         self.assertIn(
             'git merge-base --is-ancestor "$(git rev-parse HEAD)" origin/main',
