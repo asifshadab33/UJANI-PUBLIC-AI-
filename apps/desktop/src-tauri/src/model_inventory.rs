@@ -328,9 +328,9 @@ mod tests {
         let inventory = build_inventory(ModelInventoryInput {
             models: &models,
             metadata: &metadata,
-            runtime_available: false,
+            runtime_available: true,
             runtime_version: None,
-            os_name: "Linux".into(),
+            os_name: "Linux".into()
             os_version: None,
             architecture: "x86_64".into(),
             cpu_logical_cores: Some(8),
@@ -340,7 +340,7 @@ mod tests {
         });
 
         assert_eq!(inventory.schema_version, 1);
-        assert_eq!(inventory.runtimes[0].availability, "unavailable");
+        assert_eq!(inventory.runtimes[0].availability, "available");
         assert_eq!(inventory.runtimes[0].network_scope, "loopback_only");
         assert_eq!(inventory.runtimes[0].evidence.confidence, "unknown");
         assert_eq!(inventory.models[0].capabilities, vec!["unknown".to_string()]);
