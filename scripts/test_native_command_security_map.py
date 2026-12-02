@@ -139,18 +139,31 @@ class ReminderNativeConfirmationTests(unittest.TestCase):
                 _ => Ok(None),
             }
         }
+        fn start_storage_worker_after_native_approval<T>(
+            approved: bool,
+            decline_message: &'static str,
+            start: impl FnOnce() -> T,
+        ) -> Result<T, String> {
+            if !approved {
+                return Err(decline_message.into());
+            }
+            Ok(start())
+        }
         async fn manage_local_reminders(app: AppHandle, request: ReminderRequest) -> Result<(), String> {
-            if let Some((title, message)) = native_confirmation(&request)? {
-                let approved = crate::native_consent::confirm_native(
+            let approved = if let Some((title, message)) = native_confirmation(&request)? {
+                crate::native_consent::confirm_native(
                     &app,
                     title,
                     message.to_string(),
                     tokio_util::sync::CancellationToken::new(),
                     std::time::Duration::from_secs(120),
-                ).await;
-                if !approved { return Err("declined".into()); }
-            }
-            tauri::async_runtime::spawn_blocking(move || manage_blocking(app, request)).await
+                ).await
+            } else {
+                true
+            };
+            start_storage_worker_after_native_approval(approved, "declined", || {
+                tauri::async_runtime::spawn_blocking(move || manage_blocking(app, request))
+            })?.await
         }
     """
 
@@ -188,6 +201,13 @@ class ReminderNativeConfirmationTests(unittest.TestCase):
         self.assertEqual(
             missing_reminder_destructive_confirmation_guards(source),
             ["clear_all", "delete", "enable"],
+        )
+
+    def test_storage_worker_gate_must_reject_before_invoking_callback(self):
+        source = self.GUARDED_SOURCE.replace("if !approved", "if approved")
+        self.assertEqual(
+            missing_reminder_destructive_confirmation_guards(source),
+            ["approval_gate"],
         )
 
 
