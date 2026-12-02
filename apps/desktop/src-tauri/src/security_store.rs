@@ -90,8 +90,14 @@ fn open_existing_read_only_at_path(path: &Path) -> Result<Option<Connection>, St
     if metadata.file_type().is_symlink() || !metadata.is_file() {
         return Err("Existing UJANI security store is not a regular file.".into());
     }
-    let db = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)
-        .map_err(|error| format!("Could not read existing UJANI security store: {error}"))?;
+    // The metadata check above provides a clearer error for ordinary symlinks.
+    // NOFOLLOW also makes SQLite reject a symlink swapped into the final path
+    // component between that check and sqlite3_open_v2.
+    let db = Connection::open_with_flags(
+        path,
+        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NOFOLLOW,
+    )
+    .map_err(|error| format!("Could not read existing UJANI security store: {error}"))?;
     db.busy_timeout(std::time::Duration::from_secs(3))
         .map_err(|error| error.to_string())?;
     Ok(Some(db))
@@ -1871,6 +1877,26 @@ mod read_only_security_command_tests {
         assert!(open_existing_read_only_at_path(&path).unwrap().is_none());
         assert!(!parent.exists(), "a read-only query must not create the app-data directory");
         assert!(!path.exists(), "a read-only query must not create the security database");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn read_only_security_store_rejects_a_symlinked_database_path() {
+        use std::os::unix::fs::symlink;
+
+        let parent = unique_path("security-read-only-symlink");
+        fs::create_dir_all(&parent).unwrap();
+        let target = parent.join("real-security-state.sqlite3");
+        drop(Connection::open(&target).unwrap());
+        let link = parent.join("security-state.sqlite3");
+        symlink(&target, &link).unwrap();
+
+        assert!(
+            open_existing_read_only_at_path(&link).is_err(),
+            "a read-only security database path must not follow a symlink"
+        );
+
+        fs::remove_dir_all(parent).unwrap();
     }
 
     #[test]
