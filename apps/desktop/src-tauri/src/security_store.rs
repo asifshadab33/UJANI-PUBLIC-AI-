@@ -1932,7 +1932,7 @@ mod read_only_security_command_tests {
         fs::create_dir_all(&parent).unwrap();
         let path = parent.join("security-state.sqlite3");
         {
-            let mut db = Connection::open(&path).unwrap();
+            let db = Connection::open(&path).unwrap();
             initialize(&db).unwrap();
             db.execute(
                 "INSERT INTO cloud_budget(utc_day,reserved_tokens) VALUES(?1,?2)",
