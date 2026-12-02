@@ -1,7 +1,9 @@
 //! Narrow local model adapter boundary. The bundled adapter is deliberately a mock.
 use serde::Serialize;
 
+#[cfg(test)]
 const MAX_PROMPT_BYTES: usize = 16_000;
+#[cfg(test)]
 const MOCK_MODEL_ID: &str = "ujani.mock.echo.v1";
 
 #[derive(Debug, Clone, Serialize)]
@@ -26,40 +28,50 @@ pub struct InferenceResult {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RuntimeError {
+    #[cfg(test)]
     EmptyPrompt,
+    #[cfg(test)]
     PromptTooLarge,
     UnknownModel,
+    #[cfg(test)]
     CapabilityUnavailable,
 }
 
 impl std::fmt::Display for RuntimeError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let message = match self {
+            #[cfg(test)]
             Self::EmptyPrompt => "Prompt cannot be empty.",
+            #[cfg(test)]
             Self::PromptTooLarge => "Prompt exceeds the 16 KB local limit.",
             Self::UnknownModel => "The selected model is not in the trusted model registry.",
+            #[cfg(test)]
             Self::CapabilityUnavailable => "The selected model's required local capabilities are unavailable.",
         };
         f.write_str(message)
     }
 }
 
+#[cfg(test)]
 pub trait LocalModelAdapter {
     fn model_info(&self) -> ModelInfo;
     fn infer(&self, prompt: &str) -> Result<InferenceResult, RuntimeError>;
 }
 
 /// Deterministic adapter for UI and contract testing only. This is not AI inference.
+#[cfg(test)]
 pub struct MockEchoAdapter {
     cpu_available: bool,
 }
 
+#[cfg(test)]
 impl MockEchoAdapter {
     pub fn new(cpu_available: bool) -> Self {
         Self { cpu_available }
     }
 }
 
+#[cfg(test)]
 impl LocalModelAdapter for MockEchoAdapter {
     fn model_info(&self) -> ModelInfo {
         ModelInfo {
@@ -88,18 +100,35 @@ impl LocalModelAdapter for MockEchoAdapter {
     }
 }
 
-/// Resolve only an explicitly registered model ID. "auto" is a UI selection path
-/// that currently resolves to this one mock adapter, never to a remote provider.
-pub fn run_local_model(model_id: &str, prompt: &str, cpu_available: bool) -> Result<InferenceResult, RuntimeError> {
-    let adapter = MockEchoAdapter::new(cpu_available);
-    if model_id != "auto" && model_id != MOCK_MODEL_ID {
-        return Err(RuntimeError::UnknownModel);
-    }
-    adapter.infer(prompt)
+/// Production builds expose no mock model as an installed or runnable model.
+/// A real adapter must be registered only after installed-model discovery and
+/// capability matching are implemented.
+#[cfg(not(test))]
+pub fn run_local_model(_model_id: &str, _prompt: &str, _cpu_available: bool) -> Result<InferenceResult, RuntimeError> {
+    Err(RuntimeError::UnknownModel)
 }
 
+/// The deterministic mock is available only to this module's unit tests.
+#[cfg(test)]
+pub fn run_local_model(model_id: &str, prompt: &str, cpu_available: bool) -> Result<InferenceResult, RuntimeError> {
+    if model_id != MOCK_MODEL_ID {
+        return Err(RuntimeError::UnknownModel);
+    }
+    MockEchoAdapter::new(cpu_available).infer(prompt)
+}
+
+/// Production discovery stays empty until it can report actual installed models.
+/// Unit tests retain a clearly labelled mock fixture.
 pub fn discover_models(cpu_available: bool) -> Vec<ModelInfo> {
-    vec![MockEchoAdapter::new(cpu_available).model_info()]
+    #[cfg(test)]
+    {
+        vec![MockEchoAdapter::new(cpu_available).model_info()]
+    }
+    #[cfg(not(test))]
+    {
+        let _ = cpu_available;
+        Vec::new()
+    }
 }
 
 #[cfg(test)]
@@ -115,8 +144,16 @@ mod tests {
     }
 
     #[test]
-    fn auto_selection_resolves_only_to_local_mock() {
-        let result = run_local_model("auto", "hello", true).unwrap();
+    fn automatic_selection_is_rejected_until_a_real_model_is_registered() {
+        assert_eq!(
+            run_local_model("auto", "hello", true).unwrap_err(),
+            RuntimeError::UnknownModel
+        );
+    }
+
+    #[test]
+    fn explicitly_selected_mock_remains_available_for_debug_contract_tests() {
+        let result = run_local_model(MOCK_MODEL_ID, "hello", true).unwrap();
         assert!(result.is_mock);
         assert_eq!(result.model_id, MOCK_MODEL_ID);
     }
@@ -128,12 +165,12 @@ mod tests {
 
     #[test]
     fn empty_and_oversized_prompts_are_rejected() {
-        assert_eq!(run_local_model("auto", "  ", true).unwrap_err(), RuntimeError::EmptyPrompt);
-        assert_eq!(run_local_model("auto", &"x".repeat(MAX_PROMPT_BYTES + 1), true).unwrap_err(), RuntimeError::PromptTooLarge);
+        assert_eq!(run_local_model(MOCK_MODEL_ID, "  ", true).unwrap_err(), RuntimeError::EmptyPrompt);
+        assert_eq!(run_local_model(MOCK_MODEL_ID, &"x".repeat(MAX_PROMPT_BYTES + 1), true).unwrap_err(), RuntimeError::PromptTooLarge);
     }
 
     #[test]
     fn missing_capability_blocks_inference() {
-        assert_eq!(run_local_model("auto", "hello", false).unwrap_err(), RuntimeError::CapabilityUnavailable);
+        assert_eq!(run_local_model(MOCK_MODEL_ID, "hello", false).unwrap_err(), RuntimeError::CapabilityUnavailable);
     }
 }
