@@ -342,7 +342,9 @@ mod tests {
         assert_eq!(inventory.schema_version, 1);
         assert_eq!(inventory.runtimes[0].availability, "available");
         assert_eq!(inventory.runtimes[0].network_scope, "loopback_only");
-        assert_eq!(inventory.runtimes[0].evidence.confidence, "unknown");
+        // The runtime health check is a direct observation even when optional
+        // version and model-capability metadata remain unknown.
+        assert_eq!(inventory.runtimes[0].evidence.confidence, "reported");
         assert_eq!(inventory.models[0].capabilities, vec!["unknown".to_string()]);
         assert_eq!(inventory.models[0].context_length_tokens, None);
         assert_eq!(inventory.models[0].estimated_min_memory_mb, Some(514));
