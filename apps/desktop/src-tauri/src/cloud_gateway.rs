@@ -74,7 +74,11 @@ fn validate_endpoint(endpoint:&str)->Result<Url,String>{
  if url.scheme()!="https"||url.host_str().is_none()||url.username()!=""||url.password().is_some()||url.query().is_some()||url.fragment().is_some(){return Err("Endpoint must use HTTPS and cannot contain credentials, query, or fragment.".into());}
  let host=url.host_str().unwrap_or_default();
  if host.eq_ignore_ascii_case("localhost")||host.ends_with(".localhost"){return Err("Localhost endpoints are not accepted.".into());}
- if let Ok(ip)=host.parse::<IpAddr>(){if !is_public_ip(ip){return Err("Literal IP endpoints must be globally routable public addresses; private, loopback, link-local, multicast, broadcast, and reserved ranges are blocked.".into());}}
+ // URL host strings may retain square brackets around IPv6 literals. Strip
+ // only that presentation syntax before IP parsing so loopback/private IPv6
+ // addresses cannot bypass the literal-address policy.
+ let raw_host=host.trim_start_matches('[').trim_end_matches(']');
+ if let Ok(ip)=raw_host.parse::<IpAddr>(){if !is_public_ip(ip){return Err("Literal IP endpoints must be globally routable public addresses; private, loopback, link-local, multicast, broadcast, and reserved ranges are blocked.".into());}}
  Ok(url)
 }
 /// Returns the validated hostname for provenance without including endpoint paths or credentials.
