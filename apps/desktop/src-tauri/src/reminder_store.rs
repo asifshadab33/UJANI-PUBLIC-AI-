@@ -126,7 +126,7 @@ fn settings_from_db(db: &Connection) -> Result<ReminderSettings, String> {
 /// Read reminder settings without creating the app-data directory or database.
 /// A missing database represents the default disabled state; symlinks and
 /// non-regular paths are rejected rather than followed.
-fn settings_without_creating_storage(path: &std::path::Path) -> Result<ReminderSettings, String> {
+fn settings_without_creating_storage(path: &Path) -> Result<ReminderSettings, String> {
     let metadata = match fs::symlink_metadata(path) {
         Ok(metadata) => metadata,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
