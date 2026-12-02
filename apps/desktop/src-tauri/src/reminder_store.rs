@@ -140,7 +140,10 @@ fn settings_without_creating_storage(path: &std::path::Path) -> Result<ReminderS
     if !metadata.file_type().is_file() {
         return Err("Local reminder settings path is not a regular file.".into());
     }
-    let db = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)
+    let db = Connection::open_with_flags(
+        path,
+        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NOFOLLOW,
+    )
         .map_err(|error| format!("Could not read local reminder settings: {error}"))?;
     settings_from_db(&db)
 }
@@ -568,6 +571,30 @@ mod tests {
 
     fn test_key() -> Zeroizing<[u8; 32]> {
         Zeroizing::new(crate::os_random_bytes::<32>().expect("OS CSPRNG should be available in tests"))
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn read_only_settings_open_rejects_symbolic_link_database_paths() {
+        use std::os::unix::fs::symlink;
+
+        let random = crate::os_random_bytes::<8>().expect("OS CSPRNG should be available in tests");
+        let suffix = random.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
+        let directory = std::env::temp_dir().join(format!(
+            "ujani-reminder-nofollow-{}-{suffix}",
+            std::process::id()
+        ));
+        let target = directory.join("target.sqlite3");
+        let link = directory.join("local-reminders.sqlite3");
+        fs::create_dir_all(&directory).unwrap();
+        let db = Connection::open(&target).unwrap();
+        initialize(&db).unwrap();
+        drop(db);
+        symlink(&target, &link).unwrap();
+
+        assert!(settings_without_creating_storage(&link).is_err());
+
+        let _ = fs::remove_dir_all(&directory);
     }
 
     #[test]
