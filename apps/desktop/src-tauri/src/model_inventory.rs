@@ -330,7 +330,7 @@ mod tests {
             metadata: &metadata,
             runtime_available: true,
             runtime_version: None,
-            os_name: "Linux".into()
+            os_name: "Linux".into(),
             os_version: None,
             architecture: "x86_64".into(),
             cpu_logical_cores: Some(8),
