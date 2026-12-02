@@ -364,7 +364,11 @@ def main() -> None:
         require_ordered_markers(path, name, function_body(path, name), markers)
 
     required_tests = {
-        "reminder_store.rs": ("native_confirmation_requires_opt_in_and_destructive_approval",),
+        "reminder_store.rs": (
+            "native_confirmation_requires_opt_in_and_destructive_approval",
+            "declined_native_confirmation_does_not_start_reminder_storage_worker",
+            "approved_native_confirmation_starts_reminder_storage_worker_once",
+        ),
         "search_cache.rs": (
             "cache_store_receipt_input_uses_only_non_sensitive_flags",
         ),
