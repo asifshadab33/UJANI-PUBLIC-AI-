@@ -104,12 +104,30 @@ fn open_existing_read_only(app: &AppHandle) -> Result<Option<Connection>, String
     open_existing_read_only_at_path(&path)
 }
 
-fn empty_receipt_ledger_status() -> ReceiptLedgerStatus {
-    ReceiptLedgerStatus {
+fn empty_receipt_ledger_status(archive_dir: &Path) -> Result<ReceiptLedgerStatus, String> {
+    match fs::symlink_metadata(archive_dir) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => return Err(format!("Could not inspect receipt archive directory: {error}")),
+        Ok(metadata) if metadata.file_type().is_symlink() || !metadata.is_dir() => {
+            return Err("Receipt archive path is not a regular directory.".into());
+        }
+        Ok(_) => {
+            let mut entries = fs::read_dir(archive_dir)
+                .map_err(|error| format!("Could not inspect receipt archive directory: {error}"))?;
+            if entries.next().transpose()
+                .map_err(|error| format!("Could not inspect receipt archive contents: {error}"))?
+                .is_some()
+            {
+                return Err("Receipt archive data exists without its security database index; ledger integrity cannot be established.".into());
+            }
+        }
+    }
+
+    Ok(ReceiptLedgerStatus {
         entries: 0,
         valid: true,
         head_sha256: GENESIS_HASH.to_string(),
-    }
+    })
 }
 
 fn cloud_budget_status_from_db(
@@ -1060,10 +1078,10 @@ pub fn append_execution_receipt(app: AppHandle, receipt: ExecutionReceipt) -> Re
 /// Verifies the local execution receipt ledger and returns its integrity summary.
 #[tauri::command]
 pub fn verify_execution_receipt_ledger(app: AppHandle) -> Result<ReceiptLedgerStatus, String> {
-    let Some(db) = open_existing_read_only(&app)? else {
-        return Ok(empty_receipt_ledger_status());
-    };
     let archive_dir = receipt_archive_dir(&app)?;
+    let Some(db) = open_existing_read_only(&app)? else {
+        return empty_receipt_ledger_status(&archive_dir);
+    };
     verify_receipts_db_with_archive(&db, Some(&archive_dir))
 }
 
@@ -1071,10 +1089,11 @@ pub fn verify_execution_receipt_ledger(app: AppHandle) -> Result<ReceiptLedgerSt
 /// Lists locally retained execution receipts after verifying the ledger chain.
 #[tauri::command]
 pub fn list_execution_receipts(app: AppHandle) -> Result<Vec<ReceiptLedgerEntry>, String> {
+    let archive_dir = receipt_archive_dir(&app)?;
     let Some(db) = open_existing_read_only(&app)? else {
+        empty_receipt_ledger_status(&archive_dir)?;
         return Ok(Vec::new());
     };
-    let archive_dir = receipt_archive_dir(&app)?;
     let status = verify_receipts_db_with_archive(&db, Some(&archive_dir))?;
     if !status.valid {
         return Err("Execution receipt ledger integrity check failed; receipts are hidden until the store is investigated.".into());
@@ -1877,11 +1896,25 @@ mod read_only_security_command_tests {
     }
 
     #[test]
-    fn missing_security_store_receipt_views_are_empty_and_genesis_valid() {
-        let status = empty_receipt_ledger_status();
+    fn missing_security_store_receipt_views_are_empty_and_genesis_valid_without_archives() {
+        let archive_dir = unique_path("security-archive-missing");
+        let status = empty_receipt_ledger_status(&archive_dir).unwrap();
         assert_eq!(status.entries, 0);
         assert!(status.valid);
         assert_eq!(status.head_sha256, GENESIS_HASH);
+        assert!(!archive_dir.exists());
+    }
+
+    #[test]
+    fn missing_security_database_with_orphaned_archive_data_fails_closed() {
+        let archive_dir = unique_path("security-archive-orphaned");
+        fs::create_dir_all(&archive_dir).unwrap();
+        fs::write(archive_dir.join("receipts-orphan.jsonl"), b"{}\\n").unwrap();
+
+        assert!(empty_receipt_ledger_status(&archive_dir)
+            .unwrap_err()
+            .contains("without its security database index"));
+        fs::remove_dir_all(archive_dir).unwrap();
     }
 
     #[test]
