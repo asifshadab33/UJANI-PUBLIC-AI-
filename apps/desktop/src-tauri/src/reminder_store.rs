@@ -9,11 +9,11 @@ use aes_gcm::{
     Aes256Gcm, Nonce,
 };
 use base64::{engine::general_purpose::STANDARD as B64, Engine as _};
-use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
+use rusqlite::{params, Connection, OpenFlags, OptionalExtension, Transaction, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 use std::{
     fs,
-    path::PathBuf,
+    path::{Path, PathBuf},
     time::{SystemTime, UNIX_EPOCH},
 };
 use tauri::{AppHandle, Manager};
@@ -121,6 +121,35 @@ fn settings_from_db(db: &Connection) -> Result<ReminderSettings, String> {
         enabled: enabled.as_deref() == Some("true"),
         notifications_enabled: false,
     })
+}
+
+/// Read reminder settings without creating the app-data directory or database.
+/// A missing database represents the default disabled state; symlinks and
+/// non-regular paths are rejected rather than followed.
+fn settings_without_creating_storage(path: &std::path::Path) -> Result<ReminderSettings, String> {
+    let metadata = match fs::symlink_metadata(path) {
+        Ok(metadata) => metadata,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return Ok(ReminderSettings {
+                enabled: false,
+                notifications_enabled: false,
+            });
+        }
+        Err(error) => return Err(format!("Could not inspect local reminder settings: {error}")),
+    };
+    if !metadata.file_type().is_file() {
+        return Err("Local reminder settings path is not a regular file.".into());
+    }
+    let db = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)
+        .map_err(|error| format!("Could not read local reminder settings: {error}"))?;
+    settings_from_db(&db)
+}
+
+fn read_settings_without_creating(app: &AppHandle) -> Result<ReminderSettings, String> {
+    let mut path = app.path().app_data_dir()
+        .map_err(|error| format!("Could not locate UJANI app data directory: {error}"))?;
+    path.push("local-reminders.sqlite3");
+    settings_without_creating_storage(&path)
 }
 
 fn ensure_capacity(current_count: i64) -> Result<(), String> {
@@ -402,7 +431,7 @@ fn clear_all(app: AppHandle) -> Result<ReminderResponse, String> {
 
 fn manage_blocking(app: AppHandle, request: ReminderRequest) -> Result<ReminderResponse, String> {
     match request {
-        ReminderRequest::GetSettings => Ok(ReminderResponse::Settings(settings_from_db(&open(&app)?)?)),
+        ReminderRequest::GetSettings => Ok(ReminderResponse::Settings(read_settings_without_creating(&app)?)),
         ReminderRequest::SetEnabled { enabled } => {
             let metadata = serde_json::to_vec(&("settings", enabled)).map_err(|error| error.to_string())?;
             crate::with_local_state_receipt(&app, "reminder.settings.update", &metadata, || {
@@ -539,6 +568,28 @@ mod tests {
 
     fn test_key() -> Zeroizing<[u8; 32]> {
         Zeroizing::new(crate::os_random_bytes::<32>().expect("OS CSPRNG should be available in tests"))
+    }
+
+    #[test]
+    fn reading_settings_without_existing_storage_does_not_create_anything() {
+        let random = crate::os_random_bytes::<8>().expect("OS CSPRNG should be available in tests");
+        let suffix = random.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
+        let directory = std::env::temp_dir().join(format!(
+            "ujani-reminder-readonly-{}-{suffix}",
+            std::process::id()
+        ));
+        let path = directory.join("local-reminders.sqlite3");
+        let _ = fs::remove_dir_all(&directory);
+        assert!(!directory.exists());
+
+        let settings = settings_without_creating_storage(&path).unwrap();
+
+        assert_eq!(settings, ReminderSettings {
+            enabled: false,
+            notifications_enabled: false,
+        });
+        assert!(!path.exists());
+        assert!(!directory.exists());
     }
 
     #[test]
