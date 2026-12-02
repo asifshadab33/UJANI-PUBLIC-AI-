@@ -503,28 +503,42 @@ fn native_confirmation(request: &ReminderRequest) -> Result<Option<(&'static str
         _ => Ok(None),
     }
 }
+/// Start the reminder storage worker only after native approval has succeeded.
+fn start_storage_worker_after_native_approval<T>(
+    approved: bool,
+    decline_message: &'static str,
+    start: impl FnOnce() -> T,
+) -> Result<T, String> {
+    if !approved {
+        return Err(decline_message.into());
+    }
+    Ok(start())
+}
+
 #[tauri::command]
 pub async fn manage_local_reminders(app: AppHandle, request: ReminderRequest) -> Result<ReminderResponse, String> {
-    if let Some((title, message)) = native_confirmation(&request)? {
-        let approved = crate::native_consent::confirm_native(
+    let approved = if let Some((title, message)) = native_confirmation(&request)? {
+        crate::native_consent::confirm_native(
             &app,
             title,
             message.to_string(),
             tokio_util::sync::CancellationToken::new(),
             std::time::Duration::from_secs(120),
         )
-        .await;
-        if !approved {
-            return Err(match &request {
-                ReminderRequest::SetEnabled { enabled: true } =>
-                    "Local reminders were not enabled because native confirmation was declined, cancelled or timed out. No data was changed.",
-                _ => "Reminder deletion was declined, cancelled or timed out. No data was changed.",
-            }.into());
-        }
-    }
+        .await
+    } else {
+        true
+    };
 
-    tauri::async_runtime::spawn_blocking(move || manage_blocking(app, request))
-        .await.map_err(|error| format!("Reminder storage worker failed: {error}"))?
+    let decline_message = match &request {
+        ReminderRequest::SetEnabled { enabled: true } =>
+            "Local reminders were not enabled because native confirmation was declined, cancelled or timed out. No data was changed.",
+        _ => "Reminder deletion was declined, cancelled or timed out. No data was changed.",
+    };
+    let worker = start_storage_worker_after_native_approval(approved, decline_message, || {
+        tauri::async_runtime::spawn_blocking(move || manage_blocking(app, request))
+    })?;
+    worker.await.map_err(|error| format!("Reminder storage worker failed: {error}"))?
 }
 
 #[cfg(test)]
@@ -546,6 +560,28 @@ mod tests {
         assert!(native_confirmation(&ReminderRequest::ClearAll).unwrap().is_some());
         assert!(native_confirmation(&ReminderRequest::GetSettings).unwrap().is_none());
         assert!(native_confirmation(&ReminderRequest::List).unwrap().is_none());
+    }
+
+    #[test]
+    fn declined_native_confirmation_does_not_start_reminder_storage_worker() {
+        let started = std::cell::Cell::new(false);
+        let result = start_storage_worker_after_native_approval(false, "declined", || {
+            started.set(true);
+        });
+
+        assert_eq!(result.unwrap_err(), "declined");
+        assert!(!started.get());
+    }
+
+    #[test]
+    fn approved_native_confirmation_starts_reminder_storage_worker_once() {
+        let starts = std::cell::Cell::new(0);
+        let result = start_storage_worker_after_native_approval(true, "declined", || {
+            starts.set(starts.get() + 1);
+        });
+
+        assert!(result.is_ok());
+        assert_eq!(starts.get(), 1);
     }
 
     fn reminder() -> LocalReminder {
