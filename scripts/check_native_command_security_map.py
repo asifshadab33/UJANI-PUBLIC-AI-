@@ -736,13 +736,16 @@ def missing_local_state_mutation_receipt_guards(cache_source: str, history_sourc
     return sorted(set(missing))
 
 def missing_reminder_destructive_confirmation_guards(source: str) -> list[str]:
-    """Require native confirmation for reminder opt-in and deletion before DB work starts."""
+    """Require native confirmation and a lazy worker gate for reminder storage."""
     missing: list[str] = []
     try:
         helper = strip_rust_noncode(rust_function_body(source, "native_confirmation"))
         handler = strip_rust_noncode(rust_function_body(source, "manage_local_reminders"))
+        worker_gate = strip_rust_noncode(
+            rust_function_body(source, "start_storage_worker_after_native_approval")
+        )
     except ValueError:
-        return ["enable", "delete", "clear_all"]
+        return ["enable", "delete", "clear_all", "approval_gate"]
 
     if "ReminderRequest::SetEnabled { enabled: true }" not in helper:
         missing.append("enable")
@@ -756,13 +759,17 @@ def missing_reminder_destructive_confirmation_guards(source: str) -> list[str]:
         "native_consent::confirm_native",
         "CancellationToken::new()",
         "Duration::from_secs(120)",
-        "if !approved",
-        "return Err",
+        "start_storage_worker_after_native_approval(",
         "spawn_blocking",
     )
     positions = [handler.find(token) for token in ordered]
     if any(position < 0 for position in positions) or positions != sorted(positions):
         missing.extend(("enable", "delete", "clear_all"))
+
+    gate_order = ("if !approved", "return Err", "Ok(start())")
+    gate_positions = [worker_gate.find(token) for token in gate_order]
+    if any(position < 0 for position in gate_positions) or gate_positions != sorted(gate_positions):
+        missing.append("approval_gate")
     return sorted(set(missing))
 
 
