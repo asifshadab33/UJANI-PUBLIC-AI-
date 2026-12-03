@@ -90,11 +90,30 @@ fn open_existing_read_only_at_path(path: &Path) -> Result<Option<Connection>, St
     if metadata.file_type().is_symlink() || !metadata.is_file() {
         return Err("Existing UJANI security store is not a regular file.".into());
     }
-    // The metadata check above provides a clearer error for ordinary symlinks.
-    // NOFOLLOW also makes SQLite reject a symlink swapped into the final path
-    // component between that check and sqlite3_open_v2.
+    // SQLite's NOFOLLOW protection applies to path resolution as well as the
+    // final database component on some platform VFS implementations. macOS
+    // commonly exposes temporary/app-data paths through aliases such as /var
+    // -> /private/var. Resolve the parent directory only, then retain the
+    // final-component symlink check and SQLITE_OPEN_NOFOLLOW protection.
+    // This also makes the path passed to SQLite stable with respect to benign
+    // parent-directory aliases without following a database-file symlink.
+    let parent = path.parent()
+        .ok_or_else(|| "UJANI security database path has no parent directory.".to_string())?;
+    let file_name = path.file_name()
+        .ok_or_else(|| "UJANI security database path has no filename.".to_string())?;
+    let canonical_parent = fs::canonicalize(parent)
+        .map_err(|error| format!("Could not resolve UJANI security store directory: {error}"))?;
+    let canonical_path = canonical_parent.join(file_name);
+    let canonical_metadata = fs::symlink_metadata(&canonical_path)
+        .map_err(|error| format!("Could not re-inspect existing UJANI security store: {error}"))?;
+    if canonical_metadata.file_type().is_symlink() || !canonical_metadata.is_file() {
+        return Err("Existing UJANI security store is not a regular file.".into());
+    }
+
+    // NOFOLLOW rejects a symlink swapped into the final path component between
+    // the metadata check and sqlite3_open_v2. Parent aliases are resolved above.
     let db = Connection::open_with_flags(
-        path,
+        &canonical_path,
         OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NOFOLLOW,
     )
     .map_err(|error| format!("Could not read existing UJANI security store: {error}"))?;
@@ -1897,6 +1916,42 @@ mod read_only_security_command_tests {
         );
 
         fs::remove_dir_all(parent).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn read_only_security_store_resolves_parent_directory_aliases_without_following_database_symlinks() {
+        use std::os::unix::fs::symlink;
+
+        let parent = unique_path("security-read-only-parent-real");
+        let alias = unique_path("security-read-only-parent-alias");
+        fs::create_dir_all(&parent).unwrap();
+        symlink(&parent, &alias).unwrap();
+
+        let real_path = parent.join("security-state.sqlite3");
+        let alias_path = alias.join("security-state.sqlite3");
+        {
+            let db = Connection::open(&real_path).unwrap();
+            initialize(&db).unwrap();
+        }
+
+        let db = open_existing_read_only_at_path(&alias_path)
+            .expect("a parent-directory alias should resolve")
+            .expect("the existing database should be opened read-only");
+        let table_count: i64 = db.query_row(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type='table'",
+            [],
+            |row| row.get(0),
+        ).unwrap();
+        assert!(table_count > 0, "the existing schema should remain readable");
+        assert!(db.execute(
+            "UPDATE cloud_budget_settings SET daily_limit_tokens=400000 WHERE id=1",
+            [],
+        ).is_err(), "the resolved connection must remain read-only");
+        drop(db);
+
+        fs::remove_file(&alias).unwrap();
+        fs::remove_dir_all(&parent).unwrap();
     }
 
     #[test]
