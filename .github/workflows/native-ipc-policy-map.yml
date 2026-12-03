@@ -1,0 +1,41 @@
+name: Native IPC policy manifest parity
+
+on:
+  pull_request:
+    paths:
+      - "apps/desktop/src-tauri/src/lib.rs"
+      - "apps/desktop/src-tauri/src/folder_import.rs"
+      - "docs/native-command-security-map.json"
+      - "scripts/check_native_ipc_policy_map.py"
+      - "scripts/check_native_ipc_sensitive_boundaries.py"
+      - ".github/workflows/native-ipc-policy-map.yml"
+  push:
+    branches: [main]
+    paths:
+      - "apps/desktop/src-tauri/src/lib.rs"
+      - "apps/desktop/src-tauri/src/folder_import.rs"
+      - "docs/native-command-security-map.json"
+      - "scripts/check_native_ipc_policy_map.py"
+      - "scripts/check_native_ipc_sensitive_boundaries.py"
+      - ".github/workflows/native-ipc-policy-map.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-ipc-policy-map-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  policy-manifest-parity:
+    name: Verify IPC policy and security manifest parity
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Verify command inventory parity
+        run: python3 scripts/check_native_ipc_policy_map.py
+      - name: Verify sensitive handler preflight ordering
+        run: python3 scripts/check_native_ipc_sensitive_boundaries.py

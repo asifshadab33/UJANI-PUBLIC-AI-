@@ -234,7 +234,7 @@
       "boundary": "Reject invalid filename, mode and 256 KiB text before task registration, receipt hashing or capability discovery; execute only the fixed local workflow.",
       "receipt": "metadata-outcome-receipt",
       "tests": "document request preflight, workflow graph, task cancellation and receipt tests; static order guard",
-      "status": "early input preflight now precedes registration and capability discovery; graph remains fixed/local and planning-only",
+      "status": "early input preflight precedes registration and capability discovery; fixed local workflow executes after graph validation and planning",
       "caller": "Registered Tauri frontend IPC command; alternate/native invocation surfaces have not yet been independently audited.",
       "data_classification": "Treat caller-supplied content as untrusted. The shared DataClass policy field is not yet propagated as a trusted, user-selected classification across all native routes.",
       "consent": "Local execution only; task-specific local capability preflight is not external-transfer consent. User-selected data scope and model choice must remain explicit.",

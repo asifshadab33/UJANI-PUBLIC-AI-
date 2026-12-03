@@ -475,6 +475,42 @@ mod tests {
     }
 
     #[test]
+    fn cancelled_task_after_capability_preflight_prevents_folder_read_start() {
+        let token = CancellationToken::new();
+        let snapshot = crate::selected_folder_capability_snapshot(4096, true, false);
+        token.cancel();
+        let read_started = std::cell::Cell::new(false);
+
+        let result = super::run_folder_read_preflight(
+            &token,
+            Ok(&snapshot),
+            "smart",
+            false,
+            || read_started.set(true),
+        );
+
+        assert!(result.is_err());
+        assert!(!read_started.get());
+    }
+
+    #[test]
+    fn failed_fresh_capability_lookup_prevents_folder_read_start() {
+        let token = CancellationToken::new();
+        let read_started = std::cell::Cell::new(false);
+
+        let result = super::run_folder_read_preflight(
+            &token,
+            Err("capability store unavailable".into()),
+            "smart",
+            false,
+            || read_started.set(true),
+        );
+
+        assert!(result.is_err());
+        assert!(!read_started.get());
+    }
+
+    #[test]
     fn cancelled_task_is_rejected_before_folder_traversal() {
         let folder = TestFolder::new();
         fs::write(folder.0.join("safe.txt"), "content").unwrap();

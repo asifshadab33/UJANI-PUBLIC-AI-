@@ -358,6 +358,7 @@ def main() -> None:
             "cache_store_receipt_input_uses_only_non_sensitive_flags",
         ),
         "lib.rs": (
+            "failed_model_download_preflight_does_not_start_side_effecting_work",
             "managed_task_outcomes_are_classified_for_receipts",
             "failed_receipt_digest_does_not_include_error_text",
             "cloud_preflight_receipt_omits_payload_and_provider_details",
@@ -377,6 +378,8 @@ def main() -> None:
         ),
         "device_identity.rs": ("public_key_hex_is_fixed_width_and_lowercase",),
         "folder_import.rs": (
+            "cancelled_task_after_capability_preflight_prevents_folder_read_start",
+            "failed_fresh_capability_lookup_prevents_folder_read_start",
             "optional_model_identifier_allows_analysis_only_and_valid_models",
             "optional_model_identifier_rejects_path_like_and_malformed_values",
         ),
