@@ -211,8 +211,11 @@ pub fn build_inventory(input: ModelInventoryInput<'_>) -> ModelRuntimeInventory 
         evidence: InventoryEvidence::unknown(),
     };
 
+    // Do not expose a previously collected model list as currently installed
+    // when the runtime health check for this inventory says it is unavailable.
     let inventory_models = models
         .iter()
+        .filter(|_| runtime_available)
         .map(|model| {
             let model_metadata = metadata
                 .get(&model.name)
@@ -325,7 +328,7 @@ mod tests {
         let inventory = build_inventory(ModelInventoryInput {
             models: &models,
             metadata: &metadata,
-            runtime_available: false,
+            runtime_available: true,
             runtime_version: None,
             os_name: "Linux".into(),
             os_version: None,
@@ -337,9 +340,11 @@ mod tests {
         });
 
         assert_eq!(inventory.schema_version, 1);
-        assert_eq!(inventory.runtimes[0].availability, "unavailable");
+        assert_eq!(inventory.runtimes[0].availability, "available");
         assert_eq!(inventory.runtimes[0].network_scope, "loopback_only");
-        assert_eq!(inventory.runtimes[0].evidence.confidence, "unknown");
+        // The runtime health check is a direct observation even when optional
+        // version and model-capability metadata remain unknown.
+        assert_eq!(inventory.runtimes[0].evidence.confidence, "reported");
         assert_eq!(inventory.models[0].capabilities, vec!["unknown".to_string()]);
         assert_eq!(inventory.models[0].context_length_tokens, None);
         assert_eq!(inventory.models[0].estimated_min_memory_mb, Some(514));
@@ -462,6 +467,27 @@ mod tests {
         assert_eq!(value["privacy"]["contains_user_files"], false);
         assert_eq!(value["privacy"]["contains_local_paths"], false);
         assert_eq!(value["privacy"]["contains_credentials"], false);
+    }
+
+    #[test]
+    fn unavailable_runtime_never_reports_models_as_installed() {
+        let models = [model("qwen2.5:3b", 2_000_000)];
+        let metadata = HashMap::new();
+        let inventory = build_inventory(ModelInventoryInput {
+            models: &models,
+            metadata: &metadata,
+            runtime_available: false,
+            runtime_version: None,
+            os_name: "Linux".into(),
+            os_version: None,
+            architecture: "x86_64".into(),
+            cpu_logical_cores: Some(8),
+            memory_total_mb: Some(16_384),
+            memory_available_mb: Some(8_192),
+            accelerator: None,
+        });
+        assert_eq!(inventory.runtimes[0].availability, "unavailable");
+        assert!(inventory.models.is_empty(), "stale model observations must not be advertised as installed");
     }
 
     #[test]
