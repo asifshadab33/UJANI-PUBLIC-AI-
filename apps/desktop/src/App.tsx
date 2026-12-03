@@ -14,6 +14,7 @@ import ReminderCentre from "./ReminderCentre";
 import ModelCatalogue from "./ModelCatalogue";
 import { evidenceSummary, capabilityStatusLabel, booleanCapabilityLabel, formatOptionalNumber, formatOptionalBytes } from "./modelInventoryV2Presentation.js";
 import { MODEL_SELECTION_STORAGE_KEY, readModelSelectionPreference } from "./modelSelectionPreference.js";
+import { dismissFirstRunGuide, reopenFirstRunGuide as reopenFirstRunGuidePreference, shouldShowFirstRunGuide } from "./firstRunGuidePreference.js";
 import { Activity, Cpu, HardDrive, ShieldCheck, Sparkles, Zap, LockKeyhole, Send, Monitor, CheckCircle2, CircleHelp, BrainCircuit, ExternalLink, ListChecks } from "lucide-react";
 
 type TaskProgressEvent = { task_id: string; stage: string; message: string; progress_percent: number };
@@ -135,7 +136,8 @@ function readFileAsBase64(file: File, signal?: AbortSignal, onReadComplete?: () 
 
 export default function App() {
   const [device, setDevice] = useState<DeviceInfo | null>(null);
-  const [activeSidebarSection, setActiveSidebarSection] = useState<"new-task" | "activity" | "resources" | "security-centre" | "features" | "integrations">("new-task");
+  const [activeSidebarSection, setActiveSidebarSection] = useState<"new-task" | "activity" | "resources" | "security-centre" | "features" | "integrations" | "help-support">("new-task");
+  const [showFirstRunGuide, setShowFirstRunGuide] = useState(shouldShowFirstRunGuide);
   const [deviceError, setDeviceError] = useState("");
   const [deviceBusy, setDeviceBusy] = useState(false);
   const [request, setRequest] = useState("");
@@ -376,6 +378,27 @@ export default function App() {
     setActiveSidebarSection("new-task");
     document.getElementById("local-ai-workspace")?.scrollIntoView({ behavior: "smooth", block: "start" });
     if (!ollamaStatus && !ollamaBusy) void refreshOllamaStatus();
+  }
+
+  /** Focus the shared task field without submitting or approving any work. */
+  function openLocalTaskInput() {
+    setActiveSidebarSection("new-task");
+    const target = document.getElementById("task-request") as HTMLTextAreaElement | null;
+    target?.scrollIntoView({ behavior: "smooth", block: "center" });
+    target?.focus({ preventScroll: true });
+    if (!ollamaStatus && !ollamaBusy) void refreshOllamaStatus();
+  }
+
+  function hideFirstRunGuide() {
+    dismissFirstRunGuide();
+    setShowFirstRunGuide(false);
+  }
+
+  function showFirstRunGuideAgain() {
+    reopenFirstRunGuidePreference();
+    setShowFirstRunGuide(true);
+    setActiveSidebarSection("new-task");
+    document.getElementById("new-task")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   /** Open file tools without requiring a local model for file inspection. */
@@ -1111,6 +1134,9 @@ export default function App() {
         <button type="button" className={`nav ${activeSidebarSection === "integrations" ? "active" : ""}`} aria-label="Integration directory" aria-current={activeSidebarSection === "integrations" ? "page" : undefined} onClick={(event) => { setActiveSidebarSection("integrations"); const target = document.getElementById("integration-directory"); target?.scrollIntoView({ behavior: "smooth", block: "start" }); if (event.detail === 0) target?.focus({ preventScroll: true }); }}>
           <ExternalLink size={17}/> Integrations
         </button>
+        <button type="button" className={`nav ${activeSidebarSection === "help-support" ? "active" : ""}`} aria-label="Help and support" aria-current={activeSidebarSection === "help-support" ? "page" : undefined} onClick={(event) => { setActiveSidebarSection("help-support"); const target = document.getElementById("help-support"); target?.scrollIntoView({ behavior: "smooth", block: "start" }); if (event.detail === 0) target?.focus({ preventScroll: true }); }}>
+          <CircleHelp size={17}/> Help &amp; support
+        </button>
       </nav>
       <div className="sidebar-bottom"><ShieldCheck size={17}/><span>Local-first mode<br/><small>Your device, your control</small></span></div>
     </aside>
@@ -1137,6 +1163,43 @@ export default function App() {
       <IntegrationDirectory />
       <section className="launcher-section" id="new-task" tabIndex={-1} aria-labelledby="launcher-title">
         <div className="section-heading"><div><h2 id="launcher-title">How would you like to work?</h2><p>Choose a workspace. You can change modes at any time.</p></div><span className="muted">QUICK START</span></div>
+        {showFirstRunGuide && <section className="first-run-guide" aria-labelledby="first-run-guide-title">
+          <div className="first-run-guide-header">
+            <div>
+              <span className="first-run-eyebrow">WELCOME · FIRST USE</span>
+              <h3 id="first-run-guide-title">Start with your own device</h3>
+              <p>UJANI is local-first. These steps help you check your computer and choose a local model; they do not start a runtime, download a model, run inference or send a prompt.</p>
+            </div>
+            <button type="button" className="first-run-dismiss" onClick={hideFirstRunGuide}>Hide guide</button>
+          </div>
+          <ol className="first-run-steps">
+            <li className="first-run-step">
+              <span className="first-run-step-number">1</span>
+              <div><b>Check this device</b><small>Read-only hardware details and a loopback-only Ollama availability check, started only when you choose it.</small>
+                <button type="button" className="first-run-action" onClick={() => openLocalSetup()} disabled={!isTauri() || deviceBusy || ollamaBusy}>Check device &amp; local runtime</button>
+              </div>
+            </li>
+            <li className="first-run-step">
+              <span className="first-run-step-number">2</span>
+              <div><b>Review local model choices</b><small>Inspect installed models, reported capabilities and conservative memory estimates before choosing one.</small>
+                <button type="button" className="first-run-action" onClick={openLocalChat} disabled={!isTauri() || ollamaBusy}>Review installed models</button>
+              </div>
+            </li>
+            <li className="first-run-step">
+              <span className="first-run-step-number">3</span>
+              <div><b>Start a local task</b><small>Write a task yourself. Nothing runs until you press its explicit Run button.</small>
+                <button type="button" className="first-run-action" onClick={openLocalTaskInput} disabled={!isTauri()}>Write a task</button>
+              </div>
+            </li>
+          </ol>
+          <div className="first-run-status" role="status" aria-live="polite">
+            <span><b>Local runtime</b>{ollamaBusy ? "Checking…" : ollamaStatus === null ? "Not checked" : ollamaStatus.available ? "Connected on this device" : "Not detected"}</span>
+            <span><b>Installed models</b>{ollamaStatus === null ? "Not checked" : `${ollamaStatus.models.length} detected`}</span>
+            <span><b>Model choice</b>{ollamaModel ? `${modelSelectionMode === "auto" ? "Automatic suggestion" : "Selected"}: ${ollamaModel}` : modelSelectionMode === "auto" ? "Automatic · no verified suggestion yet" : "Not selected"}</span>
+          </div>
+          {!isTauri() && <p className="first-run-privacy">Open the installed UJANI desktop app to check local hardware and Ollama. Browser preview cannot access native device services.</p>}
+          <p className="first-run-privacy">Local execution is preferred. Online assistance is separate and requires fresh, task-specific approval; declining it never triggers a hidden cloud fallback.</p>
+        </section>}
         <div className="launcher-grid">
           <button className="launcher-card launcher-primary" onClick={openLocalChat}>
             <span className="launcher-icon"><BrainCircuit size={21}/></span><b>Chat with my local AI</b><small>Use models running on this computer. No provider key or cloud transfer.</small><span className="launcher-action">Open local chat →</span>
@@ -1551,6 +1614,17 @@ export default function App() {
           </div>
         </div>
       </div>
+      <section className="model-box help-support" id="help-support" tabIndex={-1} aria-labelledby="help-support-title">
+        <div className="section-heading"><div><h2 id="help-support-title"><CircleHelp size={18}/> Help &amp; support</h2><p>Quick answers for getting started and using UJANI safely.</p></div><span className="muted">AVAILABLE OFFLINE</span></div>
+        <div className="help-support-grid">
+          <article><h3>1. Get started locally</h3><ol><li>Install Ollama separately using its official installer.</li><li>Keep its API bound to this device (normally 127.0.0.1:11434).</li><li>Install a compatible model yourself and refresh the local model list.</li><li>Select an installed model explicitly. UJANI should not silently download or switch models.</li></ol></article>
+          <article><h3>2. Keep control of your data</h3><ul><li>Local-first is the default.</li><li>Online AI sends the approved prompt to the provider you select; review endpoint, model and data classification first.</li><li>Each online request needs fresh task approval. Do not send secrets or restricted data.</li><li>Declining cloud assistance must not trigger a hidden fallback.</li></ul></article>
+          <article><h3>3. If something is slow or stuck</h3><ol><li>Allow a bounded operation a moment to finish, then use its Cancel control.</li><li>If the screen remains unresponsive, note the app version, OS version, task type and approximate time.</li><li>Report only redacted errors. Never include prompts, documents, credentials or private file paths.</li></ol></article>
+          <article><h3>4. Know the current limits</h3><ul><li>This is a pre-alpha / controlled-preview application.</li><li>Scanned-PDF OCR and general image understanding are not available.</li><li>PDF extraction stays unavailable or unknown until platform isolation is verified.</li><li>The bundled local mock adapter is not real AI inference.</li></ul></article>
+        </div>
+        <p className="help-support-note">History is optional and off by default. Enabling it stores prompt/result content encrypted on this device; metadata remains visible. Fortress is intended to be local-only, but its name is not proof of OS-enforced isolation.</p>
+        <div className="help-support-actions"><button type="button" className="first-run-reopen" onClick={showFirstRunGuideAgain}>Show Quick Start again</button><a href="https://github.com/asifshadab33/UJANI-PUBLIC-AI-/blob/main/docs/USER-HELP-AND-SUPPORT.md" target="_blank" rel="noopener noreferrer">Read the full Help &amp; Support guide ↗</a><a href="https://github.com/asifshadab33/UJANI-PUBLIC-AI-/issues" target="_blank" rel="noopener noreferrer">Report a problem ↗</a><a href="https://github.com/asifshadab33/UJANI-PUBLIC-AI-/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Report a security concern ↗</a></div>
+      </section>
       <footer>UJANI Public AI · Open source · Early prototype / pre-alpha <span>Local intelligence first.</span></footer>
     </section>
   </main>;
