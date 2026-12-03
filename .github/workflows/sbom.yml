@@ -1,0 +1,116 @@
+name: UJANI Public SBOM
+
+on:
+  push:
+    branches: [main, "sbom/**"]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "29 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-sbom-${{ github.event_name == 'schedule' && github.run_id || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sbom:
+    name: Generate locked Rust and frontend SBOMs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - name: Install pinned CycloneDX Rust generator
+        run: cargo install cargo-cyclonedx --version 0.5.10 --locked
+
+      - name: Verify core workspace lockfile and generate SBOM
+        run: |
+          cargo metadata --locked --manifest-path Cargo.toml --format-version 1 --all-features > /dev/null
+          cargo cyclonedx --manifest-path Cargo.toml --format json --spec-version 1.7 --all-features --target all --override-filename ujani-public-core
+
+      - name: Verify desktop lockfile and generate SBOM
+        run: |
+          cargo metadata --locked --manifest-path apps/desktop/src-tauri/Cargo.toml --format-version 1 --all-features > /dev/null
+          cargo cyclonedx --manifest-path apps/desktop/src-tauri/Cargo.toml --format json --spec-version 1.7 --all-features --target all --override-filename ujani-public-desktop
+
+      - name: Install locked frontend dependencies without lifecycle scripts
+        working-directory: apps/desktop
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Generate frontend CycloneDX SBOM
+        working-directory: apps/desktop
+        run: npm sbom --sbom-format cyclonedx --sbom-type application > ../../ujani-public-frontend.cdx.json
+
+      - name: Collect SBOMs and record artifact digests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p sbom
+          mapfile -d '' candidates < <(
+            find . -type f \( -name 'ujani-public-core.json' -o -name 'ujani-public-desktop.json' -o -name 'ujani-public-frontend.cdx.json' \) \
+              -not -path './.git/*' \
+              -not -path './apps/desktop/node_modules/*' \
+              -not -path './sbom/*' -print0 | sort -z
+          )
+          if [[ "${#candidates[@]}" -ne 3 ]]; then
+            printf 'Expected exactly 3 Public SBOM files; found %s. Candidates:\n' "${#candidates[@]}"
+            printf '  %s\n' "${candidates[@]}"
+            exit 1
+          fi
+          for file in "${candidates[@]}"; do
+            test -s "$file"
+            relative_path="${file#./}"
+            destination="${relative_path//\//__}"
+            cp "$file" "sbom/$destination"
+          done
+          (cd sbom && sha256sum -- *.json > SHA256SUMS)
+
+      - name: Verify Public SBOM checksum manifest
+        shell: bash
+        run: cd sbom && sha256sum --check SHA256SUMS
+
+      - name: Upload generated SBOM evidence for inspection
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ujani-public-sbom-${{ github.sha }}
+          path: sbom/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Validate CycloneDX root metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          for path in sorted(Path("sbom").glob("*.json")):
+              with path.open(encoding="utf-8") as source:
+                  bom = json.load(source)
+              if not isinstance(bom, dict):
+                  raise SystemExit(f"{path}: expected a JSON object, got {type(bom).__name__}")
+              summary = {
+                  "file": str(path),
+                  "bomFormat": bom.get("bomFormat"),
+                  "specVersion": bom.get("specVersion"),
+                  "componentCount": len(bom.get("components", [])) if isinstance(bom.get("components", []), list) else None,
+                  "rootKeys": sorted(bom.keys()),
+              }
+              print(json.dumps(summary, sort_keys=True))
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as report:
+                  report.write(f"- **{path}**: format={summary['bomFormat']!r}, specVersion={summary['specVersion']!r}, root keys={', '.join(summary['rootKeys'])}\\n")
+              if bom.get("bomFormat") != "CycloneDX" or not isinstance(bom.get("specVersion"), str):
+                  raise SystemExit(f"{path}: invalid CycloneDX root metadata")
+          PY
