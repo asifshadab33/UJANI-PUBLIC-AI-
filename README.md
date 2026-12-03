@@ -10,6 +10,10 @@ UJANI Public AI is an open-source, device-first AI runtime concept. It aims to h
 
 For a navigable guide to setup, build-from-zero instructions, architecture, native-command inventory, testing, troubleshooting, security and release procedures, see the [UJANI Public AI Project Handbook](docs/PROJECT-HANDBOOK.md).
 
+### User help and support
+
+For end-user setup, local model troubleshooting, privacy guidance, common questions and safe issue reporting, see the [UJANI Public AI User Help & Support Guide](docs/USER-HELP-AND-SUPPORT.md).
+
 ## Goals
 
 - **Primary objective:** use computing resources already available on the user's device, and later explicitly trusted/authorised idle resources, to reduce avoidable dependence on central AI data centres and their electricity use.
