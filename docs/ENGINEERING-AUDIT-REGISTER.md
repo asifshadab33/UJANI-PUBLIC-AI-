@@ -116,7 +116,7 @@ The descriptions below are deliberately scoped to the actual change. A PR may de
 | [PR #491](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/491) | Static policy-classification regression tests. | Static classification guard; not handler-level denial-before-side-effect proof. |
 | [PR #486](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/486) | Ordered-marker guard for cloud budget approval before persistent writes. | Narrow static regression guard; not complete #120. |
 | [PR #497](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/497) | Test that history receipts exclude prompt/output content. | Test-only privacy guard; not receipt-ledger tamper resistance or full authorization. |
-| [PR #494](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/494) | RustSec reverse-dependency path reporting in CI. | Diagnostics only; does not remediate advisories. |
+| [PR #494](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/494) | Draft RustSec reverse-dependency path reporting in CI, with lockfile-versus-resolved-graph distinction. | Diagnostics only; 6 ahead / 46 behind current main; do not merge before rebase/consolidation with #73. |
 | [PR #498](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/498) | Generate CycloneDX SBOM evidence for Public Rust core, desktop Rust workspace and frontend dependencies. | Supply-chain inventory workflow/artifacts; not a runtime feature or vulnerability remediation. |
 | [PR #501](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/501) | Documentation-only sequenced engineering batches and release holds. | Planning register; does not implement application behavior. |
 | [PR #511](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/511) | This cross-chat Engineering Audit & Implementation Register. | Documentation-only; exact-head CI pending at last check. |
@@ -156,6 +156,43 @@ The descriptions below are deliberately scoped to the actual change. A PR may de
 | [#407](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/407) | Documentation plan. | Plan only; verify current PR state before reuse. |
 
 **Open-PR inventory baseline — 3 December 2026:** GitHub search returned 13 open Public AI PRs and 8 open Enterprise AI PRs. The tables above describe every PR returned by that query, including the register PRs #511 and #417. This is a current open-PR snapshot, not a catalogue of all historical closed/merged PRs. For each open PR, still refresh exact head, changed-file list, base divergence, checks and review state before merge; do not infer mergeability from this table.
+
+## 5.1 Open-PR branch and diff reconciliation snapshot — 3 December 2026
+
+GitHub compare results below compare each PR head to the repository's current `main`, not necessarily to the PR's selected base branch. This distinction matters for stacked PRs. "Ahead/behind" counts are relative to current main; a PR targeting a feature/security branch must not be retargeted or merged until its dependency chain is understood.
+
+### Public AI
+
+| PR | PR base branch | Head vs current main | Unique diff vs current main | Reconciliation note |
+|---|---|---:|---|---|
+| #73 | `main` | 3 ahead / 7 behind | `.github/workflows/ci.yml`, `scripts/report_rustsec_reverse_dependencies.sh` | Diagnostic automation only. Rebase/refresh and exact CI before merge. |
+| #485 | `main` | 2 ahead / 7 behind | `apps/desktop/package.json`, `package-lock.json` | React type-package update; refresh dependency checks and current-main diff. |
+| #497 | `security/curve25519-dalek-5.1.0-20261130` | 5 ahead / 7 behind | `history.rs`, `scripts/check_sensitive_command_receipts.py` | Stacked on dependency/security branch; do not merge directly to main until base dependency chain is reconciled. |
+| #486 | `main` | 4 ahead / 7 behind | `docs/native-command-security-map.json`, `scripts/check_sensitive_command_receipts.py` | Static ordered-marker guard only; refresh/rebase and keep distinct from runtime #120 completion. |
+| #493 | `main` | 8 ahead / 7 behind | `lib.rs`, `security_notifications.rs` | Contains runtime metadata contract code; exact tests/review needed; no transport is implemented. |
+| #491 | `main` | 2 ahead / 7 behind | `scripts/test_native_ipc_policy_classes.py` | Static policy-classification regression only. |
+| #488 | `main` | 2 ahead / 7 behind | `docs/IPC_AUTHORIZATION_RUNTIME_AUDIT.md` | Audit-gate documentation only. |
+| #498 | `main` | 16 ahead / 7 behind | `.github/workflows/sbom.yml` | SBOM workflow only; larger branch history, refresh exact CI before merge. |
+| #501 | `main` | 2 ahead / 7 behind | `docs/ENGINEERING-BATCH-PLAN-2026-11-30.md` | Documentation-only batch plan. |
+| #487 | `security/curve25519-dalek-5.1.0-20261130` | 8 ahead / 46 behind | `ci.yml`, `history.rs`, security map, receipt checker | Stacked and substantially behind main; reconcile with #510 before any reuse. It must not be treated as an independent new implementation of the history classification fix. |
+| #484 | `main` | 8 ahead / 50 behind | `lib.rs`, security map and related check scripts | Stale/behind; review unique diff and rebase only after checking overlap with #120 and other receipt work. |
+| #494 | `main` | 6 ahead / 46 behind | `.github/workflows/ci.yml` | Draft diagnostic workflow, distinct from #73 but substantially behind; consolidate diagnostics rather than merging duplicate workflow edits. |
+| #511 | `main` | 2 ahead / 0 behind | `docs/ENGINEERING-AUDIT-REGISTER.md` | Canonical register PR; updated with the open-PR inventory. Exact-head checks still required. |
+
+### Enterprise AI
+
+| PR | PR base branch | Head vs current main | Unique diff vs current main | Reconciliation note |
+|---|---|---:|---|---|
+| #390 | `main` | 27 ahead / 5 behind | `cache_partition.rs`, `infrastructure_preflight.rs`, `infrastructure_profiles.rs`, policy `lib.rs` | Runtime policy contracts; review compatibility and exact-head checks before merge. |
+| #396 | `security/curve25519-dalek-5.1.0-20261130` | 7 ahead / 5 behind | `docs/ENGINEERING-BATCH-PLAN-2026-11-30.md` | PR targets a dependency/security branch, not main. Current-main delta is docs only; preserve its stacked base until dependency chain is reconciled. |
+| #397 | `main` | 2 ahead / 5 behind | `.github/workflows/codeql.yml` | Dependabot CodeQL Actions workflow dependency update. |
+| #394 | `security/curve25519-dalek-5.1.0-20261130` | 19 ahead / 5 behind | `.github/workflows/sbom.yml` | SBOM workflow; stacked on dependency/security branch, not a direct main merge. |
+| #392 | `main` | 4 ahead / 5 behind | `README.md`, operator-console `index.html`, help guide | Help/onboarding UI and docs; confirm exact-head CI and avoid implying live backend integration. |
+| #407 | `main` | 2 ahead / 5 behind | `docs/ENTERPRISE-P0-P1-IMPLEMENTATION-PLAN.md` | Documentation-only sequencing plan. |
+| #399 | `main` | 3 ahead / 65 behind | `Cargo.lock`, policy `Cargo.toml`, `os_keyring_integrity_provider.rs` | AES-GCM 0.10.3→0.11.1 dependency migration; substantially stale and not mergeable. Rebase/compatibility and cross-platform validation required. |
+| #417 | `main` | 1 ahead / 0 behind | `docs/ENGINEERING-AUDIT-REGISTER.md` | Enterprise pointer to canonical register; exact-head checks still required. |
+
+**Branch safety rule:** A GitHub `mergeable=true` flag is not a substitute for current-main comparison, dependency-base understanding, exact-head CI and file-overlap review. Never retarget stacked PRs blindly. Where two branches touch the same security files, serialize reconciliation and retain the narrowest unique diff. Do not delete branches as a cleanup method.
 
 ## 6. Current priority batches
 
@@ -204,7 +241,7 @@ For every new development session:
 
 | Date | Change |
 |---|---|
-| 2026-12-03 | Initial consolidated cross-chat register created from prior audits, current repository documentation and issue/PR evidence. |\n| 2026-12-03 | Open-PR inventory refreshed: 13 Public AI and 8 Enterprise AI open PRs; table descriptions corrected/expanded to cover all currently open PRs. |
+| 2026-12-03 | Initial consolidated cross-chat register created from prior audits, current repository documentation and issue/PR evidence. |\n| 2026-12-03 | Open-PR inventory refreshed: 13 Public AI and 8 Enterprise AI open PRs; table descriptions corrected/expanded to cover all currently open PRs. |\n| 2026-12-03 | Compared all 21 open PR heads to current main; recorded ahead/behind counts, unique diffs and stacked-base warnings in §5.1. |
 | 2026-12-03 | Public PR #510 merged at `7694916bed3b60f41e1320a6c17ebee76a686004`; corrected history-list IPC policy classification. Exact-head CI and named security/compatibility checks passed; unsigned preview installer job skipped by policy. |
 
 ## 10. Next reconciliation items
