@@ -74,7 +74,11 @@ fn validate_endpoint(endpoint:&str)->Result<Url,String>{
  if url.scheme()!="https"||url.host_str().is_none()||url.username()!=""||url.password().is_some()||url.query().is_some()||url.fragment().is_some(){return Err("Endpoint must use HTTPS and cannot contain credentials, query, or fragment.".into());}
  let host=url.host_str().unwrap_or_default();
  if host.eq_ignore_ascii_case("localhost")||host.ends_with(".localhost"){return Err("Localhost endpoints are not accepted.".into());}
- if let Ok(ip)=host.parse::<IpAddr>(){if !is_public_ip(ip){return Err("Literal IP endpoints must be globally routable public addresses; private, loopback, link-local, multicast, broadcast, and reserved ranges are blocked.".into());}}
+ // URL host strings may retain square brackets around IPv6 literals. Strip
+ // only that presentation syntax before IP parsing so loopback/private IPv6
+ // addresses cannot bypass the literal-address policy.
+ let raw_host=host.trim_start_matches('[').trim_end_matches(']');
+ if let Ok(ip)=raw_host.parse::<IpAddr>(){if !is_public_ip(ip){return Err("Literal IP endpoints must be globally routable public addresses; private, loopback, link-local, multicast, broadcast, and reserved ranges are blocked.".into());}}
  Ok(url)
 }
 /// Returns the validated hostname for provenance without including endpoint paths or credentials.
@@ -356,5 +360,104 @@ mod cloud_gateway_mode_and_input_boundary_tests {
             "https://api.example.com/v1", "provider-model", "key", "prompt",
             "smart", false, "auto"
         ).is_err());
+    }
+}
+
+
+#[cfg(test)]
+mod cloud_endpoint_ssrf_regression_tests {
+    use super::*;
+    use std::net::SocketAddr;
+
+    fn address(value: &str) -> SocketAddr {
+        value.parse().expect("test socket address must parse")
+    }
+
+    #[test]
+    fn cloud_endpoint_rejects_local_and_credentialed_destinations() {
+        for endpoint in [
+            "http://api.example.com/v1",
+            "https://localhost/v1",
+            "https://service.localhost/v1",
+            "https://127.0.0.1/v1",
+            "https://[::1]/v1",
+            "https://user:secret@api.example.com/v1",
+            "https://api.example.com/v1?token=secret",
+            "https://api.example.com/v1#fragment",
+        ] {
+            assert!(
+                validate_endpoint(endpoint).is_err(),
+                "unsafe endpoint was accepted: {endpoint}"
+            );
+        }
+
+        assert!(validate_endpoint("https://api.example.com/v1").is_ok());
+    }
+
+    #[test]
+    fn cloud_dns_resolution_rejects_empty_or_mixed_public_private_answers() {
+        assert!(validate_resolved_addresses(Vec::new()).is_err());
+
+        let mixed = vec![
+            address("8.8.8.8:443"),
+            address("10.0.0.8:443"),
+        ];
+        assert!(
+            validate_resolved_addresses(mixed).is_err(),
+            "a mixed DNS answer set must fail closed rather than discard private addresses"
+        );
+    }
+
+    #[test]
+    fn cloud_dns_resolution_rejects_ipv4_special_purpose_ranges() {
+        for value in [
+            "0.0.0.1:443",
+            "10.0.0.1:443",
+            "100.64.0.1:443",
+            "127.0.0.1:443",
+            "169.254.1.1:443",
+            "192.0.0.9:443",
+            "192.0.2.1:443",
+            "192.88.99.1:443",
+            "198.18.0.1:443",
+            "198.51.100.1:443",
+            "203.0.113.1:443",
+            "224.0.0.1:443",
+            "240.0.0.1:443",
+        ] {
+            assert!(
+                validate_resolved_addresses(vec![address(value)]).is_err(),
+                "special-purpose IPv4 address was accepted: {value}"
+            );
+        }
+    }
+
+    #[test]
+    fn cloud_dns_resolution_rejects_ipv6_local_mapped_and_transition_addresses() {
+        for value in [
+            "[::1]:443",
+            "[::ffff:127.0.0.1]:443",
+            "[fc00::1]:443",
+            "[fe80::1]:443",
+            "[ff02::1]:443",
+            "[2001:db8::1]:443",
+            "[2001:0::1]:443",
+            "[2002:7f00:1::1]:443",
+        ] {
+            assert!(
+                validate_resolved_addresses(vec![address(value)]).is_err(),
+                "special-purpose IPv6 address was accepted: {value}"
+            );
+        }
+    }
+
+    #[test]
+    fn cloud_dns_resolution_accepts_global_unicast_addresses() {
+        let resolved = validate_resolved_addresses(vec![
+            address("8.8.8.8:443"),
+            address("[2001:4860:4860::8888]:443"),
+        ])
+        .expect("public global-unicast DNS answers should be accepted");
+        assert_eq!(resolved.len(), 2);
     }
 }
