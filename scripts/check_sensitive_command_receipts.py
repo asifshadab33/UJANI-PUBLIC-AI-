@@ -399,6 +399,7 @@ def main() -> None:
             "optional_model_identifier_rejects_path_like_and_malformed_values",
         ),
         "security_store.rs": ("immediate_local_state_transaction_commits_and_rolls_back",),
+        "history.rs": ("history_receipt_metadata_contains_only_bounded_non_content_fields",),
     }
     for path, test_names in required_tests.items():
         tests = (TAURI / path).read_text(encoding="utf-8")
