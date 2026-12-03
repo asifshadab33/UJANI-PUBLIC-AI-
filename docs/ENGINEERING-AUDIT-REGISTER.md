@@ -136,7 +136,7 @@ The descriptions below are deliberately scoped to the actual change. A PR may de
 | [#385](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/385) | Least-privileged PostgreSQL service/runtime role migration and enforcement. | Database-role hardening; not server-side principal authentication. |
 | [#412](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/412) | Bounded telemetry ingress. | Merged telemetry-ingress slice; not a live endpoint agent/fleet service. |
 | [#415](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/415) | Key-retirement failure regression and tombstone-before-delete behavior. | Key lifecycle safety fix; not a complete production key-management service. |
-| [#416](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/416) | Correct OS key-custody documentation and independent security-review gates. | Documentation/gate correction; not provider integration. |
+| [#416](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/416) | Correct OS key-custody documentation and independent security-review gates. | Documentation/gate correction; not provider integration. |\n| [#390](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/390) | Add domain-separated cache-partition key material, monotonic freshness contract, infrastructure profile definitions, component provenance validation and evidence-based host preflight contracts. | Merged 3 Dec 2026 as `dca5be15538777ff5fc775b81a5f35793819a9dd`. Pure policy/data contracts and tests only; not a live cache, installer, infrastructure scanner or privileged remediation engine. |\n| [#392](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/392) | Add administrator/operator help guide and offline Help & Support panel/navigation. | Merged 3 Dec 2026 as `3b6c0502df99b46646d74a3dab66821c8469a1e2`. Help/onboarding only; no live backend integration. |\n| [#397](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/397) | Update Dependabot CodeQL Actions group in the CodeQL workflow. | Merged 3 Dec 2026 as `c5731430ab8758b966cac056e12420f9277bbe11`; exact-head Enterprise CI, RustSec, CodeQL and security-watch checks passed. |\n| [#407](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/407) | Document the non-duplicating P0/P1 sequence for #353/#356 and first service-backed operator-console milestone. | Merged 3 Dec 2026 as `bf4b8f7574939ca75919129fbb59d7322921b95b`. Planning documentation only; no service implementation. |
 
 ### Enterprise AI — open/incomplete PRs and tracked issues
 
@@ -155,7 +155,7 @@ The descriptions below are deliberately scoped to the actual change. A PR may de
 | [#399](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/399) | Draft AES-GCM migration attempt. | Previously observed stale/diverged; do not merge without fresh base/diff/security review. |
 | [#407](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/407) | Documentation plan. | Plan only; verify current PR state before reuse. |
 
-**Open-PR inventory baseline — 3 December 2026:** GitHub search returned 13 open Public AI PRs and 8 open Enterprise AI PRs. The tables above describe every PR returned by that query, including the register PRs #511 and #417. This is a current open-PR snapshot, not a catalogue of all historical closed/merged PRs. For each open PR, still refresh exact head, changed-file list, base divergence, checks and review state before merge; do not infer mergeability from this table.
+**Open-PR inventory baseline — 3 December 2026:** GitHub search returned 13 open Public AI PRs and 4 open Enterprise AI PRs after the Enterprise merges recorded in the change log. The tables above describe every PR returned by that query, including the register PRs #511 and #417. This is a current open-PR snapshot, not a catalogue of all historical closed/merged PRs. For each open PR, still refresh exact head, changed-file list, base divergence, checks and review state before merge; do not infer mergeability from this table.
 
 ## 5.1 Open-PR branch and diff reconciliation snapshot — 3 December 2026
 
@@ -184,13 +184,13 @@ GitHub compare results below compare each PR head to the repository's current `m
 | PR | PR base branch | Head vs current main | Unique diff vs current main | Reconciliation note |
 |---|---|---:|---|---|
 | #390 | `main` | 27 ahead / 5 behind | `cache_partition.rs`, `infrastructure_preflight.rs`, `infrastructure_profiles.rs`, policy `lib.rs` | Runtime policy contracts; review compatibility and exact-head checks before merge. |
-| #396 | `security/curve25519-dalek-5.1.0-20261130` | 7 ahead / 5 behind | `docs/ENGINEERING-BATCH-PLAN-2026-11-30.md` | PR targets a dependency/security branch, not main. Current-main delta is docs only; preserve its stacked base until dependency chain is reconciled. |
+| #396 | `security/curve25519-dalek-5.1.0-20261130` | 7 ahead / 9 behind | `docs/ENGINEERING-BATCH-PLAN-2026-11-30.md` | PR targets a dependency/security branch, not main. Current-main delta is docs only; #407 supersedes its sequence. Keep as historical/possibly superseded until owner decides to close. |
 | #397 | `main` | 2 ahead / 5 behind | `.github/workflows/codeql.yml` | Dependabot CodeQL Actions workflow dependency update. |
-| #394 | `security/curve25519-dalek-5.1.0-20261130` | 19 ahead / 5 behind | `.github/workflows/sbom.yml` | SBOM workflow; stacked on dependency/security branch, not a direct main merge. |
+| #394 | `security/curve25519-dalek-5.1.0-20261130` | 19 ahead / 9 behind | `.github/workflows/sbom.yml` | SBOM workflow; stacked on dependency/security branch, not a direct main merge. |
 | #392 | `main` | 4 ahead / 5 behind | `README.md`, operator-console `index.html`, help guide | Help/onboarding UI and docs; confirm exact-head CI and avoid implying live backend integration. |
 | #407 | `main` | 2 ahead / 5 behind | `docs/ENTERPRISE-P0-P1-IMPLEMENTATION-PLAN.md` | Documentation-only sequencing plan. |
-| #399 | `main` | 3 ahead / 65 behind | `Cargo.lock`, policy `Cargo.toml`, `os_keyring_integrity_provider.rs` | AES-GCM 0.10.3→0.11.1 dependency migration; substantially stale and not mergeable. Rebase/compatibility and cross-platform validation required. |
-| #417 | `main` | 1 ahead / 0 behind | `docs/ENGINEERING-AUDIT-REGISTER.md` | Enterprise pointer to canonical register; exact-head checks still required. |
+| #399 | `main` | 3 ahead / 69 behind | `Cargo.lock`, policy `Cargo.toml`, `os_keyring_integrity_provider.rs` | AES-GCM 0.10.3→0.11.1 dependency migration; substantially stale and not mergeable. Rebase/compatibility and cross-platform validation required. |
+| #417 | `main` | 1 ahead / 4 behind | `docs/ENGINEERING-AUDIT-REGISTER.md` | Enterprise pointer to canonical register; exact-head CI still in progress; merge only after Public #511 is merged so the target file exists. |
 
 **Branch safety rule:** A GitHub `mergeable=true` flag is not a substitute for current-main comparison, dependency-base understanding, exact-head CI and file-overlap review. Never retarget stacked PRs blindly. Where two branches touch the same security files, serialize reconciliation and retain the narrowest unique diff. Do not delete branches as a cleanup method.
 
@@ -242,7 +242,7 @@ For every new development session:
 | Date | Change |
 |---|---|
 | 2026-12-03 | Initial consolidated cross-chat register created from prior audits, current repository documentation and issue/PR evidence. |\n| 2026-12-03 | Open-PR inventory refreshed: 13 Public AI and 8 Enterprise AI open PRs; table descriptions corrected/expanded to cover all currently open PRs. |\n| 2026-12-03 | Compared all 21 open PR heads to current main; recorded ahead/behind counts, unique diffs and stacked-base warnings in §5.1. |
-| 2026-12-03 | Public PR #510 merged at `7694916bed3b60f41e1320a6c17ebee76a686004`; corrected history-list IPC policy classification. Exact-head CI and named security/compatibility checks passed; unsigned preview installer job skipped by policy. |
+| 2026-12-03 | Public PR #510 merged at `7694916bed3b60f41e1320a6c17ebee76a686004`; corrected history-list IPC policy classification. Exact-head CI and named security/compatibility checks passed; unsigned preview installer job skipped by policy. |\n| 2026-12-03 | Enterprise PR #390 merged at `dca5be15538777ff5fc775b81a5f35793819a9dd`; added pure cache-partition/freshness and Infrastructure Shield profile/preflight contracts. |\n| 2026-12-03 | Enterprise PR #392 merged at `3b6c0502df99b46646d74a3dab66821c8469a1e2`; added operator help guide and offline help navigation. |\n| 2026-12-03 | Enterprise PR #407 merged at `bf4b8f7574939ca75919129fbb59d7322921b95b`; documented P0/P1 sequencing only. |\n| 2026-12-03 | Enterprise PR #397 merged at `c5731430ab8758b966cac056e12420f9277bbe11`; updated CodeQL Actions dependencies. Exact-head CI, RustSec, CodeQL and security-watch checks passed. |
 
 ## 10. Next reconciliation items
 
