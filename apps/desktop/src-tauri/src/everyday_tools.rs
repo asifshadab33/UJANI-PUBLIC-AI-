@@ -96,15 +96,31 @@ pub async fn find_duplicate_files(
                 .map_err(|_| "The selected folder is not a local filesystem path.".to_string())
         }),
     )?;
-    let selected = selected.await.map_err(|error| format!("Folder picker failed: {error}"))?;
+    let selected = super::await_selected_folder_picker(
+        &token,
+        selected,
+        "Duplicate scan cancelled by user.",
+        "Folder picker failed",
+    )
+    .await?;
     let folder = super::require_selected_folder(selected, "Folder selection cancelled. Nothing was scanned.")?;
     if token.is_cancelled() {
         return Err("Duplicate scan cancelled by user.".into());
     }
     super::emit_task_progress(&app, &task_id, "scanning", "Scanning the selected folder for duplicates.", 10);
 
-    let worker_token = token.clone();
-    let worker = tauri::async_runtime::spawn_blocking(move || scan_duplicates(&folder, &worker_token));
+    // The user may leave the picker open while device resources change. Re-read
+    // capabilities after selection and before the first directory traversal.
+    let fresh_snapshot = super::get_selected_folder_capability_snapshot_for_task(&token).await;
+    let scan_token = token.clone();
+    let worker = super::run_selected_folder_preflight(
+        &token,
+        fresh_snapshot.as_ref().map_err(Clone::clone),
+        &["file.duplicates.preview"],
+        move || {
+            tauri::async_runtime::spawn_blocking(move || scan_duplicates(&folder, &scan_token))
+        },
+    )?;
     let result = tokio::select! {
         _ = token.cancelled() => Err("Duplicate scan cancelled by user.".to_string()),
         outcome = tokio::time::timeout(std::time::Duration::from_secs(SCAN_TIMEOUT_SECS), worker) => {

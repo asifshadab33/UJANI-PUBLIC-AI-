@@ -62,15 +62,31 @@ pub async fn find_large_files(
                 .map_err(|_| "The selected folder is not a local filesystem path.".to_string())
         }),
     )?;
-    let selected = selected.await.map_err(|error| format!("Folder picker failed: {error}"))?;
+    let selected = super::await_selected_folder_picker(
+        &token,
+        selected,
+        "Large-file scan cancelled by user.",
+        "Folder picker failed",
+    )
+    .await?;
     let folder = super::require_selected_folder(selected, "Folder selection cancelled. Nothing was scanned.")?;
     if token.is_cancelled() {
         return Err("Large-file scan cancelled by user.".into());
     }
     super::emit_task_progress(&app, &task_id, "scanning", "Reading file metadata in the selected folder.", 10);
 
-    let worker_token = token.clone();
-    let worker = tauri::async_runtime::spawn_blocking(move || scan_large_files(&folder, min_size_bytes, &worker_token));
+    // Revalidate the local capability snapshot after the native picker returns.
+    // A stale pre-picker decision must not authorize a later filesystem traversal.
+    let fresh_snapshot = super::get_selected_folder_capability_snapshot_for_task(&token).await;
+    let scan_token = token.clone();
+    let worker = super::run_selected_folder_preflight(
+        &token,
+        fresh_snapshot.as_ref().map_err(Clone::clone),
+        &["file.large_files.preview"],
+        move || tauri::async_runtime::spawn_blocking(move || {
+            scan_large_files(&folder, min_size_bytes, &scan_token)
+        }),
+    )?;
     let result = tokio::select! {
         _ = token.cancelled() => Err("Large-file scan cancelled by user.".to_string()),
         outcome = tokio::time::timeout(Duration::from_secs(SCAN_TIMEOUT_SECS), worker) => {

@@ -487,6 +487,29 @@ pub(crate) fn run_selected_folder_preflight<T>(
     Ok(start_picker())
 }
 
+/// Await a selected-folder picker without leaving the IPC command blocked after task cancellation.
+///
+/// The native OS dialog is a blocking platform operation and may remain visible until the
+/// user or OS dismisses it. Dropping its join handle cannot forcibly close that dialog, but
+/// this returns cancellation promptly and discards any later selection; callers must not
+/// traverse or open the selected path after this function returns an error.
+pub(crate) async fn await_selected_folder_picker<T, F, E>(
+    token: &CancellationToken,
+    picker: F,
+    cancelled_message: &str,
+    failure_prefix: &str,
+) -> Result<Result<Option<T>, String>, String>
+where
+    T: Send + 'static,
+    F: std::future::Future<Output = Result<Result<Option<T>, String>, E>> + Send,
+    E: std::fmt::Display + Send,
+{
+    tokio::select! {
+        _ = token.cancelled() => Err(cancelled_message.to_string()),
+        result = picker => result.map_err(|error| format!("{failure_prefix}: {error}")),
+    }
+}
+
 /// Converts a native picker result into a required selected-folder scope.
 /// A missing selection and an unconvertible/non-local path both fail before traversal.
 pub(crate) fn require_selected_folder<T>(
@@ -497,6 +520,127 @@ pub(crate) fn require_selected_folder<T>(
         Ok(Some(folder)) => Ok(folder),
         Ok(None) => Err(cancelled_message.to_string()),
         Err(error) => Err(error),
+    }
+}
+
+#[cfg(test)]
+mod selected_folder_picker_cancellation_tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    #[tokio::test]
+    async fn cancellation_returns_without_waiting_for_native_picker_completion() {
+        let token = CancellationToken::new();
+        let picker = tokio::spawn(async {
+            std::future::pending::<Result<Option<PathBuf>, String>>().await
+        });
+        let abort = picker.abort_handle();
+        let cancel_token = token.clone();
+        let canceller = tokio::spawn(async move {
+            tokio::task::yield_now().await;
+            cancel_token.cancel();
+        });
+
+        let result = await_selected_folder_picker(
+            &token,
+            picker,
+            "Folder selection cancelled by user.",
+            "Folder picker failed",
+        )
+        .await;
+        canceller.await.expect("cancellation task should complete");
+        abort.abort();
+
+        assert_eq!(
+            result.expect_err("cancellation must win over a still-pending picker"),
+            "Folder selection cancelled by user.",
+        );
+    }
+
+    #[tokio::test]
+    async fn completed_native_picker_result_is_preserved() {
+        let token = CancellationToken::new();
+        let selected_path = PathBuf::from("selected-folder");
+        let picker_path = selected_path.clone();
+        let picker = tokio::spawn(async move {
+            Ok::<_, String>(Some(picker_path))
+        });
+
+        let selected = await_selected_folder_picker(
+            &token,
+            picker,
+            "Folder selection cancelled by user.",
+            "Folder picker failed",
+        )
+        .await
+        .expect("successful picker should not be cancelled")
+        .expect("successful picker result should be preserved");
+
+        assert_eq!(selected, Some(selected_path));
+    }
+
+    #[test]
+    fn selected_folder_flows_observe_picker_cancellation_before_scanning() {
+        let cases = [
+            (
+                "duplicate-file preview",
+                include_str!("everyday_tools.rs"),
+                "scan_duplicates",
+            ),
+            (
+                "large-file preview",
+                include_str!("file_insights.rs"),
+                "scan_large_files",
+            ),
+        ];
+
+        for (name, source, scan_marker) in cases {
+            let picker = source
+                .find("blocking_pick_folder")
+                .unwrap_or_else(|| panic!("{name}: native folder picker is missing"));
+            let cancellation_aware_wait = source
+                .find("await_selected_folder_picker")
+                .unwrap_or_else(|| panic!("{name}: cancellation-aware picker wait is missing"));
+            let selected_scope = source
+                .find("require_selected_folder")
+                .unwrap_or_else(|| panic!("{name}: selected-folder scope check is missing"));
+            let scan = source
+                .find(scan_marker)
+                .unwrap_or_else(|| panic!("{name}: scan entry point is missing"));
+
+            assert!(
+                picker < cancellation_aware_wait
+                    && cancellation_aware_wait < selected_scope
+                    && selected_scope < scan,
+                "{name}: cancellation and selected-folder validation must precede scanning",
+            );
+        }
+
+        let import_source = include_str!("folder_import.rs");
+        let picker = import_source
+            .find("blocking_pick_folder")
+            .expect("folder import must use the native folder picker");
+        let cancellation_aware_wait = import_source
+            .find("await_selected_folder_picker")
+            .expect("folder import must observe cancellation while the picker is pending");
+        let selected_folder = import_source
+            .find("let Some(folder) = selected else")
+            .expect("folder import must handle a cancelled picker result");
+        let post_picker_capability = import_source[selected_folder..]
+            .find("get_capability_snapshot_for_task")
+            .map(|offset| selected_folder + offset)
+            .expect("folder import must revalidate capabilities after selection");
+        let traversal = import_source
+            .find("collect_selected_folder(&folder")
+            .expect("folder import traversal entry point is missing");
+
+        assert!(
+            picker < cancellation_aware_wait
+                && cancellation_aware_wait < selected_folder
+                && selected_folder < post_picker_capability
+                && post_picker_capability < traversal,
+            "folder import must observe cancellation and revalidate selected-folder capability before traversal",
+        );
     }
 }
 
@@ -581,6 +725,30 @@ mod selected_folder_preflight_regressions {
         let result = run_selected_folder_preflight(&token, Ok(&snapshot), &["file.duplicates.preview"], || picker_started.set(true));
         assert!(result.is_err());
         assert!(!picker_started.get());
+    }
+
+    #[test]
+    fn stale_post_picker_snapshot_denies_every_metadata_scan_before_traversal() {
+        let stale = snapshot(vec![capability("cpu", CapabilityState::Unknown)], 4096);
+        for operation in [
+            "file.duplicates.preview",
+            "file.large_files.preview",
+            "file.recent.preview",
+        ] {
+            let token = CancellationToken::new();
+            let traversal_started = Cell::new(false);
+            let result = run_selected_folder_preflight(
+                &token,
+                Ok(&stale),
+                &[operation],
+                || traversal_started.set(true),
+            );
+            assert!(result.is_err(), "stale capability unexpectedly allowed {operation}");
+            assert!(
+                !traversal_started.get(),
+                "filesystem traversal started after stale capability for {operation}"
+            );
+        }
     }
 
     #[test]

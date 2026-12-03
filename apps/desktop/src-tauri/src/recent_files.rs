@@ -79,8 +79,18 @@ pub async fn find_recent_files(
         .map_err(|_| "System clock is before the Unix epoch.".to_string())?
         .as_millis();
     let cutoff = u64::try_from(cutoff).map_err(|_| "System clock timestamp is out of range.".to_string())?;
-    let worker_token = token.clone();
-    let worker = tauri::async_runtime::spawn_blocking(move || scan_recent_files(&folder, cutoff, &worker_token));
+    // Revalidate after the user returns from the native picker and before
+    // reading directory metadata, so a stale pre-picker capability cannot authorize it.
+    let fresh_snapshot = super::get_selected_folder_capability_snapshot_for_task(&token).await;
+    let scan_token = token.clone();
+    let worker = super::run_selected_folder_preflight(
+        &token,
+        fresh_snapshot.as_ref().map_err(Clone::clone),
+        &["file.recent.preview"],
+        move || tauri::async_runtime::spawn_blocking(move || {
+            scan_recent_files(&folder, cutoff, &scan_token)
+        }),
+    )?;
     let result = tokio::select! {
         _ = token.cancelled() => Err("Recent-file scan cancelled by user.".to_string()),
         outcome = tokio::time::timeout(Duration::from_secs(SCAN_TIMEOUT_SECS), worker) => {
