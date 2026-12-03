@@ -1,6 +1,6 @@
 //! Durable security state for provenance receipts, peer replay protection and cloud budgets.
 //! This module stores metadata only; it never stores prompts, outputs, API keys or peer private keys.
-use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
+use rusqlite::{params, Connection, OpenFlags, OptionalExtension, Transaction, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 use ed25519_dalek::VerifyingKey;
 use std::{fs, io::{BufRead, BufReader, Write}, path::{Path, PathBuf}, time::{SystemTime, UNIX_EPOCH}};
@@ -77,6 +77,110 @@ fn open(app: &AppHandle) -> Result<Connection, String> {
     db.busy_timeout(std::time::Duration::from_secs(3)).map_err(|e| e.to_string())?;
     initialize(&db)?;
     Ok(db)
+}
+
+/// Open an already-existing security database without creating directories,
+/// creating a database, applying schema migrations, or changing SQLite state.
+fn open_existing_read_only_at_path(path: &Path) -> Result<Option<Connection>, String> {
+    let metadata = match fs::symlink_metadata(path) {
+        Ok(metadata) => metadata,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(format!("Could not inspect existing UJANI security store: {error}")),
+    };
+    if metadata.file_type().is_symlink() || !metadata.is_file() {
+        return Err("Existing UJANI security store is not a regular file.".into());
+    }
+    // SQLite's NOFOLLOW protection applies to path resolution as well as the
+    // final database component on some platform VFS implementations. macOS
+    // commonly exposes temporary/app-data paths through aliases such as /var
+    // -> /private/var. Resolve the parent directory only, then retain the
+    // final-component symlink check and SQLITE_OPEN_NOFOLLOW protection.
+    // This also makes the path passed to SQLite stable with respect to benign
+    // parent-directory aliases without following a database-file symlink.
+    let parent = path.parent()
+        .ok_or_else(|| "UJANI security database path has no parent directory.".to_string())?;
+    let file_name = path.file_name()
+        .ok_or_else(|| "UJANI security database path has no filename.".to_string())?;
+    let canonical_parent = fs::canonicalize(parent)
+        .map_err(|error| format!("Could not resolve UJANI security store directory: {error}"))?;
+    let canonical_path = canonical_parent.join(file_name);
+    let canonical_metadata = fs::symlink_metadata(&canonical_path)
+        .map_err(|error| format!("Could not re-inspect existing UJANI security store: {error}"))?;
+    if canonical_metadata.file_type().is_symlink() || !canonical_metadata.is_file() {
+        return Err("Existing UJANI security store is not a regular file.".into());
+    }
+
+    // NOFOLLOW rejects a symlink swapped into the final path component between
+    // the metadata check and sqlite3_open_v2. Parent aliases are resolved above.
+    let db = Connection::open_with_flags(
+        &canonical_path,
+        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NOFOLLOW,
+    )
+    .map_err(|error| format!("Could not read existing UJANI security store: {error}"))?;
+    db.busy_timeout(std::time::Duration::from_secs(3))
+        .map_err(|error| error.to_string())?;
+    Ok(Some(db))
+}
+
+fn open_existing_read_only(app: &AppHandle) -> Result<Option<Connection>, String> {
+    let mut path = app.path().app_data_dir()
+        .map_err(|error| format!("Could not locate UJANI app data directory: {error}"))?;
+    path.push("security-state.sqlite3");
+    open_existing_read_only_at_path(&path)
+}
+
+fn empty_receipt_ledger_status(archive_dir: &Path) -> Result<ReceiptLedgerStatus, String> {
+    match fs::symlink_metadata(archive_dir) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => return Err(format!("Could not inspect receipt archive directory: {error}")),
+        Ok(metadata) if metadata.file_type().is_symlink() || !metadata.is_dir() => {
+            return Err("Receipt archive path is not a regular directory.".into());
+        }
+        Ok(_) => {
+            let mut entries = fs::read_dir(archive_dir)
+                .map_err(|error| format!("Could not inspect receipt archive directory: {error}"))?;
+            if entries.next().transpose()
+                .map_err(|error| format!("Could not inspect receipt archive contents: {error}"))?
+                .is_some()
+            {
+                return Err("Receipt archive data exists without its security database index; ledger integrity cannot be established.".into());
+            }
+        }
+    }
+
+    Ok(ReceiptLedgerStatus {
+        entries: 0,
+        valid: true,
+        head_sha256: GENESIS_HASH.to_string(),
+    })
+}
+
+fn cloud_budget_status_from_db(
+    db: Option<&Connection>,
+    utc_day: i64,
+) -> Result<CloudBudgetStatus, String> {
+    let (reserved_tokens, daily_limit_tokens) = match db {
+        None => (0, 250_000),
+        Some(db) => {
+            let used: i64 = db.query_row(
+                "SELECT reserved_tokens FROM cloud_budget WHERE utc_day=?1",
+                params![utc_day],
+                |row| row.get(0),
+            ).optional().map_err(|error| error.to_string())?.unwrap_or(0);
+            let limit: i64 = db.query_row(
+                "SELECT daily_limit_tokens FROM cloud_budget_settings WHERE id=1",
+                [],
+                |row| row.get(0),
+            ).map_err(|error| error.to_string())?;
+            (used, limit)
+        }
+    };
+    Ok(CloudBudgetStatus {
+        utc_day,
+        reserved_tokens,
+        daily_limit_tokens,
+        remaining_tokens: daily_limit_tokens.saturating_sub(reserved_tokens),
+    })
 }
 
 fn with_immediate_state_transaction<T, F>(
@@ -999,8 +1103,10 @@ pub fn append_execution_receipt(app: AppHandle, receipt: ExecutionReceipt) -> Re
 /// Verifies the local execution receipt ledger and returns its integrity summary.
 #[tauri::command]
 pub fn verify_execution_receipt_ledger(app: AppHandle) -> Result<ReceiptLedgerStatus, String> {
-    let db = open(&app)?;
     let archive_dir = receipt_archive_dir(&app)?;
+    let Some(db) = open_existing_read_only(&app)? else {
+        return empty_receipt_ledger_status(&archive_dir);
+    };
     verify_receipts_db_with_archive(&db, Some(&archive_dir))
 }
 
@@ -1008,8 +1114,11 @@ pub fn verify_execution_receipt_ledger(app: AppHandle) -> Result<ReceiptLedgerSt
 /// Lists locally retained execution receipts after verifying the ledger chain.
 #[tauri::command]
 pub fn list_execution_receipts(app: AppHandle) -> Result<Vec<ReceiptLedgerEntry>, String> {
-    let db = open(&app)?;
     let archive_dir = receipt_archive_dir(&app)?;
+    let Some(db) = open_existing_read_only(&app)? else {
+        empty_receipt_ledger_status(&archive_dir)?;
+        return Ok(Vec::new());
+    };
     let status = verify_receipts_db_with_archive(&db, Some(&archive_dir))?;
     if !status.valid {
         return Err("Execution receipt ledger integrity check failed; receipts are hidden until the store is investigated.".into());
@@ -1037,19 +1146,9 @@ pub fn list_execution_receipts(app: AppHandle) -> Result<Vec<ReceiptLedgerEntry>
 /// Returns the current installation-local cloud budget and remaining allowance.
 #[tauri::command]
 pub fn get_cloud_budget_status(app: AppHandle) -> Result<CloudBudgetStatus, String> {
-    let db = open(&app)?;
     let day = (now_seconds()? / 86_400) as i64;
-    let used: i64 = db.query_row(
-        "SELECT reserved_tokens FROM cloud_budget WHERE utc_day=?1", params![day], |r| r.get(0)
-    ).optional().map_err(|e| e.to_string())?.unwrap_or(0);
-    let daily_limit: i64 = db.query_row("SELECT daily_limit_tokens FROM cloud_budget_settings WHERE id=1", [], |r| r.get(0))
-        .map_err(|e| e.to_string())?;
-    Ok(CloudBudgetStatus {
-        utc_day: day,
-        reserved_tokens: used,
-        daily_limit_tokens: daily_limit,
-        remaining_tokens: daily_limit.saturating_sub(used),
-    })
+    let db = open_existing_read_only(&app)?;
+    cloud_budget_status_from_db(db.as_ref(), day)
 }
 
 
@@ -1773,5 +1872,169 @@ mod self_evolution_approval_nonce_tests {
             store.claim_nonce_with_clock("admin-one", &nonce, 1_000, || Ok(1_000)),
             Err(ApprovalNonceStoreError::Expired)
         );
+    }
+}
+
+#[cfg(test)]
+mod read_only_security_command_tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    fn unique_path(label: &str) -> PathBuf {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("system clock should be after Unix epoch")
+            .as_nanos();
+        std::env::temp_dir().join(format!("ujani-{label}-{nonce}"))
+    }
+
+    #[test]
+    fn read_only_security_store_lookup_does_not_create_missing_parent_or_database() {
+        let parent = unique_path("security-read-only-missing");
+        let path = parent.join("security-state.sqlite3");
+
+        assert!(open_existing_read_only_at_path(&path).unwrap().is_none());
+        assert!(!parent.exists(), "a read-only query must not create the app-data directory");
+        assert!(!path.exists(), "a read-only query must not create the security database");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn read_only_security_store_rejects_a_symlinked_database_path() {
+        use std::os::unix::fs::symlink;
+
+        let parent = unique_path("security-read-only-symlink");
+        fs::create_dir_all(&parent).unwrap();
+        let target = parent.join("real-security-state.sqlite3");
+        drop(Connection::open(&target).unwrap());
+        let link = parent.join("security-state.sqlite3");
+        symlink(&target, &link).unwrap();
+
+        assert!(
+            open_existing_read_only_at_path(&link).is_err(),
+            "a read-only security database path must not follow a symlink"
+        );
+
+        fs::remove_dir_all(parent).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn read_only_security_store_resolves_parent_directory_aliases_without_following_database_symlinks() {
+        use std::os::unix::fs::symlink;
+
+        let parent = unique_path("security-read-only-parent-real");
+        let alias = unique_path("security-read-only-parent-alias");
+        fs::create_dir_all(&parent).unwrap();
+        symlink(&parent, &alias).unwrap();
+
+        let real_path = parent.join("security-state.sqlite3");
+        let alias_path = alias.join("security-state.sqlite3");
+        {
+            let db = Connection::open(&real_path).unwrap();
+            initialize(&db).unwrap();
+        }
+
+        let db = open_existing_read_only_at_path(&alias_path)
+            .expect("a parent-directory alias should resolve")
+            .expect("the existing database should be opened read-only");
+        let table_count: i64 = db.query_row(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type='table'",
+            [],
+            |row| row.get(0),
+        ).unwrap();
+        assert!(table_count > 0, "the existing schema should remain readable");
+        assert!(db.execute(
+            "UPDATE cloud_budget_settings SET daily_limit_tokens=400000 WHERE id=1",
+            [],
+        ).is_err(), "the resolved connection must remain read-only");
+        drop(db);
+
+        fs::remove_file(&alias).unwrap();
+        fs::remove_dir_all(&parent).unwrap();
+    }
+
+    #[test]
+    fn read_only_security_store_lookup_does_not_initialize_an_existing_empty_file() {
+        let parent = unique_path("security-read-only-empty");
+        fs::create_dir_all(&parent).unwrap();
+        let path = parent.join("security-state.sqlite3");
+        drop(Connection::open(&path).unwrap());
+
+        let db = open_existing_read_only_at_path(&path)
+            .unwrap()
+            .expect("existing database file should be opened read-only");
+        let table_count: i64 = db.query_row(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type='table'",
+            [],
+            |row| row.get(0),
+        ).unwrap();
+        assert_eq!(table_count, 0, "read-only opening must not apply schema initialization");
+        assert!(verify_receipts_db_with_archive(&db, None).is_err(),
+            "an existing but uninitialised/corrupt store must fail closed, not be treated as empty");
+        drop(db);
+        fs::remove_dir_all(parent).unwrap();
+    }
+
+    #[test]
+    fn missing_security_store_receipt_views_are_empty_and_genesis_valid_without_archives() {
+        let archive_dir = unique_path("security-archive-missing");
+        let status = empty_receipt_ledger_status(&archive_dir).unwrap();
+        assert_eq!(status.entries, 0);
+        assert!(status.valid);
+        assert_eq!(status.head_sha256, GENESIS_HASH);
+        assert!(!archive_dir.exists());
+    }
+
+    #[test]
+    fn missing_security_database_with_orphaned_archive_data_fails_closed() {
+        let archive_dir = unique_path("security-archive-orphaned");
+        fs::create_dir_all(&archive_dir).unwrap();
+        fs::write(archive_dir.join("receipts-orphan.jsonl"), b"{}\\n").unwrap();
+
+        assert!(empty_receipt_ledger_status(&archive_dir)
+            .unwrap_err()
+            .contains("without its security database index"));
+        fs::remove_dir_all(archive_dir).unwrap();
+    }
+
+    #[test]
+    fn missing_security_store_budget_view_uses_defaults_without_persisting_them() {
+        let status = cloud_budget_status_from_db(None, 20_000).unwrap();
+        assert_eq!(status.utc_day, 20_000);
+        assert_eq!(status.reserved_tokens, 0);
+        assert_eq!(status.daily_limit_tokens, 250_000);
+        assert_eq!(status.remaining_tokens, 250_000);
+    }
+
+    #[test]
+    fn existing_security_store_budget_view_is_read_only() {
+        let parent = unique_path("security-budget-read-only");
+        fs::create_dir_all(&parent).unwrap();
+        let path = parent.join("security-state.sqlite3");
+        {
+            let db = Connection::open(&path).unwrap();
+            initialize(&db).unwrap();
+            db.execute(
+                "INSERT INTO cloud_budget(utc_day,reserved_tokens) VALUES(?1,?2)",
+                params![20_000_i64, 12_000_i64],
+            ).unwrap();
+            db.execute(
+                "UPDATE cloud_budget_settings SET daily_limit_tokens=300000 WHERE id=1",
+                [],
+            ).unwrap();
+        }
+
+        let db = open_existing_read_only_at_path(&path).unwrap().unwrap();
+        let status = cloud_budget_status_from_db(Some(&db), 20_000).unwrap();
+        assert_eq!(status.reserved_tokens, 12_000);
+        assert_eq!(status.daily_limit_tokens, 300_000);
+        assert_eq!(status.remaining_tokens, 288_000);
+        assert!(db.execute(
+            "UPDATE cloud_budget_settings SET daily_limit_tokens=400000 WHERE id=1",
+            [],
+        ).is_err(), "the command's read-only connection must reject writes");
+        drop(db);
+        fs::remove_dir_all(parent).unwrap();
     }
 }
