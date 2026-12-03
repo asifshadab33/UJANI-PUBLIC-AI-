@@ -116,7 +116,10 @@ The descriptions below are deliberately scoped to the actual change. A PR may de
 | [PR #491](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/491) | Static policy-classification regression tests. | Static classification guard; not handler-level denial-before-side-effect proof. |
 | [PR #486](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/486) | Ordered-marker guard for cloud budget approval before persistent writes. | Narrow static regression guard; not complete #120. |
 | [PR #497](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/497) | Test that history receipts exclude prompt/output content. | Test-only privacy guard; not receipt-ledger tamper resistance or full authorization. |
-| [PR #494](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/494) | RustSec diagnostic workflow/reporting. | Diagnostics only; does not remediate advisories. |
+| [PR #494](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/494) | RustSec reverse-dependency path reporting in CI. | Diagnostics only; does not remediate advisories. |
+| [PR #498](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/498) | Generate CycloneDX SBOM evidence for Public Rust core, desktop Rust workspace and frontend dependencies. | Supply-chain inventory workflow/artifacts; not a runtime feature or vulnerability remediation. |
+| [PR #501](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/501) | Documentation-only sequenced engineering batches and release holds. | Planning register; does not implement application behavior. |
+| [PR #511](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/511) | This cross-chat Engineering Audit & Implementation Register. | Documentation-only; exact-head CI pending at last check. |
 | [PR #493](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/493) | Notification metadata contract. | Foundation only; see #183. |
 | [PR #484](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/484) | Local preflight receipt work. | Stale/unmerged branch noted in prior audit; compare against current main before reuse. |
 | [PR #487](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/487) | History read-only work. | Stale/unmerged; overlaps native-command security work. |
@@ -152,7 +155,7 @@ The descriptions below are deliberately scoped to the actual change. A PR may de
 | [#399](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/399) | Draft AES-GCM migration attempt. | Previously observed stale/diverged; do not merge without fresh base/diff/security review. |
 | [#407](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/407) | Documentation plan. | Plan only; verify current PR state before reuse. |
 
-**Important inventory limitation:** This is the reconciled high-priority and known PR set from the audits and conversations, not yet a complete machine-generated catalogue of every historical/open PR in both repositories. The next register pass must enumerate every open PR, compare its changed files/base/head, classify overlap and mark merged/closed/stale/duplicate. Do not infer an item is still open solely from this historical table.
+**Open-PR inventory baseline — 3 December 2026:** GitHub search returned 13 open Public AI PRs and 8 open Enterprise AI PRs. The tables above describe every PR returned by that query, including the register PRs #511 and #417. This is a current open-PR snapshot, not a catalogue of all historical closed/merged PRs. For each open PR, still refresh exact head, changed-file list, base divergence, checks and review state before merge; do not infer mergeability from this table.
 
 ## 6. Current priority batches
 
@@ -201,7 +204,7 @@ For every new development session:
 
 | Date | Change |
 |---|---|
-| 2026-12-03 | Initial consolidated cross-chat register created from prior audits, current repository documentation and issue/PR evidence. |
+| 2026-12-03 | Initial consolidated cross-chat register created from prior audits, current repository documentation and issue/PR evidence. |\n| 2026-12-03 | Open-PR inventory refreshed: 13 Public AI and 8 Enterprise AI open PRs; table descriptions corrected/expanded to cover all currently open PRs. |
 | 2026-12-03 | Public PR #510 merged at `7694916bed3b60f41e1320a6c17ebee76a686004`; corrected history-list IPC policy classification. Exact-head CI and named security/compatibility checks passed; unsigned preview installer job skipped by policy. |
 
 ## 10. Next reconciliation items
