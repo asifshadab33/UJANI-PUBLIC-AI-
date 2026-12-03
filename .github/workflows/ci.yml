@@ -116,6 +116,8 @@ jobs:
       - name: Audit locked desktop dependencies
         working-directory: apps/desktop/src-tauri
         run: cargo audit
+      - name: Report locked desktop RustSec reverse dependency paths
+        run: bash scripts/report_rustsec_reverse_dependencies.sh
 
   rust-quality:
     name: Rust lint checks
