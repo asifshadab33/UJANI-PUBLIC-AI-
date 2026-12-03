@@ -9,11 +9,11 @@ use aes_gcm::{
     Aes256Gcm, Nonce,
 };
 use base64::{engine::general_purpose::STANDARD as B64, Engine as _};
-use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
+use rusqlite::{params, Connection, OpenFlags, OptionalExtension, Transaction, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 use std::{
     fs,
-    path::PathBuf,
+    path::{Path, PathBuf},
     time::{SystemTime, UNIX_EPOCH},
 };
 use tauri::{AppHandle, Manager};
@@ -121,6 +121,38 @@ fn settings_from_db(db: &Connection) -> Result<ReminderSettings, String> {
         enabled: enabled.as_deref() == Some("true"),
         notifications_enabled: false,
     })
+}
+
+/// Read reminder settings without creating the app-data directory or database.
+/// A missing database represents the default disabled state; symlinks and
+/// non-regular paths are rejected rather than followed.
+fn settings_without_creating_storage(path: &Path) -> Result<ReminderSettings, String> {
+    let metadata = match fs::symlink_metadata(path) {
+        Ok(metadata) => metadata,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return Ok(ReminderSettings {
+                enabled: false,
+                notifications_enabled: false,
+            });
+        }
+        Err(error) => return Err(format!("Could not inspect local reminder settings: {error}")),
+    };
+    if !metadata.file_type().is_file() {
+        return Err("Local reminder settings path is not a regular file.".into());
+    }
+    let db = Connection::open_with_flags(
+        path,
+        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NOFOLLOW,
+    )
+        .map_err(|error| format!("Could not read local reminder settings: {error}"))?;
+    settings_from_db(&db)
+}
+
+fn read_settings_without_creating(app: &AppHandle) -> Result<ReminderSettings, String> {
+    let mut path = app.path().app_data_dir()
+        .map_err(|error| format!("Could not locate UJANI app data directory: {error}"))?;
+    path.push("local-reminders.sqlite3");
+    settings_without_creating_storage(&path)
 }
 
 fn ensure_capacity(current_count: i64) -> Result<(), String> {
@@ -402,7 +434,7 @@ fn clear_all(app: AppHandle) -> Result<ReminderResponse, String> {
 
 fn manage_blocking(app: AppHandle, request: ReminderRequest) -> Result<ReminderResponse, String> {
     match request {
-        ReminderRequest::GetSettings => Ok(ReminderResponse::Settings(settings_from_db(&open(&app)?)?)),
+        ReminderRequest::GetSettings => Ok(ReminderResponse::Settings(read_settings_without_creating(&app)?)),
         ReminderRequest::SetEnabled { enabled } => {
             let metadata = serde_json::to_vec(&("settings", enabled)).map_err(|error| error.to_string())?;
             crate::with_local_state_receipt(&app, "reminder.settings.update", &metadata, || {
@@ -450,8 +482,12 @@ fn manage_blocking(app: AppHandle, request: ReminderRequest) -> Result<ReminderR
     }
 }
 
-fn destructive_confirmation(request: &ReminderRequest) -> Result<Option<(&'static str, &'static str)>, String> {
+fn native_confirmation(request: &ReminderRequest) -> Result<Option<(&'static str, &'static str)>, String> {
     match request {
+        ReminderRequest::SetEnabled { enabled: true } => Ok(Some((
+            "Enable local reminders",
+            "Enable the optional UJANI local reminder list? Reminder titles, notes and due times are stored encrypted on this device using your operating-system credential vault. No cloud service is contacted. Background scheduling and OS notifications are not enabled, and UJANI will not wake your device. You can disable local reminders at any time. Continue?",
+        ))),
         ReminderRequest::Delete { id } => {
             // Reject malformed caller-controlled identifiers before asking the user to approve anything.
             valid_id(id)?;
@@ -467,25 +503,42 @@ fn destructive_confirmation(request: &ReminderRequest) -> Result<Option<(&'stati
         _ => Ok(None),
     }
 }
+/// Start the reminder storage worker only after native approval has succeeded.
+fn start_storage_worker_after_native_approval<T>(
+    approved: bool,
+    decline_message: &'static str,
+    start: impl FnOnce() -> T,
+) -> Result<T, String> {
+    if !approved {
+        return Err(decline_message.into());
+    }
+    Ok(start())
+}
 
 #[tauri::command]
 pub async fn manage_local_reminders(app: AppHandle, request: ReminderRequest) -> Result<ReminderResponse, String> {
-    if let Some((title, message)) = destructive_confirmation(&request)? {
-        let approved = crate::native_consent::confirm_native(
+    let approved = if let Some((title, message)) = native_confirmation(&request)? {
+        crate::native_consent::confirm_native(
             &app,
             title,
             message.to_string(),
             tokio_util::sync::CancellationToken::new(),
             std::time::Duration::from_secs(120),
         )
-        .await;
-        if !approved {
-            return Err("Reminder deletion was declined, cancelled or timed out. No data was changed.".into());
-        }
-    }
+        .await
+    } else {
+        true
+    };
 
-    tauri::async_runtime::spawn_blocking(move || manage_blocking(app, request))
-        .await.map_err(|error| format!("Reminder storage worker failed: {error}"))?
+    let decline_message = match &request {
+        ReminderRequest::SetEnabled { enabled: true } =>
+            "Local reminders were not enabled because native confirmation was declined, cancelled or timed out. No data was changed.",
+        _ => "Reminder deletion was declined, cancelled or timed out. No data was changed.",
+    };
+    let worker = start_storage_worker_after_native_approval(approved, decline_message, || {
+        tauri::async_runtime::spawn_blocking(move || manage_blocking(app, request))
+    })?;
+    worker.await.map_err(|error| format!("Reminder storage worker failed: {error}"))?
 }
 
 #[cfg(test)]
@@ -493,12 +546,42 @@ mod tests {
     use super::*;
 
     #[test]
-    fn destructive_reminder_actions_require_native_confirmation_and_validate_delete_ids_first() {
-        assert!(destructive_confirmation(&ReminderRequest::Delete { id: "r-test".into() }).unwrap().is_some());
-        assert!(destructive_confirmation(&ReminderRequest::Delete { id: "../escape".into() }).is_err());
-        assert!(destructive_confirmation(&ReminderRequest::ClearAll).unwrap().is_some());
-        assert!(destructive_confirmation(&ReminderRequest::GetSettings).unwrap().is_none());
-        assert!(destructive_confirmation(&ReminderRequest::List).unwrap().is_none());
+    fn native_confirmation_requires_opt_in_and_destructive_approval() {
+        let enable = native_confirmation(&ReminderRequest::SetEnabled { enabled: true }).unwrap().unwrap();
+        assert_eq!(enable.0, "Enable local reminders");
+        assert!(enable.1.contains("encrypted on this device"));
+        assert!(enable.1.contains("operating-system credential vault"));
+        assert!(enable.1.contains("No cloud service"));
+        assert!(enable.1.contains("Background scheduling and OS notifications are not enabled"));
+
+        assert!(native_confirmation(&ReminderRequest::SetEnabled { enabled: false }).unwrap().is_none());
+        assert!(native_confirmation(&ReminderRequest::Delete { id: "r-test".into() }).unwrap().is_some());
+        assert!(native_confirmation(&ReminderRequest::Delete { id: "../escape".into() }).is_err());
+        assert!(native_confirmation(&ReminderRequest::ClearAll).unwrap().is_some());
+        assert!(native_confirmation(&ReminderRequest::GetSettings).unwrap().is_none());
+        assert!(native_confirmation(&ReminderRequest::List).unwrap().is_none());
+    }
+
+    #[test]
+    fn declined_native_confirmation_does_not_start_reminder_storage_worker() {
+        let started = std::cell::Cell::new(false);
+        let result = start_storage_worker_after_native_approval(false, "declined", || {
+            started.set(true);
+        });
+
+        assert_eq!(result.unwrap_err(), "declined");
+        assert!(!started.get());
+    }
+
+    #[test]
+    fn approved_native_confirmation_starts_reminder_storage_worker_once() {
+        let starts = std::cell::Cell::new(0);
+        let result = start_storage_worker_after_native_approval(true, "declined", || {
+            starts.set(starts.get() + 1);
+        });
+
+        assert!(result.is_ok());
+        assert_eq!(starts.get(), 1);
     }
 
     fn reminder() -> LocalReminder {
@@ -524,6 +607,52 @@ mod tests {
 
     fn test_key() -> Zeroizing<[u8; 32]> {
         Zeroizing::new(crate::os_random_bytes::<32>().expect("OS CSPRNG should be available in tests"))
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn read_only_settings_open_rejects_symbolic_link_database_paths() {
+        use std::os::unix::fs::symlink;
+
+        let random = crate::os_random_bytes::<8>().expect("OS CSPRNG should be available in tests");
+        let suffix = random.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
+        let directory = std::env::temp_dir().join(format!(
+            "ujani-reminder-nofollow-{}-{suffix}",
+            std::process::id()
+        ));
+        let target = directory.join("target.sqlite3");
+        let link = directory.join("local-reminders.sqlite3");
+        fs::create_dir_all(&directory).unwrap();
+        let db = Connection::open(&target).unwrap();
+        initialize(&db).unwrap();
+        drop(db);
+        symlink(&target, &link).unwrap();
+
+        assert!(settings_without_creating_storage(&link).is_err());
+
+        let _ = fs::remove_dir_all(&directory);
+    }
+
+    #[test]
+    fn reading_settings_without_existing_storage_does_not_create_anything() {
+        let random = crate::os_random_bytes::<8>().expect("OS CSPRNG should be available in tests");
+        let suffix = random.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
+        let directory = std::env::temp_dir().join(format!(
+            "ujani-reminder-readonly-{}-{suffix}",
+            std::process::id()
+        ));
+        let path = directory.join("local-reminders.sqlite3");
+        let _ = fs::remove_dir_all(&directory);
+        assert!(!directory.exists());
+
+        let settings = settings_without_creating_storage(&path).unwrap();
+
+        assert_eq!(settings, ReminderSettings {
+            enabled: false,
+            notifications_enabled: false,
+        });
+        assert!(!path.exists());
+        assert!(!directory.exists());
     }
 
     #[test]

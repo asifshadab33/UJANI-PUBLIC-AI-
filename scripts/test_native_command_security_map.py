@@ -126,10 +126,11 @@ class DefenderNativeConfirmationGuardTests(unittest.TestCase):
         )
 
 
-class ReminderDestructiveConfirmationTests(unittest.TestCase):
+class ReminderNativeConfirmationTests(unittest.TestCase):
     GUARDED_SOURCE = """
-        fn destructive_confirmation(request: &ReminderRequest) -> Result<Option<(&'static str, &'static str)>, String> {
+        fn native_confirmation(request: &ReminderRequest) -> Result<Option<(&'static str, &'static str)>, String> {
             match request {
+                ReminderRequest::SetEnabled { enabled: true } => Ok(Some(("Enable local reminders", "explicit local opt-in"))),
                 ReminderRequest::Delete { id } => {
                     valid_id(id)?;
                     Ok(Some(("Delete local reminder", "delete only this reminder")))
@@ -138,23 +139,43 @@ class ReminderDestructiveConfirmationTests(unittest.TestCase):
                 _ => Ok(None),
             }
         }
+        fn start_storage_worker_after_native_approval<T>(
+            approved: bool,
+            decline_message: &'static str,
+            start: impl FnOnce() -> T,
+        ) -> Result<T, String> {
+            if !approved {
+                return Err(decline_message.into());
+            }
+            Ok(start())
+        }
         async fn manage_local_reminders(app: AppHandle, request: ReminderRequest) -> Result<(), String> {
-            if let Some((title, message)) = destructive_confirmation(&request)? {
-                let approved = crate::native_consent::confirm_native(
+            let approved = if let Some((title, message)) = native_confirmation(&request)? {
+                crate::native_consent::confirm_native(
                     &app,
                     title,
                     message.to_string(),
                     tokio_util::sync::CancellationToken::new(),
                     std::time::Duration::from_secs(120),
-                ).await;
-                if !approved { return Err("declined".into()); }
-            }
-            tauri::async_runtime::spawn_blocking(move || manage_blocking(app, request)).await
+                ).await
+            } else {
+                true
+            };
+            start_storage_worker_after_native_approval(approved, "declined", || {
+                tauri::async_runtime::spawn_blocking(move || manage_blocking(app, request))
+            })?.await
         }
     """
 
-    def test_delete_and_clear_all_require_native_confirmation_before_storage_worker(self):
+    def test_enable_delete_and_clear_all_require_native_confirmation_before_storage_worker(self):
         self.assertEqual(missing_reminder_destructive_confirmation_guards(self.GUARDED_SOURCE), [])
+
+    def test_enable_must_be_explicitly_covered(self):
+        source = self.GUARDED_SOURCE.replace(
+            "ReminderRequest::SetEnabled { enabled: true }",
+            "ReminderRequest::SetEnabled { enabled: false }",
+        )
+        self.assertEqual(missing_reminder_destructive_confirmation_guards(source), ["enable"])
 
     def test_each_destructive_action_must_be_covered(self):
         source = self.GUARDED_SOURCE.replace(
@@ -162,6 +183,11 @@ class ReminderDestructiveConfirmationTests(unittest.TestCase):
             "ReminderRequest::Create { id }",
         )
         self.assertEqual(missing_reminder_destructive_confirmation_guards(source), ["delete"])
+        source = self.GUARDED_SOURCE.replace(
+            "ReminderRequest::ClearAll",
+            "ReminderRequest::List",
+        )
+        self.assertEqual(missing_reminder_destructive_confirmation_guards(source), ["clear_all"])
 
     def test_delete_identifier_is_validated_before_consent(self):
         source = self.GUARDED_SOURCE.replace("valid_id(id)?;", "")
@@ -174,7 +200,14 @@ class ReminderDestructiveConfirmationTests(unittest.TestCase):
         )
         self.assertEqual(
             missing_reminder_destructive_confirmation_guards(source),
-            ["clear_all", "delete"],
+            ["clear_all", "delete", "enable"],
+        )
+
+    def test_storage_worker_gate_must_reject_before_invoking_callback(self):
+        source = self.GUARDED_SOURCE.replace("if !approved", "if approved")
+        self.assertEqual(
+            missing_reminder_destructive_confirmation_guards(source),
+            ["approval_gate"],
         )
 
 
