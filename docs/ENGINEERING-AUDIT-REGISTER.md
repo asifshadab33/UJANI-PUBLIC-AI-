@@ -991,3 +991,19 @@ This is a fresh refresh against Public main `36936976fcc5f3f577247d9c52bb7c9f69d
 - The test asserts active jobs, CPU/RAM reservations and reservation revision remain unchanged after the negative cases.
 - Commit: `6e4faac866a01bdbb0264b0f278c3573dcc277ef`.
 - New exact-head RustSec, control-plane adapter, SBOM, CI, CodeQL and security-watch workflows are pending/queued. No pass claimed. This remains policy-service coverage and does not implement OIDC or a production HTTP identity boundary.
+
+
+## 19.21 — CI audit: Public #562 stale receipt-order guard (4 December 2026)
+
+- The first corrected #562 exact-head CI run passed Native IPC policy/manifest parity, Public SBOM and security-watch, but the aggregate CI's `check_sensitive_command_receipts.py` step failed because its `execute_document_workflow` expected-marker order was stale: it expected a capability snapshot after `run_managed_task_registered` and used the old `task_token` identifier.
+- Reviewed the actual handler: validation -> active-task registration -> cancellation check -> capability snapshot -> second cancellation check -> `require_local_operation` -> fixed task-graph preflight -> metadata receipt context -> managed execution.
+- Corrected the source-order guard to match this actual safety sequence and added an explicit second cancellation-check marker after capability discovery.
+- Commits: initial correction `cb6f223ba0277faf32b7853bddaacd1308a53b67`; tightened cancellation recheck `a34b063576eee05c45b812d5634e25350b86b2ca`.
+- The new exact-head workflows at `a34b063...` were pending/queued at latest poll. The checker correction is not yet CI-verified. This is a checker defect, not evidence that the handler was executing in the wrong order.
+
+## 19.22 — CI audit: Enterprise #425 Rust formatting failure (4 December 2026)
+
+- Exact-head HTTP adapter workflow for `6e4faac866a01bdbb0264b0f278c3573dcc277ef` failed at `cargo fmt --manifest-path apps/control-plane/Cargo.toml --all -- --check`, reporting formatting differences in the recently added lease tests. The failure occurred before Rust test execution; do not describe the test cases as compiled or passed.
+- Applied rustfmt-equivalent line wrapping and test spacing corrections in commits `ae68db79048619a07125a390474b457407157f06` and `4c87b359f5f0dc3ec75d894ad31edba8957a98cc`.
+- Latest #425 head is `4c87b359...`, 5 commits ahead / 0 behind Enterprise main. The connector returned no workflow-run records or commit status for this latest SHA at latest poll; exact-head validation remains unknown, not passed.
+- No merge. Next required evidence: formatting check, policy crate compilation/tests, HTTP adapter tests, RustSec, SBOM, CodeQL and security-watch.
