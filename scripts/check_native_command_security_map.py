@@ -320,19 +320,25 @@ def missing_defender_status_guards(source: str, adapter_source: str) -> list[str
 
 
 def missing_chat_ipc_preflight_guards(source: str) -> list[str]:
-    """Reject invalid chat input before task ownership, runtime probes or reservations."""
+    """Reject invalid chat input before registration, then audit every registered preflight outcome."""
     try:
         body = rust_function_body(source, "execute_local_ai_task")
     except ValueError:
         return ["execute_local_ai_task"]
 
+    # Input validation must happen before task ownership and receipt reservation.
+    # Once registered, reserve a metadata-only receipt slot before capability/model
+    # discovery and resource queueing so pre-dispatch failures can be recorded.
     ordered = (
         "ollama::validate_chat_input",
         "register_active_task",
+        "let started_at_unix_ms = SystemTime::now()",
+        "reserve_execution_receipt_slot",
         "get_capability_snapshot_for_task",
         "ollama::list_models",
         "MemoryReservation::acquire_queued",
-        "reserve_execution_receipt_slot",
+        "record_local_preflight_outcome",
+        "LocalTaskEngine::execute_stream",
     )
     executable_body = strip_rust_noncode(body)
     positions = [executable_body.find(token) for token in ordered]
