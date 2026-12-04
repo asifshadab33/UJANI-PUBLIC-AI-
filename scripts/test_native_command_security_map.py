@@ -10,6 +10,7 @@ from check_native_command_security_map import (
     missing_history_receipt_guards,
     missing_history_listing_receipt_guards,
     missing_history_delete_input_guards,
+    missing_history_destructive_confirmation_guards,
     missing_history_key_recovery_guards,
     missing_history_enable_confirmation_guards,
     missing_chat_ipc_preflight_guards,
@@ -728,6 +729,64 @@ class LocalStateMutationReceiptOrderingTests(unittest.TestCase):
             missing_local_state_mutation_receipt_guards(cache, without_consent, security),
             ["set_task_history_enabled"],
         )
+
+class HistoryDestructiveConfirmationOrderingTests(unittest.TestCase):
+    GUARDED_SOURCE = """
+        async fn delete_task_history() {
+            if entry_id <= 0 { return Err("invalid".into()); }
+            let approved = native_consent::confirm_native().await;
+            if !approved { return Err("declined".into()); }
+            with_local_state_receipt(|| {
+                let db = open(&app)?;
+                db.execute("DELETE FROM task_history WHERE id=?1", params![entry_id])?;
+            });
+        }
+        async fn clear_task_history() {
+            let approved = native_consent::confirm_native().await;
+            if !approved { return Err("declined".into()); }
+            with_local_state_receipt(|| {
+                let db = open(&app)?;
+                db.execute("DELETE FROM task_history", [])?;
+            });
+        }
+    """
+
+    def test_both_destructive_commands_confirm_before_receipt_and_sqlite(self):
+        self.assertEqual(
+            missing_history_destructive_confirmation_guards(self.GUARDED_SOURCE),
+            [],
+        )
+
+    def test_receipt_before_confirmation_is_rejected(self):
+        source = self.GUARDED_SOURCE.replace(
+            "            let approved = native_consent::confirm_native().await;",
+            "            with_local_state_receipt();\n            let approved = native_consent::confirm_native().await;",
+        )
+        self.assertEqual(
+            missing_history_destructive_confirmation_guards(source),
+            ["clear_task_history", "delete_task_history"],
+        )
+
+    def test_missing_decline_gate_is_rejected(self):
+        source = self.GUARDED_SOURCE.replace(
+            '            if !approved { return Err("declined".into()); }',
+            "",
+        )
+        self.assertEqual(
+            missing_history_destructive_confirmation_guards(source),
+            ["clear_task_history", "delete_task_history"],
+        )
+
+    def test_delete_identifier_validation_must_precede_confirmation(self):
+        source = self.GUARDED_SOURCE.replace(
+            '            if entry_id <= 0 { return Err("invalid".into()); }\n',
+            "",
+        )
+        self.assertEqual(
+            missing_history_destructive_confirmation_guards(source),
+            ["delete_task_history"],
+        )
+
 
 class HistoryEnableConditionalConsentTests(unittest.TestCase):
     GUARDED_SOURCE = """
