@@ -20,12 +20,12 @@ pub enum SecurityNotificationSeverity {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct SecurityNotificationMetadata {
-    pub event_id: String,
-    pub severity: SecurityNotificationSeverity,
-    pub occurred_at_unix_ms: u64,
-    pub category: SecurityNotificationCategory,
-    pub summary_code: SecurityNotificationSummaryCode,
-    pub local_alert_ref: String,
+    event_id: String,
+    severity: SecurityNotificationSeverity,
+    occurred_at_unix_ms: u64,
+    category: SecurityNotificationCategory,
+    summary_code: SecurityNotificationSummaryCode,
+    local_alert_ref: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -69,6 +69,13 @@ impl SecurityNotificationMetadata {
             local_alert_ref,
         })
     }
+
+    pub fn event_id(&self) -> &str { &self.event_id }
+    pub fn severity(&self) -> SecurityNotificationSeverity { self.severity }
+    pub fn occurred_at_unix_ms(&self) -> u64 { self.occurred_at_unix_ms }
+    pub fn category(&self) -> SecurityNotificationCategory { self.category }
+    pub fn summary_code(&self) -> SecurityNotificationSummaryCode { self.summary_code }
+    pub fn local_alert_ref(&self) -> &str { &self.local_alert_ref }
 }
 
 
