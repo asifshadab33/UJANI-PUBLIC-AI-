@@ -204,8 +204,8 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
         local_chat,
         (
             "ollama::validate_chat_input(",
-            "register_active_task(&control, &task_id)?;\n    let token = registration.token.clone();",
             "let started_at_unix_ms = SystemTime::now()",
+            "register_active_task(&control, &task_id)?;\n    let token = registration.token.clone();",
             "reserve_execution_receipt_slot(",
             "let preflight = async",
             "ensure_task_not_cancelled(&token)?;",
