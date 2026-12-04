@@ -520,6 +520,7 @@ This section supersedes the open-PR counts in Sections 12 and 13. It reflects th
 | [#527](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/527) | History receipt privacy regression proving prompt/output strings are not serialized into history receipt metadata. | Test-only; exact head `37a7a4926926bbf8bfc54b04555550a613f81839`; CI jobs queued/in progress at last read. |
 | [#530](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/530) | Cargo-generated desktop lockfile refresh of yanked `pin-project-lite 0.2.18` to `0.2.19`. | Only the desktop Cargo.lock is changed; Cargo metadata was verified with `--locked`. The diff includes a Cargo-generated dependency-list ordering change. This fixes the yanked entry only, not the remaining RustSec warnings. Exact-head CI pending. |
 | [#533](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/533) | Canonical register refresh, including correction of 17 literal newline sequences that had broken Markdown table rendering. | Documentation only. This is the selected register PR; its latest addendum will record the current live PR inventory. |
+| [#540](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/540) | Adds a static source-order guard and negative fixtures requiring native approval/decline handling before receipt reservation, database open and SQLite deletion for history delete/clear; invalid entry IDs are rejected before confirmation. | Regression guard only; runtime handlers already call native confirmation. Does not complete #120. Exact head `0da18e7b1452b16a132b3b4ff92e7f2302efc820`; exact-head CI queued. |
 
 ### 14.3 Enterprise dependency PR
 
@@ -545,7 +546,7 @@ The following stale PRs are waiting for their fresh-main replacements to pass be
 
 ### 14.6 Latest reconciliation after stale-PR cleanup
 
-The current user's open-PR inventory now returns **10 Public AI PRs** and **1 Enterprise AI PR**. Public open items are #73, #526, #527, #528, #530, #533, #534, #535, #537 and #538. Enterprise open item is #424.
+The current user's open-PR inventory now returns **11 Public AI PRs** and **1 Enterprise AI PR**. Public open items are #73, #526, #527, #528, #530, #533, #534, #535, #537, #538 and #540. Enterprise open item is #424.
 
 The following older PRs have now been closed without merge after their unique changes were transplanted to fresh-main replacements; all branches remain preserved:
 - #484 → #526 (local inference preflight receipts)
