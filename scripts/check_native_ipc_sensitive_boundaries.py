@@ -40,6 +40,7 @@ def module_command_body(source: str, name: str) -> str:
         end = len(source)
     return source[start:end]
 
+
 def require_order(name: str, body: str, markers: tuple[str, ...]) -> None:
     positions = []
     for marker in markers:
@@ -285,6 +286,7 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
             "DELETE FROM task_history",
         ),
     )
+
 
 def main() -> int:
 
