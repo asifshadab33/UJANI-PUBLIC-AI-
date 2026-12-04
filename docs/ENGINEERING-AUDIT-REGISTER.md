@@ -852,3 +852,23 @@ Customer choices still required before production Enterprise hosting: OIDC issue
 Use the customer's existing OIDC provider; Keycloak is only the disposable CI reference realm. No production provider is selected or configured. Keep Public and Enterprise independently buildable/installable/operable. No remote execution, Collective Defence mutation, silent model transfer, endpoint wake, self-modification or autonomous firewall/endpoint action is enabled.
 
 Human testing remains on hold until both applications independently satisfy the agreed evidence-based 7/10 threshold and all mandatory platform, privacy, authorization, integration and deployment gates pass. This register records open work; it does not grant a release approval.
+
+
+### 19.9 Exact-head workflow refresh and Public #546 checker correction — 4 December 2026
+
+The following refresh supersedes any earlier queued/cancelled/failure snapshot in sections 18–19:
+
+- Public #562 head `4642f5b867c94daf6533b65f6fbcd58d7e068a1a`: UJANI CI, CodeQL, SBOM, IPC manifest parity, security watch and installer-size audit queued; Android compatibility pending; unsigned preview installer skipped.
+- Public #567 head `69845ebe618cf58241760b1bb9b440c79b4df6a1` and #568 head `6b452ba074195684f2b81ca816f39b434736881a`: CI, CodeQL, SBOM, security watch and installer-size checks queued; unsigned preview installers skipped.
+- Public #565 head `075f3773ce3501b4f19dd148ccb9dcc338a37c26`: CI, CodeQL, SBOM, security watch and installer-size checks passed on that exact head; unsigned preview installer skipped. Its branch remains 7 commits behind main, so rebase/re-run is still required before merge.
+- Public #563 head `8cca5891f008df18a5aa043d3daa218af89b0727`: policy parity, Android compatibility, SBOM, security watch and installer-size checks passed; UJANI CI and CodeQL queued; unsigned preview installer skipped. Branch still 5 commits behind main and overlaps #562/#546.
+- Public #564 head `51db446e145a048821a99806d4cddc6fd3375e48`: CodeQL, SBOM, security watch, Android compatibility and installer-size checks passed; UJANI CI queued; unsigned preview installer skipped. Branch still 4 commits behind main.
+- Public #546 prior head `646fcf2a4c4ffb281483a288dc81f9e925c79ea8` failed Native IPC sensitive-boundary ordering. The failure was isolated to `require_order` using `body.find(marker)` from offset zero for every marker, so a repeated `folder_import_capability_snapshot` marker always resolved to the first occurrence. This incorrectly rejected the valid pre-picker and post-picker preflight sequence.
+- Public #546 now has a targeted checker fix at head `3f868a8c8d81971708e0a600458759dfc2320312`: `require_order` searches each marker after the previous match and has four unit tests covering repeated, missing, out-of-order and normal sequences. New exact-head checks are queued/pending; the earlier failure is not represented as passed. The PR still needs fresh-main reconciliation with #562/#563.
+- Public #559 checks remain queued at head `87e60b6bf55fc33978608f3986df4d63046e987a`.
+- Enterprise #430 head `0bc960e27893c2593a881e8a8ad24c62b8d87c15`, #426 head `307cd580581b80110dd0b5477f75754e765b360b`, #428 head `3ce78cc7560e0e9aaf00aec511bd163df62bfbed`, and #429 head `e16a419c2aff77e5bfd9ed2837dc90d6861f5e4a`: checks queued at latest refresh.
+- Enterprise #425 head `f9cdc5e5006d0975a07f8352376d80874038bfa0`: CI, RustSec, SBOM, security watch and control-plane HTTP adapter checks queued; CodeQL passed. Do not infer the remaining checks passed.
+- Enterprise #427 exact-head workflow lookup returned no run record at this refresh; treat validation as unknown/not evidenced, not passed.
+- Enterprise #399 old head `edfab4adcd2b46f5c5459c7a39f5dd764e632d3d` has old green CI/CodeQL/RustSec/security-watch runs but remains stale/diverged; old green checks do not establish current-main compatibility.
+
+The #546 correction changes only the source-order checker and its unit tests; it does not relax the runtime gate sequence. The expected security order remains: validate input → register/cancellation → capability preflight → local-operation gate → native picker → fresh post-picker capability preflight → bounded folder-read preflight → file traversal → receipt creation → managed execution. The repeated marker must match the second occurrence after the picker, not the first pre-picker occurrence.
