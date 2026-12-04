@@ -44,6 +44,11 @@ fn run_folder_read_preflight<T>(
 }
 
 
+/// Analysis-only folder imports must not probe the model runtime.
+fn folder_import_needs_model_runtime(model: &str) -> bool {
+    !model.trim().is_empty()
+}
+
 /// Read Ollama availability from the already validated capability snapshot.
 /// A missing or non-Available record never enables model-backed summarization.
 fn local_ollama_available(snapshot: &crate::CapabilitySnapshot) -> bool {
@@ -51,6 +56,17 @@ fn local_ollama_available(snapshot: &crate::CapabilitySnapshot) -> bool {
         capability.id == "ollama.local"
             && capability.state == ujani_core::capability::CapabilityState::Available
     })
+}
+
+async fn folder_import_capability_snapshot(
+    token: &tokio_util::sync::CancellationToken,
+    model: &str,
+) -> Result<crate::CapabilitySnapshot, String> {
+    if folder_import_needs_model_runtime(model) {
+        crate::get_capability_snapshot_for_task(token).await
+    } else {
+        crate::get_selected_folder_capability_snapshot_for_task(token).await
+    }
 }
 
 /// Returns whether a direct-child path has an extension accepted by folder import.
@@ -145,11 +161,8 @@ pub async fn process_selected_folder(
     // the user explicitly selects a model, use the bounded full capability probe
     // and derive Ollama availability from that same snapshot to avoid a second
     // health request and a contradictory time-of-check/time-of-use result.
-    let capability_snapshot = if model.trim().is_empty() {
-        crate::get_selected_folder_capability_snapshot_for_task(&task_token).await?
-    } else {
-        crate::get_capability_snapshot_for_task(&task_token).await?
-    };
+    let capability_snapshot =
+        folder_import_capability_snapshot(&task_token, &model).await?;
     crate::ensure_task_not_cancelled(&task_token)?;
     crate::require_local_operation(&capability_snapshot, "file.analyze_text", &mode)?;
     let ollama_available = local_ollama_available(&capability_snapshot);
@@ -201,13 +214,15 @@ pub async fn process_selected_folder(
     // Capabilities may change while the user is deciding which folder to share.
     // Re-check after selection and before traversal so stale preflight cannot read files.
     let fresh_capability_snapshot =
-        crate::get_capability_snapshot_for_task(&task_token).await?;
+        folder_import_capability_snapshot(&task_token, &model).await?;
+    let fresh_ollama_available = local_ollama_available(&fresh_capability_snapshot);
+    crate::ensure_task_not_cancelled(&task_token)?;
     let collect_token = task_token.clone();
     let selected_folder_read = run_folder_read_preflight(
         &task_token,
         Ok(&fresh_capability_snapshot),
         &mode,
-        ollama_available,
+        fresh_ollama_available,
         move || {
             tauri::async_runtime::spawn_blocking(move || {
                 collect_selected_folder(&folder, &collect_token)
@@ -438,6 +453,13 @@ mod tests {
         fn drop(&mut self) {
             let _ = fs::remove_dir_all(&self.0);
         }
+    }
+
+    #[test]
+    fn analysis_only_folder_import_does_not_require_model_runtime() {
+        assert!(!folder_import_needs_model_runtime(""));
+        assert!(!folder_import_needs_model_runtime("   "));
+        assert!(folder_import_needs_model_runtime("qwen2.5:1.5b"));
     }
 
     #[test]
