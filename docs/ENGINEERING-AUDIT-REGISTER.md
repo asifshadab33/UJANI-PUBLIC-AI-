@@ -569,9 +569,9 @@ This addendum supersedes the earlier PR-count and active-batch snapshots above w
 | Release hold | Human testing and release readiness | The agreed threshold remains at least 7/10 for each app, but no score alone substitutes for evidence. | No human testing or release-ready claim until exact-head CI, integration, installed-package/device, privacy and platform gates are documented. |
 
 Public PR coordination:
-- PR #543 (current head `bc3e8f12986e962c5aeaef2be1818c995a39202a`) is the combined candidate for the compatible changes from #526/#527/#540. Those source PRs remain open in the live inventory; do not merge duplicate branches or close them until #543 passes the required exact-head checks and its final diff is confirmed to contain their unique changes.
-- PR #537 is a documentation checklist; #538 is a policy-classification regression test; neither proves handler-level authorization.
-- PR #539 is a truthfulness/maintainability cleanup for the PDF worker platform boundary; it does not resolve #70.
+- PR #548 (fresh-main head `ac33801b51c8f7706d4974b00c1ef2b236ccf163`) is the consolidated candidate for the compatible changes from #526/#527/#540. It is based on current main and carries seven files. Old #543 is closed unmerged as superseded; its branch is preserved. Exact-head CI is queued; do not merge until all required checks pass.
+- PR #551 is the fresh-main documentation checklist; PR #550 is the fresh-main policy-classification regression test. Old #537/#538 are closed unmerged as superseded. Neither replacement proves handler-level authorization.
+- PR #549 is the fresh-main PDF worker platform-boundary regression; old #545 is closed unmerged as superseded. It does not resolve #70.
 - Do not replay the closed #525/#528 changes: the cloud-budget ordered guard is already on main, and #528 would have weakened it.
 
 ### 15.3 Enterprise AI — updated priority order
@@ -630,3 +630,21 @@ Current Public open PRs (7 returned by the latest inventory):
 Enterprise currently has no open PRs in the latest user-PR inventory. Its highest-risk work remains issue #353 (production tenant identity/service boundary), #356 (independent consent rollback anchor), #20 (trusted-device/lease lifecycle), #90 (production self-hosted control plane), and #414 (remaining dependency maintenance warnings). Merged PRs #383/#391/#412/#415/#416/#421/#424 are foundations or targeted improvements, not production completion of those issues.
 
 Do not close the old overlapping branches until the fresh replacement passes and the exact unique diffs are verified. Do not merge #543/#538/#544/#545/#546 while any required exact-head workflow is queued, running, failed, or stale. Human testing remains on hold until both apps independently satisfy the agreed evidence-based 7/10 gate.
+
+
+### 15.8 Current-main replacements and exact inventory — 4 December 2026
+
+The canonical register itself is now merged through PR [#547](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/547), commit `9065583e5ebf6b9306e47acd2cfdbf0c74fcf901`. The 4 December inventory now contains **6 open Public PRs and 0 open Enterprise PRs**. Exact Public heads and their current meaning:
+
+| PR | Exact head | What it represents | Current status |
+|---|---|---|---|
+| [#535](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/535) | `adb9e10942ebf6be2a9ad1cdf51c01a4d147f657` | Privacy-minimised Security Watch notification metadata contract. | Open; checks queued/in progress. No delivery provider, recipient management, queue or retry system. It touches `lib.rs`, so rebase after #548 rather than merge against an old base. |
+| [#546](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/546) | `646fcf2a4c4ffb281483a288dc81f9e925c79ea8` | Avoid redundant Ollama health probes for analysis-only folder import; derive requested-model availability from a single bounded capability snapshot. | Open; parser newline defect fixed. Its branch predates current main and shares `check_native_ipc_sensitive_boundaries.py` with #548. Rebase/transplant after #548 merges; do not merge yet. |
+| [#548](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/548) | `ac33801b51c8f7706d4974b00c1ef2b236ccf163` | Fresh-main seven-file local inference preflight receipts, cancellation-first ordering, history receipt privacy and destructive-history confirmation/order regression. | Open; exact-head Rust, Linux/Windows/macOS, Android, CodeQL, SBOM, policy parity and installer checks queued. Static guards do not complete #120. |
+| [#549](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/549) | `2be30a88c77398d383fd3abfba57850ac735473e` | Fresh-main one-file PDF platform boundary: Linux-only isolated worker and explicit fail-closed unsupported-platform test. | Open; exact-head checks queued. No Windows/macOS PDF extraction; #70 and installed-package/device tests remain open/NOT RUN. |
+| [#550](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/550) | `612f97aa90e15cd87d65b670469a35dee5f7bcd4` | Fresh-main standalone high-risk IPC policy-classification unittest. Existing CI discovers `scripts/test_*.py`; this is classification evidence only. | Open; exact-head CI queued. Does not prove runtime authorization. |
+| [#551](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/551) | `2f201633f3ace18dc3905b3b6b866936e5534acf` | Fresh-main documentation checklist for global invoke filtering, inventory parity, source-order guards, runtime authorization and alternate-entry review. | Open; exact-head documentation workflow jobs queued. Documentation only; #120 remains open. |
+
+Superseded old PRs were closed **without merging** and their branches retained: #543 → #548, #545 → #549, #538 → #550, #537 → #551, #544 → #547. No branches were deleted. PR #546 and #535 remain open but must be rebased after #548 because they touch shared checker/lib.rs files respectively.
+
+Merged dependency status remains: Public #530 at main commit `503f7f0253c6e2cfbf81cff49f994c9a610ad94a`; Enterprise #424 at main commit `1102e2bd8ccfbce58f937ea80d16377decf90718`. Both Enterprise lockfiles and the Public desktop lockfile now use `pin-project-lite 0.2.19`. Remaining zbus maintenance warnings are not resolved.
