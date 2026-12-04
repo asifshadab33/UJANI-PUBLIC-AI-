@@ -844,6 +844,13 @@ def manifest_entry_errors(group_name: str, name: str, entry: dict) -> list[str]:
         errors.append(f"{group_name}:{name}: default command cannot be labelled peer-preview only")
     if group_name == "peer_preview_commands" and "peer-preview only" not in status:
         errors.append(f"{group_name}:{name}: peer command must retain peer-preview-only status")
+    if classification == "external_data_transfer":
+        consent = entry.get("consent", "").lower()
+        boundary = entry.get("boundary", "").lower()
+        if "native" not in consent or "approval" not in boundary or "dispatch" not in boundary:
+            errors.append(
+                f"{group_name}:{name}: external transfer must document native consent and approval before dispatch"
+            )
     if classification in {
         "encrypted_local_state_mutation", "persistent_local_maintenance",
         "persistent_local_mutation", "persistent_security_mutation",
