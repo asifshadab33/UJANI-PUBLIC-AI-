@@ -505,15 +505,15 @@ pub fn save_task_history(
 
 #[tauri::command]
 pub fn list_task_history(app: AppHandle) -> Result<Vec<HistoryEntry>, String> {
-    let db = open(&app)?;
-    // Fresh installs must not prompt for or initialize an OS keyring when history is off.
-    if !is_enabled(&db)? {
+    // A disabled-history read must not create the database or initialize its key.
+    // This read-only probe has no migration or persistent side effects.
+    let settings = settings_read_only(&app)?;
+    if !settings.enabled {
         return Ok(Vec::new());
     }
-    drop(db);
 
     // Listing performs bounded legacy migration and retention cleanup. Reserve an
-    // audit slot before those persistent maintenance effects; receipt metadata
+    // audit slot before the first mutating database open; receipt metadata
     // contains no history content, identifiers, paths or key material.
     crate::with_local_state_receipt(
         &app,
