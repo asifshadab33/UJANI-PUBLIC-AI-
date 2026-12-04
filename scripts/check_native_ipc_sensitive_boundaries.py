@@ -228,6 +228,64 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
         ),
     )
 
+    history_enable = module_command_body(history_source, "set_task_history_enabled")
+    require_order(
+        "set_task_history_enabled",
+        history_enable,
+        (
+            "native_consent::confirm_native(",
+            "if !approved",
+            "crate::with_local_state_receipt(",
+            "let db = open(&app)?;",
+            "history_key(&db)?",
+            "migrate_plaintext_rows(&db, &key)?;",
+            "UPDATE history_settings",
+        ),
+    )
+
+    history_save = module_command_body(history_source, "save_task_history")
+    require_order(
+        "save_task_history",
+        history_save,
+        (
+            "validate_history_values(",
+            "history_receipt_metadata(",
+            "crate::with_local_state_receipt(",
+            "let mut db = open(&app)?;",
+            "if !is_enabled(&db)?",
+            "history_key(&db)?",
+            "migrate_plaintext_rows(&db, &key)?;",
+            "save_secure(",
+        ),
+    )
+
+    history_delete = module_command_body(history_source, "delete_task_history")
+    require_order(
+        "delete_task_history",
+        history_delete,
+        (
+            "if entry_id <= 0",
+            "crate::native_consent::confirm_native(",
+            "if !approved",
+            "crate::with_local_state_receipt(",
+            "let db = open(&app)?;",
+            "DELETE FROM task_history",
+        ),
+    )
+
+    history_clear = module_command_body(history_source, "clear_task_history")
+    require_order(
+        "clear_task_history",
+        history_clear,
+        (
+            "crate::native_consent::confirm_native(",
+            "if !approved",
+            "crate::with_local_state_receipt(",
+            "let db = open(&app)?;",
+            "DELETE FROM task_history",
+        ),
+    )
+
 def main() -> int:
 
     try:
@@ -242,7 +300,7 @@ def main() -> int:
     print(
         "Native IPC sensitive-boundary ordering passed for cloud transfer, "
         "managed model pull, document workflows, local summaries, translation, "
-        "local chat and PDF processing. This is a source-order guard "
+        "local chat, PDF processing and history operations. This is a source-order guard "
         "only; runtime denial-before-side-effect tests and OS/device evidence "
         "remain separate requirements."
     )
