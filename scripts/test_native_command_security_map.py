@@ -1086,6 +1086,10 @@ class NativeCommandManifestEnumTests(unittest.TestCase):
         errors = manifest_entry_errors("default_commands", "cloud_task", entry)
         self.assertTrue(any("native consent and approval before dispatch" in error for error in errors))
 
+        entry["consent"] = None
+        errors = manifest_entry_errors("default_commands", "cloud_task", entry)
+        self.assertTrue(any("native consent and approval before dispatch" in error for error in errors))
+
     def test_peer_preview_commands_must_keep_their_feature_gate_label(self):
         entry = {
             "classification": "peer_trust_mutation",
