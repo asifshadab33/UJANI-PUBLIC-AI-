@@ -30,6 +30,9 @@ EXPECTED_CLASSES = {
     # Native security-provider queries require their separate consent flow.
     "get_security_provider_status": "NativeConsent",
     "get_defender_status": "NativeConsent",
+    "get_task_history_settings": "ReadOnly",
+    "get_cloud_budget_status": "ReadOnly",
+    "get_local_search_cache_settings": "ReadOnly",
     # Persistent state and task operations are never read-only.
     "set_local_search_cache_settings": "LocalMutation",
     "clear_local_search_cache": "LocalMutation",
