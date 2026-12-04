@@ -450,7 +450,7 @@ This section supersedes the older open-PR counts and branch-status snapshots abo
 
 ### Current open PR inventory
 
-GitHub's latest open-PR query returned **11 Public AI PRs and 1 Enterprise AI PR**.
+GitHub's latest open-PR query returned **12 Public AI PRs and 1 Enterprise AI PR**.
 
 #### Public AI
 
@@ -458,6 +458,7 @@ GitHub's latest open-PR query returned **11 Public AI PRs and 1 Enterprise AI PR
 |---|---|---|
 | [#530](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/530) | Cargo-generated update of desktop `pin-project-lite` from yanked 0.2.18 to 0.2.19. | Lockfile-only; isolated workflow generated the update and `cargo metadata --locked` passed. Full Windows/macOS/Linux CI, RustSec, CodeQL and filesystem handle-race checks pending. Does not fix other advisories. |
 | [#533](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/533) | This refresh of the canonical cross-project register, including 4 December PR/issue inventory and feature gates. | Documentation-only; CI checks pending. |
+| [#538](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/538) | Recreates the missing static high-risk IPC policy-classification test from stale #491, with stronger parser coverage and additional mutation commands. | Test-only; current-main PR; CI pending. Does not complete runtime authorization #120. |
 | [#527](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/527) | Adds a history receipt metadata privacy test proving prompt/output content is not serialized into receipt metadata. | Test and map/checker evidence only; exact-head CI still pending. Replaces the useful part of stale #497 after merge. |
 | [#526](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/526) | Records metadata-only local inference preflight outcomes before local capability/model/resource discovery and checks cancellation after queue admission. | Runtime code plus receipt privacy/timeout and static-order tests. Exact-head Windows/macOS/Linux, RustSec, CodeQL, Android and installer checks pending. Review receipt failure paths before merge. |
 | [#525](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/525) | Adds a static ordered-marker guard for cloud-budget increase confirmation before receipt reservation and database mutation. | Held: branch is behind current main and overlaps security-map/receipt-checker files changed by #526/#527. Do not merge concurrently; replay on fresh main after those PRs land if still absent. |
