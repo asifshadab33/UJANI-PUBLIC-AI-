@@ -120,7 +120,7 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
     helper_start = folder_source.find(helper_marker)
     if helper_start < 0:
         raise ValueError("folder_import_capability_snapshot helper is missing")
-    helper_end = folder_source.find("\\n}\\n", helper_start)
+    helper_end = folder_source.find("\n}\n", helper_start)
     if helper_end < 0:
         raise ValueError("could not bound folder_import_capability_snapshot helper")
     helper = folder_source[helper_start : helper_end + 3]
