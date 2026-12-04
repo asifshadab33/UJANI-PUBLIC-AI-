@@ -250,3 +250,101 @@ For every new development session:
 - Refresh current main SHAs and dependency audit output for both repos.
 - Update each feature row when new code is merged or an acceptance test is evidenced.
 - Add links to relevant code paths and exact test/workflow evidence for the remaining high-priority rows.
+
+
+---
+
+## 11. Authoritative current-state reconciliation — 4 December 2026
+
+This section supersedes earlier open-PR counts and check-status snapshots in §§5–5.1 and the older "Next reconciliation items" list. Historical rows remain as an audit trail; do not use them as current state without refreshing GitHub.
+
+### 11.1 Repository baselines
+
+| Repository | Current main SHA at refresh | Open PRs at refresh | Current CI evidence |
+|---|---|---:|---|
+| Public AI | `e32ba2c8d9bf5fb1fee8926007bff92fd6fffcf5` | 12 | Linux and macOS native tests passed; Windows native test still running. Rust lint/tests, dependency audits, CodeQL, TypeScript build and IPC manifest parity passed. |
+| Enterprise AI | `184559f4b9fdad57eaea7904996cf4d9d0d854bb` | 3 | Ubuntu/Windows/macOS policy tests, PostgreSQL 16/17 tenant-isolation tests, RustSec, Rust CodeQL and CycloneDX SBOM passed. |
+
+CI results are GitHub-hosted automation, not installed-device, customer deployment, IdP, production key-custody or live-fleet evidence.
+
+### 11.2 Latest merged Public work
+
+| PR | Change | Status / scope boundary |
+|---|---|---|
+| [#511](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/511) | Created the canonical cross-chat engineering register. | Merged; register is maintained at `docs/ENGINEERING-AUDIT-REGISTER.md`. |
+| [#512](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/512) | Lockfile-aware RustSec reverse-dependency diagnostics. | Merged; diagnostic only. It does not remediate advisories or update dependencies. |
+| [#513](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/513) | Reordered history listing so the read-only settings probe precedes the receipt reservation and mutating database open. Expanded source-order guards and CI path filters. | Merged at `e32ba2c8d9bf5fb1fee8926007bff92fd6fffcf5`; exact-head required checks passed. Main Windows native test was still running at this refresh. |
+
+### 11.3 Current open PR reconciliation
+
+**Public AI — 12 open PRs**
+
+| PR | Purpose | Current treatment |
+|---|---|---|
+| [#515](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/515) | Reject fractional/unsafe hardware memory and timestamp values in model recommendations; add regression tests. | New small hardening batch. Exact-head CI in progress; do not merge yet. |
+| [#516](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/516) | Fresh-main authoritative register reconciliation. | Documentation-only; GitHub reported mergeable/clean, but no check runs were returned for this exact head at refresh. Confirm any required checks before merge. This PR supersedes the stale-base #514. |
+| [#501](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/501) | Older engineering batch plan. | Documentation-only; compare with this canonical register before reuse. |
+| [#498](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/498) | SBOM workflow. | Stacked on a non-main base; reconcile with current SBOM workflow and exact branch dependency before merge. |
+| [#497](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/497) | History receipt metadata privacy tests. | Stacked on dependency/security branch; reconcile with merged #513 and current history implementation. Do not merge directly to main blindly. |
+| [#493](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/493) | Privacy-minimised notification metadata contract. | Stacked on older main; inspect current diff and exact tests before reuse. Contract only; not notification transport. |
+| [#491](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/491) | High-risk native IPC policy-classification tests. | Stacked on older main; static classification tests do not complete #120 runtime authorization. |
+| [#488](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/488) | Native IPC runtime authorization audit gates. | Stacked on older main; documentation only. |
+| [#487](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/487) | Disabled-history read-only preflight. | Draft and stacked on older dependency branch; compare with merged #513 before reuse. |
+| [#486](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/486) | Cloud-budget approval ordering guard. | Stacked on older main; static guard only. Refresh diff and connect to #120 only if unique coverage remains. |
+| [#485](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/485) | React type-package update. | Dependabot PR targeting an older base; refresh lockfile and CI against current main. |
+| [#484](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/484) | Local AI preflight receipt outcomes. | Draft and based on older main; compare exact diff with current receipt implementation before reuse. |
+
+**Enterprise AI — 3 open PRs**
+
+| PR | Purpose | Current treatment |
+|---|---|---|
+| [#420](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/420) | Symmetric snapshot-envelope header validation on seal/open/key-ID parsing, with regression tests. | First CI attempt failed on Rust formatting only across Linux/macOS/Windows. Corrective rustfmt-only commit `27bd057d32b25f3647ed41c3e964a25eb69782f5` pushed; rerun/current exact-head checks must pass before merge. No production anchor is implemented by this change. |
+| [#399](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/399) | AES-GCM 0.10.3→0.11.1 dependency update. | Draft, based on stale branch; refresh base, API compatibility and full platform tests before accepting. Do not hand-edit Cargo.lock. |
+| [#396](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/396) | Older engineering batch plan. | Documentation-only, stale base; canonical sequencing is now in this register. Reconcile/close after confirming no unique content. |
+
+**Closed as superseded:** [Public PR #514](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/514) was closed without merge after fresh-main PR #516 was opened. Its register updates are represented in #516; no application code or branch was deleted.
+
+### 11.4 Current acceptance backlog — source of truth
+
+| Priority | Public AI | Enterprise AI | Completion evidence required |
+|---|---|---|---|
+| P0 — security boundary | **#120:** native IPC command-by-command runtime authorization; explicit deny-before-side-effect behavior; receipt coverage. Static manifests/order checks are not sufficient. | **#353 / #90:** customer-hosted HTTP/OIDC service; server-verified principal; tenant derived only from verified identity; service-owned bounded DB transaction; adversarial pool/revocation/forged-tenant tests. | Exact handler/service tests, negative authorization tests, cross-platform CI, customer-hosted IdP + PostgreSQL integration. |
+| P0 — rollback and trust | Preserve Public receipt ordering, privacy and fail-closed behavior. | **#356 / #20:** separately administered monotonic anchor provider and verifiable receipts; trusted device/key lifecycle; authenticated leases, replay protection and protected key custody. | External trust-domain transaction, tamper/rollback/recovery/rotation/outage tests, independent review. ADRs and in-database hash chains alone do not satisfy this. |
+| P1 — runtime reliability | **#70:** PDF worker resource limits, cancellation, navigation, recovery, freeze/hang handling and installed-package validation. | **#20:** device/lease lifecycle and recovery; service-backed operator-console read path after #353. | Bounded resource tests, cancellation and restart tests, native installed-package checks; customer-hosted service integration. |
+| P1 — dependency health | **#173** coordinated AES-GCM/rand/sysinfo migration and individual RustSec advisory remediation. #512 is diagnostics only. | **#414** current lockfile warning remediation; #399 must be rebased and tested as a coordinated API migration. | Fresh lockfile audit, dependency-path evidence, locked tests, Clippy, CodeQL and Windows/macOS/Linux CI. |
+| P1 — product onboarding | Complete the agreed first-use flow: discover device/runtime, show a conservative model suggestion, explain task/resource/platform/licence fit where verified, and require explicit user model choice. Existing Quick Start and Model Catalogue are partial foundations, not proof the entire first-run workflow is complete. | Enterprise administrator-approved model/runtime inventory and policies, with evidence provenance and no prompt/private-content sharing. | Real local runtime inventory, clear observed-vs-estimated values, install/selection/inference workflow validation and admin policy tests. |
+| P2 — release readiness | Installer signing, recovery, privacy/help, platform packaging and documented limitations. | Customer-hosted deployment, OIDC, production key custody, backups/recovery, monitoring and operational runbooks. | Release checklist, signing/reproducibility evidence and independent review. No release publication without explicit authorization. |
+
+### 11.5 Product decision recorded — Public first-use experience
+
+**Agreed 4 December 2026:** Public AI should present a simple personal, local-first AI assistant as the default first-use experience:
+1. Check the device and local runtime only when the user asks.
+2. Discover installed local models and display evidence-backed compatibility/resource estimates.
+3. Recommend a conservative model when evidence is fresh enough, but let the user explicitly choose; never silently download, install, select or run a model.
+4. Keep advanced execution/policy modes separate from the everyday first-use path.
+5. Explain clearly when a task is local-capable and when internet/provider assistance is needed. Any external assistance remains task-specific and consent-gated; declining it must not cause a hidden cloud fallback.
+
+**Existing implementation:** Quick Start in `App.tsx`, model catalogue, model-selection preference and hardware recommendation helpers exist. The complete end-to-end first-use flow and real model pull/selection/inference validation remain incomplete. Do not mark the product decision as fully implemented until those gates pass.
+
+### 11.6 New PR validation finding — Enterprise #420
+
+The first #420 workflow attempt failed because `cargo fmt --check` found formatting differences in `integrity_key_provider.rs`; the same formatting-only failure appeared on Linux, Windows and macOS. This was not a cryptographic test failure. A formatting correction was pushed as `27bd057d32b25f3647ed41c3e964a25eb69782f5`. Re-check all jobs on that exact new head. Do not report the PR as green until the rerun is complete.
+
+### 11.7 Governance gates — unchanged
+
+- No human testing until a fresh, evidence-backed self-audit independently scores **both** applications at least 7.0/10.
+- No remote worker execution, lease dispatch or Collective Defence until authenticated service identity, tenant isolation, consent, replay protection, protected key custody, independent anti-rollback and recovery gates pass.
+- No release publication or signing operation without explicit authorization and appropriate credentials.
+- A passing GitHub workflow is not a substitute for physical-device, installed-package, customer-hosted IdP, production key-custody or fleet validation.
+- No branches deleted as a cleanup shortcut.
+
+### 11.8 Change log additions — 4 December 2026
+
+| Date | Change |
+|---|---|
+| 2026-12-04 | Refreshed both repository main SHAs and open PR inventories. Current snapshot: Public 12 open PRs; Enterprise 3 open PRs. This section supersedes older open-PR counts. |
+| 2026-12-04 | Recorded Public #513 merge and its history-list receipt-before-mutation ordering safeguard. |
+| 2026-12-04 | Recorded Public #515 model-recommendation input hardening; exact-head CI is in progress. |
+| 2026-12-04 | Recorded Enterprise #420 snapshot-header validation; first CI attempt exposed a rustfmt-only failure across all three platforms; formatting correction pushed, rerun required. |
+| 2026-12-04 | Recorded the agreed Public first-use product direction and distinguished existing Quick Start/model catalogue foundations from the incomplete end-to-end workflow. |
+| 2026-12-04 | Replaced stale backlog ordering with explicit P0/P1 acceptance evidence for Public #120/#70/#173 and Enterprise #353/#356/#20/#90/#414. |
