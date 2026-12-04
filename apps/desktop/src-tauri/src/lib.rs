@@ -1000,6 +1000,15 @@ struct WorkflowExecutionResult { plan: TaskGraphPlan, result: task_engine::Docum
 
 const MAX_DOCUMENT_WORKFLOW_CONTENT_BYTES: usize = 256 * 1024;
 
+/// Permit only the two local execution modes for the fixed document workflow.
+/// Matching is intentionally exact: unknown aliases and future modes fail closed.
+fn require_local_document_workflow_mode(mode: &str) -> Result<(), String> {
+    match mode {
+        "fortress" | "smart" => Ok(()),
+        _ => Err("Executable document workflows are local-only (Fortress or Smart).".into()),
+    }
+}
+
 /// Enforces the workflow input bound before hashing, task scheduling or model/runtime probes.
 fn validate_document_workflow_content(content: &str) -> Result<(), String> {
  if content.len() > MAX_DOCUMENT_WORKFLOW_CONTENT_BYTES {
@@ -1010,7 +1019,10 @@ fn validate_document_workflow_content(content: &str) -> Result<(), String> {
 
 #[cfg(test)]
 mod document_workflow_input_tests {
- use super::{validate_document_workflow_content, MAX_DOCUMENT_WORKFLOW_CONTENT_BYTES};
+ use super::{
+  require_local_document_workflow_mode, validate_document_workflow_content,
+  MAX_DOCUMENT_WORKFLOW_CONTENT_BYTES,
+ };
 
  #[test]
  fn document_workflow_content_limit_is_checked_before_processing() {
@@ -1020,6 +1032,15 @@ mod document_workflow_input_tests {
    Err("Workflow input exceeds the 256 KiB document limit.".into())
   );
  }
+ #[test]
+ fn document_workflow_accepts_only_exact_local_modes() {
+  assert!(require_local_document_workflow_mode("fortress").is_ok());
+  assert!(require_local_document_workflow_mode("smart").is_ok());
+  for mode in ["worker", "partner", "cloud", "", "SMART", "Fortress"] {
+   assert!(require_local_document_workflow_mode(mode).is_err(), "unexpectedly accepted {mode}");
+  }
+ }
+
 }
 
 
@@ -1038,9 +1059,7 @@ async fn execute_document_workflow(
 ) -> Result<WorkflowExecutionResult, String> {
  // This workflow is deliberately local-only. Reject cloud/peer modes before
  // registering work, probing the local runtime or reserving an execution receipt.
- if mode != "fortress" && mode != "smart" {
-  return Err("Executable document workflows are local-only (Fortress or Smart).".into());
- }
+ require_local_document_workflow_mode(&mode)?;
  if !validate_model_identifier(&model) {
   return Err("Model identifier cannot be recorded safely in execution provenance.".into());
  }
