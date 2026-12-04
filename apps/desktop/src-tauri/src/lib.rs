@@ -2816,7 +2816,9 @@ async fn execute_local_ai_task(
     let execution = LocalTaskEngine::execute_stream(prompt, mode, model, |chunk| {
         emit_chat_delta(&app, &task_id, chunk);
     });
+    // Poll cancellation first so an already-cancelled task never polls the Ollama request future.
     let result = tokio::select! {
+        biased;
         _ = token.cancelled() => Err("Task cancelled by user.".to_string()),
         outcome = tokio::time::timeout(std::time::Duration::from_secs(140), execution) => {
             match outcome {
