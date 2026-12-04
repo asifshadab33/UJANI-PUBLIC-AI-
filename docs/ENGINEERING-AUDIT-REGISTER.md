@@ -597,3 +597,7 @@ Enterprise PR coordination:
 4. A queued, cancelled, skipped or stale-head workflow is not a pass. A successful static guard is not runtime authorization; hosted CI is not installed-package/device evidence.
 5. Do not merge until all required exact-head checks pass, the PR is mergeable, and the reviewed diff has no duplicated or weakened security guard.
 6. Continue to keep human testing on hold until both Public and Enterprise independently meet the agreed 7/10 self-audit threshold and all mandatory safety/release gates are evidenced.
+
+### 15.5 Additional Public folder-import efficiency batch
+
+PR [#546](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/546), head `f9b782a76949de7e3af8c784ff56b30484011989`, changes only `apps/desktop/src-tauri/src/folder_import.rs`. Analysis-only folder imports now use the lightweight selected-folder capability snapshot and avoid probing Ollama. When the user explicitly requests a model, the command uses the bounded full capability snapshot and derives the Ollama decision from that same snapshot, avoiding a duplicate health request and inconsistent observations. A focused unit test covers missing, unavailable and available Ollama capability states. GitHub reported the PR mergeable; exact-head Rust tests, lint, Windows/macOS/Linux native tests, CodeQL, dependency audit and installer checks were queued at review. This is a narrow efficiency improvement, not completion of #120. The change was checked against the current open-PR changed-file inventory; no other open Public PR at review touched `folder_import.rs`.
