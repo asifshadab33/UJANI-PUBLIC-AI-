@@ -13,10 +13,10 @@ export function recommendDefaultModel(totalMemoryMb, availableMemoryMb, os, samp
   };
 
   if (
-    !Number.isFinite(totalMemoryMb) ||
-    !Number.isFinite(availableMemoryMb) ||
-    !Number.isFinite(sampledAtUnixMs) ||
-    !Number.isFinite(nowUnixMs) ||
+    !Number.isSafeInteger(totalMemoryMb) ||
+    !Number.isSafeInteger(availableMemoryMb) ||
+    !Number.isSafeInteger(sampledAtUnixMs) ||
+    !Number.isSafeInteger(nowUnixMs) ||
     sampledAtUnixMs <= 0 ||
     sampledAtUnixMs > nowUnixMs + MAX_FUTURE_SAMPLE_SKEW_MS ||
     nowUnixMs - sampledAtUnixMs > MODEL_RECOMMENDATION_MAX_SAMPLE_AGE_MS ||

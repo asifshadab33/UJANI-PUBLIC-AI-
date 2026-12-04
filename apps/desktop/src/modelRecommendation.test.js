@@ -17,6 +17,10 @@ test("unknown, invalid or inconsistent memory evidence fails closed", () => {
     [-1, 4096, "Linux"],
     [16384, 0, "Linux"],
     [8192, 9000, "Linux"],
+    [8192.5, 4096, "Linux"],
+    [8192, 4096.5, "Linux"],
+    [Number.MAX_SAFE_INTEGER + 1, 4096, "Linux"],
+    [8192, Number.MAX_SAFE_INTEGER + 1, "Linux"],
     [8192, 4096, ""],
   ]) {
     assert.equal(recommend(total, available, os).model, null);
@@ -71,6 +75,9 @@ test("recommendation is advisory and does not expose a download action", () => {
 });
 test("missing, stale or implausibly future hardware samples fail closed", () => {
   assert.equal(recommendDefaultModel(24576, 10240, "Linux", undefined, FRESH_NOW_MS).model, null);
+  assert.equal(recommendDefaultModel(24576, 10240, "Linux", FRESH_SAMPLE_MS + 0.5, FRESH_NOW_MS).model, null);
+  assert.equal(recommendDefaultModel(24576, 10240, "Linux", Number.MAX_SAFE_INTEGER + 1, FRESH_NOW_MS).model, null);
+  assert.equal(recommendDefaultModel(24576, 10240, "Linux", FRESH_SAMPLE_MS, FRESH_NOW_MS + 0.5).model, null);
   assert.equal(
     recommendDefaultModel(24576, 10240, "Linux", FRESH_SAMPLE_MS, FRESH_NOW_MS + MODEL_RECOMMENDATION_MAX_SAMPLE_AGE_MS + 1).model,
     null,
