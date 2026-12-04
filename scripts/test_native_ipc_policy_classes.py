@@ -82,14 +82,14 @@ class NativeIpcPolicyClassificationTests(unittest.TestCase):
     def test_policy_parser_covers_all_classified_match_arms(self) -> None:
         body = security_map.rust_function_body(self.source, "ipc_command_policy")
         arm_pattern = re.compile(
-            r'((?:"[A-Za-z_]\\w*"\\s*\\|?\\s*)+)=>\\s*([A-Za-z_]\\w*)\\b',
+            r'((?:"[A-Za-z_]\w*"\s*\|?\s*)+)=>\s*([A-Za-z_]\w*)\\b',
             re.MULTILINE,
         )
         all_arms: dict[str, str] = {}
         allowed = {"ReadOnly", "ScopedLocalRead", "LocalMutation", "NativeConsent", "ExternalTransfer", "PeerPreview"}
         for names, policy_class in arm_pattern.findall(body):
             self.assertIn(policy_class, allowed, f"unrecognized IPC policy class: {policy_class}")
-            for command in re.findall(r'"([A-Za-z_]\\w*)"', names):
+            for command in re.findall(r'"([A-Za-z_]\w*)"', names):
                 self.assertNotIn(command, all_arms, f"duplicate IPC policy classification: {command}")
                 all_arms[command] = policy_class
         self.assertEqual(all_arms, self.mapping, "policy parser must cover every string-literal match arm")
