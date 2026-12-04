@@ -872,3 +872,12 @@ The following refresh supersedes any earlier queued/cancelled/failure snapshot i
 - Enterprise #399 old head `edfab4adcd2b46f5c5459c7a39f5dd764e632d3d` has old green CI/CodeQL/RustSec/security-watch runs but remains stale/diverged; old green checks do not establish current-main compatibility.
 
 The #546 correction changes only the source-order checker and its unit tests; it does not relax the runtime gate sequence. The expected security order remains: validate input → register/cancellation → capability preflight → local-operation gate → native picker → fresh post-picker capability preflight → bounded folder-read preflight → file traversal → receipt creation → managed execution. The repeated marker must match the second occurrence after the picker, not the first pre-picker occurrence.
+
+
+### 19.10 Post-update reconciliation — 4 December 2026
+
+- Public #568's latest register commit is `7a88d044ae242113bdbae7793662c2b29882f498`. No workflow run record was returned for that new commit at the time of this refresh; its CI state is **unknown/not yet reported**, not passed.
+- Public #535 notification-metadata branch comparison is 5 commits ahead / 7 behind main. It changes `lib.rs` and adds `security_notifications.rs`; rebase and inspect the shared `lib.rs` hunk against #562 before merge. It remains metadata/preferences only, not email delivery.
+- Public #546's checker correction commit `0645a93fd7889af8ea56d082f0d713e406ee0371` and unit-test commit `3f868a8c8d81971708e0a600458759dfc2320312` are on the existing PR branch. New exact-head checks were queued/pending at last poll; do not claim the earlier failure resolved until the new exact-head workflow passes.
+- Public #560 is now closed as superseded by #568. Its branch is preserved; no branch deletion occurred.
+- No PRs were merged in this reconciliation. The human-testing hold and all remote-execution/consent/endpoint-action safety holds remain unchanged.
