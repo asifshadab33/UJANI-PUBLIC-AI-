@@ -348,3 +348,73 @@ The first #420 workflow attempt failed because `cargo fmt --check` found formatt
 | 2026-12-04 | Recorded Enterprise #420 snapshot-header validation; first CI attempt exposed a rustfmt-only failure across all three platforms; formatting correction pushed, rerun required. |
 | 2026-12-04 | Recorded the agreed Public first-use product direction and distinguished existing Quick Start/model catalogue foundations from the incomplete end-to-end workflow. |
 | 2026-12-04 | Replaced stale backlog ordering with explicit P0/P1 acceptance evidence for Public #120/#70/#173 and Enterprise #353/#356/#20/#90/#414. |
+
+
+## 12. Authoritative refresh — 4 December 2026, after latest merges
+
+This section supersedes all earlier PR counts and CI snapshots above. It is based on a fresh GitHub read after the latest changes. Historical entries remain for traceability and are not current state.
+
+### 12.1 Current repository heads and open PRs
+
+| Repository | Main SHA | Open PRs | Current CI state |
+|---|---|---:|---|
+| Public AI | `0e7375c82860d890f873c41a9b2b866f305bfc0b` | 10 | Post-merge CI has Rust lint, RustSec, native tests and CodeQL still running; Rust core tests, TypeScript build, frontend audit, workflow lint and IPC manifest parity passed at refresh. |
+| Enterprise AI | `0d9f56d82108f092e8cb9f0b3d1855bb7193ab36` | 3 | Post-merge main CI completed successfully, including policy tests, PostgreSQL 16/17 isolation, RustSec, dependency audit, CodeQL, control-plane adapter and SBOM. |
+
+### 12.2 Newly merged Public changes
+
+| PR | Merge commit | Scope |
+|---|---|---|
+| [#517](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/517) | `d723d8de233aa236290c8a06bfc9e3121be50086` | CI manifest guard requires commands classified as external data transfer to document native consent and approval-before-dispatch. Static guard only; does not implement runtime authorization. |
+| [#519](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/519) | `4b302e36989d9610c04f370228d3713438b19681` | Disabled history saves perform read-only settings preflight before receipt reservation/writable SQLite open; repeated disable on a fresh install is a no-op. Adds regression tests and source-order guards. |
+| [#520](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/520) | `0e7375c82860d890f873c41a9b2b866f305bfc0b` | Negative test proves malformed/invalid/overlong cancellation IDs are denied before active, pending and finished registries mutate; CI requires the regression. Test-only. |
+
+All three PR exact-head workflows completed successfully before merge. Public main CI is independently running on the resulting main SHA; do not confuse PR-head success with post-merge main completion.
+
+### 12.3 New Enterprise work
+
+[Enterprise PR #421](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/421), head `937bc8f12887dece2a56b7f6c6a4b614df126d07`, adds a negative regression asserting the default control-plane router does not register the device telemetry ingress route and cannot dispatch that request to the read-only overview service. This is a test-only default-deny regression for #353/#90. It does not implement OIDC, verified tenant identity, a live listener, transaction composition or a deployed customer-hosted service. Exact-head CI was still running at refresh.
+
+### 12.4 Current open PR reconciliation
+
+**Public AI — 10 open PRs**
+
+- #501: old engineering batch-plan documentation; reconcile against this register.
+- #498: SBOM workflow stacked on a non-main base; compare with current workflow evidence before reuse.
+- #497: history receipt privacy tests stacked on an older base; compare with #513/#519 merged behavior.
+- #493: privacy-minimised notification metadata contract; contract only, not notification transport.
+- #491: high-risk native IPC policy classification tests; static classification, not runtime authorization.
+- #488: runtime authorization audit-gate documentation only.
+- #487: stale/draft history changes; unique save/disable protections are now in #519, which is merged. Inspect remaining diff before closing; preserve branch.
+- #486: cloud-budget approval ordering guard; stacked branch, revalidate exact runtime implementation and base before reuse.
+- #485: React type-package update; refresh lockfile/base and full build before merge.
+- #484: local AI preflight receipt outcomes; draft and stale-base, compare with current receipt implementation before reuse.
+
+**Enterprise AI — 3 open PRs**
+
+- #421: default telemetry route absence regression; exact-head CI pending.
+- #399: draft AES-GCM 0.10.3→0.11.1 migration on stale base; coordinate with #414, do not hand-edit Cargo.lock.
+- #396: old engineering batch-plan documentation on stale base; reconcile against this register and close only after checking unique content.
+
+No branch was deleted. PR #518 was closed without merge because its documentation update was superseded by this fresh-main reconciliation; its branch is retained.
+
+### 12.5 Why development is taking longer — evidence-based diagnosis
+
+1. **Cross-layer security acceptance:** a safe user-visible feature often spans React UI, Tauri IPC, Rust handlers, policy/capability checks, consent, receipts, filesystem/network boundaries, persistent state and platform packaging. A UI feature is not complete when only one layer exists.
+2. **Stacked/stale PR inventory:** Public has 10 open PRs, several based on older commits. Their changes must be diffed against current main to avoid duplicate or conflicting work; stale PR checks do not establish current-main compatibility.
+3. **Incomplete end-to-end services:** Enterprise has policy and router libraries, database migrations and adapter tests, but still lacks the complete customer-hosted OIDC identity host, verified-principal-to-tenant transaction composition, production key custody and independent rollback anchor.
+4. **Platform evidence gap:** hosted CI covers Windows/macOS/Linux builds and tests, but cannot prove actual installed-package behavior, OS credential manager semantics, filesystem/network sandbox behavior, device sleep/wake behavior or UI freeze recovery on real machines.
+5. **Conservative dependency changes:** Rust crypto, keyring and system-information migrations affect transitive dependencies and platform-specific backends. They need coordinated lockfile/API/feature/MSRV validation rather than quick forced upgrades.
+6. **Release gates intentionally add work:** human testing is held until both apps independently reach 7/10 self-audit; signing/release publication is not authorized; Enterprise remote execution and Collective Defence remain disabled until trust, consent, replay, rollback and recovery requirements pass.
+7. **Scope is broad and evolving:** Public targets everyday local-first workflows; Enterprise targets a multi-tenant customer-hosted fleet control plane. Trying to complete all domains at once creates dependencies and integration overhead. Small vertical slices with explicit acceptance evidence are safer.
+
+### 12.6 Sequencing rules to reduce elapsed time without lowering assurance
+
+- Work from current main and create small fresh-main branches; do not build new work on stale PR branches unless the dependency is explicit and documented.
+- Batch changes by a single acceptance outcome; parallelize only independent Public and Enterprise work.
+- For each PR: state exact issue, scope, non-goals, tests and evidence; run format/lint/unit/negative tests, cross-platform CI, dependency/security scans and exact-head review before merge.
+- Merge only if exact head is unchanged, all required checks pass, no blocking review remains and mergeability is clean; then verify post-merge main CI.
+- Close stale PRs only after unique diffs are reconciled; never delete branches as a substitute for reconciliation.
+- Prefer real platform validation when available. Where unavailable, preserve explicit UNKNOWN/NOT RUN states and avoid claiming release readiness.
+- Keep the self-audit separate from test scores. Human testing remains prohibited until both independent self-audits reach at least 7.0/10.
+
