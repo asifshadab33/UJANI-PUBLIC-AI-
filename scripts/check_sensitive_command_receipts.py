@@ -54,6 +54,9 @@ REQUIRED_POLICY_MARKERS = {
         "ensure_task_not_cancelled(&token)?;\n        Ok(reservation)",
         "record_local_preflight_outcome(",
         "LocalTaskEngine::execute_stream(",
+        "tokio::select! {",
+        "biased;",
+        "_ = token.cancelled()",
     ),
     ("lib.rs", "execute_document_workflow"): (
         "validate_document_workflow_content(&content)?;",
