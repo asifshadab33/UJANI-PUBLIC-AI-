@@ -5,6 +5,7 @@ on:
     paths:
       - "apps/desktop/src-tauri/src/lib.rs"
       - "apps/desktop/src-tauri/src/folder_import.rs"
+      - "apps/desktop/src-tauri/src/history.rs"
       - "docs/native-command-security-map.json"
       - "scripts/check_native_ipc_policy_map.py"
       - "scripts/check_native_ipc_sensitive_boundaries.py"
@@ -14,6 +15,7 @@ on:
     paths:
       - "apps/desktop/src-tauri/src/lib.rs"
       - "apps/desktop/src-tauri/src/folder_import.rs"
+      - "apps/desktop/src-tauri/src/history.rs"
       - "docs/native-command-security-map.json"
       - "scripts/check_native_ipc_policy_map.py"
       - "scripts/check_native_ipc_sensitive_boundaries.py"
