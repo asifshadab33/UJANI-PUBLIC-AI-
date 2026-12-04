@@ -193,6 +193,8 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
             "ensure_task_not_cancelled(&token)?;\n        Ok(reservation)",
             "record_local_preflight_outcome(",
             "LocalTaskEngine::execute_stream(",
+            "tokio::select! {",
+            "biased;",
             "_ = token.cancelled()",
         ),
     )
