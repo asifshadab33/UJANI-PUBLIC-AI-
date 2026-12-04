@@ -1,0 +1,64 @@
+# Public AI native IPC authorization audit
+
+Status: implementation checklist; not a security sign-off. This document separates the global Tauri invoke filter, command inventory parity, command-specific runtime authorization and behavioral denial tests.
+
+Canonical cross-chat status and PR inventory: [Engineering Audit & Implementation Register](ENGINEERING-AUDIT-REGISTER.md).
+
+## Current boundary observed on main
+
+The global `guard_ipc_invoke` performs first-layer checks: the command has a registered policy class, the caller is the main webview at an approved packaged/development origin, and peer-preview commands are limited to explicitly enabled debug builds.
+
+The current `check_native_ipc_policy_map.py` compares registered default and peer-preview handlers against policy classes and the security manifest. This is useful inventory/drift detection. The native IPC policy workflow also runs reviewed source-order guards, and a separate regression test pins selected high-risk classifications.
+
+**None of these static checks is a capability grant or runtime authorization proof.** A command classified as `LocalMutation`, `NativeConsent`, or `ScopedLocalRead` is not thereby authorized to access a path, mutate persistent state, start a model download, or transfer data. Each handler still needs its own runtime scope, capability, consent and denial-before-side-effect evidence.
+
+## Required command-level review
+
+For each registered command, reviewers must record:
+
+| Field | Required evidence |
+|---|---|
+| Caller and entry point | Tauri command registration and all alternate/native invocation paths |
+| Data scope | Exact selected file/folder, local database row set, model ID, or provider scope |
+| Authorization | Shared capability/policy API invoked by the handler, not UI visibility or caller booleans |
+| Consent | Native confirmation or persisted, revocable, task-scoped grant where the operation requires it |
+| Side effects | Filesystem, SQLite, keyring, process, model pull, network, OS integration |
+| Ordering | Validate and authorize before receipt reservation when reservation itself is a durable write; reserve the required receipt before all subsequent durable/external effects |
+| Cancellation | Cancellation checked before work and propagated into blocking/async operations; bounded cleanup |
+| Limits | Input/output bytes, time, concurrency, memory, recursion and result counts |
+| Failure mode | Missing, stale, corrupt or unavailable policy state fails closed |
+| Receipt | Stable operation ID, intent/scope, outcome and timestamps; no prompts, file contents, credentials, secrets or unnecessary paths |
+
+## First high-risk handler batch
+
+Review these handler groups independently and add negative tests before changing implementation:
+
+1. **Filesystem:** `process_selected_folder`, `find_local_files`, `find_duplicate_files`, `find_large_files`, `find_recent_files`. Prove selected-root binding, canonical identity, symlink/junction/reparse handling, race-safe open, cancellation and no traversal before authorization.
+2. **Document/PDF:** `execute_document_workflow`, `process_selected_document`, `process_selected_pdf`, `analyze_text_file`, `summarize_selected_text`, `translate_text_local`. Prove model/input validation, capability checks, worker resource limits and cancellation before decode/inference.
+3. **Model runtime:** `pull_ollama_model`, `execute_local_ai_task`, `run_local_model_task`. Prove explicit user intent for downloads, model ID/host validation, redirect/proxy restrictions, bounded time/body, task cancellation and truthful mock-vs-real inference status.
+4. **External transfer:** `execute_cloud_ai_task`. Prove data classification, exact recipient disclosure, task-scoped approval and no request construction before approval.
+5. **Persistent state:** history, cache, reminders, cloud budget, trusted-peer/device identity. Prove receipt ordering, atomic transaction behavior, key-vault failure handling, explicit user confirmation for sensitive mutations and metadata minimization.
+
+## Test requirements
+
+- Add table-driven tests for every registered command and fail when a new registration is not represented.
+- For every sensitive handler, test missing consent, stale/revoked capability, malformed or out-of-scope path, policy-store error, receipt-capacity failure and cancellation.
+- Assert denial occurs before the observable side effect (filesystem write/open, SQLite mutation, keyring mutation, model pull or HTTP request), not merely that an error is returned.
+- Exercise both normal UI invocation and any alternate/native entry point.
+- Keep source-order guards as regression tripwires only; pair them with behavioral tests. A source marker is not proof of runtime authorization.
+- Record exact commit, platform, test command, result and evidence. Do not label a test as device-verified when it ran only in hosted CI.
+
+## Merge and release gates
+
+- Security-sensitive changes require independent review and exact-head CI.
+- Do not merge based only on a green source-order checker or policy/manifest parity.
+- Keep peer-preview commands unavailable in production builds until a separate threat review authorizes them.
+- Keep cloud transfer disabled unless the user's explicit task-scoped approval is valid.
+- Do not claim issue #120 complete until the command matrix, denial-before-side-effect tests, receipt coverage and alternate invocation review are all complete.
+
+## Current coordination notes
+
+- The canonical register is the source of truth for open PRs, stale-branch reconciliation and exact implementation status; do not maintain a second conflicting PR inventory here.
+- Current focused fresh-main work includes #526 (local inference preflight receipts), #527 (history receipt content-exclusion test), #528 (cloud-budget ordered guard), #534 (PDF platform fail-closed regression) and #536 (high-risk policy-class regression). Each is a narrow slice and remains subject to exact-head CI.
+- Stale stacked PRs #484, #486 and #487 must not be merged. Their relevant work is being reconciled through fresh-main changes; branches are retained for traceability.
+- This checklist does not modify runtime authorization behavior and does not close #120.
