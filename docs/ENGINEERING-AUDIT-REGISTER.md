@@ -360,7 +360,7 @@ This is the newest authoritative reconciliation. It supersedes earlier PR counts
 
 | Repository | Main SHA | Open PRs | Notes |
 |---|---|---:|---|
-| Public AI | `aa9f3c69fd9cdc6fd8e30e3ce6f10dd5c99e7d71` | 13 | Includes #517, #518 and #519. Post-merge main workflows must be checked independently from merged PR heads. |
+| Public AI | `aa9f3c69fd9cdc6fd8e30e3ce6f10dd5c99e7d71` | 14 | Includes #517, #518, #519 and #520. Post-merge main workflows must be checked independently from merged PR heads. |
 | Enterprise AI | `0d9f56d82108f092e8cb9f0b3d1855bb7193ab36` | 2 | #420 merged after exact-head validation; post-merge main CI is queued. |
 
 ### Newly merged Public changes
@@ -419,3 +419,7 @@ This is the newest authoritative reconciliation. It supersedes earlier PR counts
 |---|---|
 | 2026-12-04 | Merged Enterprise #420 at `0d9f56d82108f092e8cb9f0b3d1855bb7193ab36` after exact-head cross-platform, PostgreSQL, RustSec, CodeQL, SBOM and adapter checks passed. |
 | 2026-12-04 | Opened Public #519 from fresh main to extract unique disabled-history save/repeated-disable no-write protections from stacked #487; exact-head CI queued. |
+
+
+| [Public #520](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/520) | Head `5c442c6f6ed527405fb740d5a6b6324607082542`. Adds a negative test that malformed, invalid-format and overlong cancellation task IDs are rejected before active/pending/finished registries change; the receipt/policy CI checker requires the regression. | Exact-head checks were queued at refresh. Test-only hardening of Public #120/#70; runtime behavior unchanged. |
+| 2026-12-04 | Opened Public #520 for malformed cancellation-ID denial-before-registry-mutation coverage and a CI-required regression guard. |
