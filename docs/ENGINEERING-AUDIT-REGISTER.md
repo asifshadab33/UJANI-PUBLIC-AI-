@@ -360,8 +360,8 @@ This is the newest authoritative reconciliation. It supersedes earlier PR counts
 
 | Repository | Main SHA | Open PRs | Notes |
 |---|---|---:|---|
-| Public AI | `aa9f3c69fd9cdc6fd8e30e3ce6f10dd5c99e7d71` | 11 | Includes the newly opened #517. Post-merge main workflows must be checked independently from the merged PR heads. |
-| Enterprise AI | `184559f4b9fdad57eaea7904996cf4d9d0d854bb` | 3 | #420 has a new hardening commit; its exact-head workflows are running. |
+| Public AI | `aa9f3c69fd9cdc6fd8e30e3ce6f10dd5c99e7d71` | 13 | Includes #517, #518 and #519. Post-merge main workflows must be checked independently from merged PR heads. |
+| Enterprise AI | `0d9f56d82108f092e8cb9f0b3d1855bb7193ab36` | 2 | #420 merged after exact-head validation; post-merge main CI is queued. |
 
 ### Newly merged Public changes
 
@@ -398,3 +398,24 @@ This is the newest authoritative reconciliation. It supersedes earlier PR counts
 | 2026-12-04 | Reconciled current open PR counts to Public 11 and Enterprise 3. No branches deleted; no release or human-testing gate changed. |
 
 | 2026-12-04 | Public #517 received a follow-up fail-closed type check for null/malformed manifest metadata; final head is `f993a44ed08f65cc5f2ebda40ac72fd3bd04f9f5`. |
+
+
+### 11.10 Follow-up merge and reliability slice — 4 December 2026
+
+| Item | Exact status |
+|---|---|
+| Enterprise [#420](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/420) | Merged at `0d9f56d82108f092e8cb9f0b3d1855bb7193ab36`. Final head `c5595b8e4ac67afaba100802339ab417a43675af` passed Windows/macOS/Linux policy tests, PostgreSQL 16/17 tenant isolation, control-plane adapter tests, Rust analysis, RustSec, dependency audit, CodeQL, SBOM and sensitive-change inspection. |
+| Public [#517](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/517) | Final head `f993a44ed08f65cc5f2ebda40ac72fd3bd04f9f5`; Rust core tests, Rust lint, frontend audit, TypeScript build and workflow lint passed; native platform tests, installer builds and Rust analysis were still running. CodeQL returned neutral (not a failure); do not merge until all remaining required jobs complete. |
+| Public [#519](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/519) | New fresh-main history hardening PR. Adds read-only disabled-history preflight before save receipt reservation/writable DB open, and a no-op for repeated disable on a fresh install. Adds two filesystem regression tests and source-order CI guards. Exact-head checks were queued at refresh. This extracts only unique changes from stale stacked #487; #513's already-merged list path is not duplicated. |
+| Public [#518](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/518) | This register reconciliation PR; exact-head documentation CI was queued at refresh. |
+
+### 11.11 Updated open-PR treatment
+
+- Public open PR count is 13, including #517, #518 and #519. Existing stacked/stale PRs remain open until their unique diffs are fully reconciled; no branch is deleted.
+- Enterprise open PR count is 2 after #420 merged: #399 remains a stale draft AES-GCM migration and #396 remains a documentation plan stacked on an old dependency branch. Neither is safe to merge without fresh-base reconciliation.
+- The history remainder in #487 is not assumed wholly superseded by #513. Its unique save-disabled preflight and repeated-disable no-op were extracted into fresh-main PR #519; the old branch remains untouched pending a final diff/closure decision.
+
+| Date | Change |
+|---|---|
+| 2026-12-04 | Merged Enterprise #420 at `0d9f56d82108f092e8cb9f0b3d1855bb7193ab36` after exact-head cross-platform, PostgreSQL, RustSec, CodeQL, SBOM and adapter checks passed. |
+| 2026-12-04 | Opened Public #519 from fresh main to extract unique disabled-history save/repeated-disable no-write protections from stacked #487; exact-head CI queued. |
