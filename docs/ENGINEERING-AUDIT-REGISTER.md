@@ -900,3 +900,34 @@ This section is the latest correction to the register's own validation record. T
 ### 19.13 Final branch-head pointer
 
 The latest #568 register branch commit is `d70124c98fee21fadb06b65f55d5331014dee8c1` (8 commits ahead, 0 behind Public main at the final comparison). The workflow-run lookup has not yet returned an exact-head record for this final documentation commit. Treat its CI as unknown/not evidenced until the host reports the exact-head run. The PR remains open for review; no merge is implied.
+
+
+
+### 19.14 Continued exact-head review and dependency/CI reconciliation — 4 December 2026
+
+This is a fresh refresh against Public main `36936976fcc5f3f577247d9c52bb7c9f69d7dfd2` and Enterprise main `1102e2bd8ccfbce58f937ea80d16377decf90718`. Neither default branch advanced during this pass.
+
+#### Public AI
+
+- #568 canonical register branch head remains `515e4337c05a248ae916aa5eedbf77625bcc3f16`, 9 commits ahead / 0 behind main. Its exact-head CI, CodeQL, SBOM, security watch and installer-size jobs are queued; unsigned preview installers are skipped by policy. The register PR remains open and unmerged.
+- #562 current head `4642f5b867c94daf6533b65f6fbcd58d7e068a1a`, 3 ahead / 0 behind main. Exact-head CI, CodeQL, SBOM, IPC manifest parity, security watch and installer-size jobs are queued/pending; Android compatibility is pending; unsigned preview installer skipped.
+- #563 current head `edfcb17e5adec0eea671b5a188f94e3d676bd455`, 7 ahead / 0 behind main. All exact-head jobs are queued; unsigned preview installer skipped. This is a newer head than the earlier `8cca...` record; do not carry earlier green checks forward.
+- #564 current head `c2c8e609c18c80808bea958cf58f9e41b456d6cc`, 1 ahead / 0 behind main. Exact-head CI, CodeQL, SBOM, Android, security watch and installer-size jobs are queued; unsigned preview installer skipped. Its Linux-only worker change keeps unsupported platforms fail closed; it does not prove Linux seccomp enforcement on customer devices.
+- #546 current head `3f868a8c8d81971708e0a600458759dfc2320312`, 9 ahead / 4 behind main. Its exact-head workflow jobs remain queued. The new unit-test file is included in the existing CI discovery command `python3 -m unittest discover -s scripts -p 'test_*.py' -v`; this establishes that CI will discover the tests, not that they have passed. The PR overlaps #562/#563 in the native IPC checker. Do not merge or rebase blindly; reconcile its checker changes against the resulting main after the earlier security PRs are settled.
+- Review of #562's changed document workflow confirms local-only mode rejection and capability/operation/task-graph preflight now precede receipt reservation and task-engine dispatch. The active-task registration has an RAII guard, so early preflight returns drop the registration rather than leaving an active-task entry. This remains static code review; exact-head CI and runtime denial-before-side-effect tests are still required.
+- Review of #546 confirms analysis-only folder import uses the lightweight selected-folder capability snapshot; explicitly selected model-backed summarization uses the bounded full snapshot and derives Ollama availability from that same snapshot. The post-picker snapshot is refreshed before traversal. Its repeated-marker checker fix is a test/guard correction, not proof of handler runtime authorization.
+- No Public PR was merged during this refresh. #120 remains open because the full command-by-command runtime authorization and alternate-entry-point audit is not complete. #70 remains gated by worker cancellation/recovery and platform-specific isolation evidence.
+
+#### Enterprise AI
+
+- #425 current head `f9cdc5e5006d0975a07f8352376d80874038bfa0`: CodeQL passed; Enterprise CI, RustSec, SBOM, security watch and control-plane HTTP adapter checks are queued. Its new test covers route/action substitution and request-body substitution for renew/release, and asserts reservation counters/revision remain unchanged after rejected requests. No production HTTP listener or dispatch is added.
+- #430 current head `0bc960e27893c2593a881e8a8ad24c62b8d87c15`: Enterprise CI, CodeQL, SBOM, RustSec and security-watch jobs are queued. The workflow pins cargo-audit 0.23.0 and audits both root and customer-hosted control-plane lockfiles. This is improved audit coverage, not a remediation of the known `zbus_names`, `zvariant`, `zvariant_derive` or yanked `pin-project-lite` dependency warnings; #414 remains open until the graph is safely resolved and cross-platform behavior is validated.
+- #353 remains blocked on the customer-hosted authenticated principal-to-tenant service boundary and actual customer OIDC configuration. #356 remains blocked on an independently administered monotonic consent checkpoint provider and its recovery/rollback implementation. Do not invent provider, keys, trust roots or deployment acceptance.
+- No Enterprise PR was merged during this refresh. #399 remains stale/diverged and must not be merged.
+
+#### Safety and release gates
+
+- All statuses above are tied to the exact listed PR heads. Queued/pending is not a pass; historical green runs on earlier heads are not current evidence.
+- Preserve PR branches. Do not merge overlapping Public #562/#563/#546/#535 without fresh diff reconciliation and exact-head passing checks.
+- Keep remote execution, Worker/Partner fleet dispatch, Collective Defence mutation, silent model transfer, endpoint wake, autonomous endpoint/firewall actions and self-modification disabled.
+- Human testing remains on hold until both products independently satisfy the agreed evidence-based 7/10 threshold and mandatory platform, privacy, authorization, integration and deployment gates.
