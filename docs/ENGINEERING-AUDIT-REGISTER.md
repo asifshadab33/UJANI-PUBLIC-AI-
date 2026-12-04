@@ -556,7 +556,7 @@ This addendum supersedes the earlier PR-count and active-batch snapshots above w
 | Repository | Default branch head observed | Workflow evidence at review | Interpretation |
 |---|---|---|---|
 | Public AI | `cd814b10079e49b89935adf21d0827e69d6da0e6` — audit-register PR inventory correction | Push-triggered SBOM, UJANI CI and CodeQL runs were queued when checked. | Pending; do not infer pass from a queued run. |
-| Enterprise AI | `a20452fedb620d52a718044d816041fd92536d5e` — batch-plan reconciliation | Push-triggered Enterprise CI, SBOM and CodeQL were queued; Rust dependency audit had completed successfully. | Mixed pending/complete evidence; not a release gate pass. |
+| Enterprise AI | `1102e2bd8ccfbce58f937ea80d16377decf90718` — merged yanked lockfile refresh (#424) | The exact PR head passed Enterprise CI, PostgreSQL 16/17, Windows/macOS/Linux policy tests, RustSec, CodeQL, SBOM, security-watch and the control-plane adapter. New push-triggered main CI, SBOM, CodeQL, RustSec and adapter workflows were queued after merge. | The targeted lockfile correction is merged; post-merge main workflows remain pending and this is not a release gate pass. |
 
 ### 15.2 Public AI — updated priority order
 
@@ -585,7 +585,7 @@ Public PR coordination:
 | Release hold | Remote execution, lease/consent mutation and Collective Defence | Not production-ready; trust and anchor prerequisites remain incomplete. | Keep disabled until identity, dual consent, transaction/lease/replay, protected key custody, independent rollback anchor, OS isolation, resource enforcement, recovery and independent review pass. |
 
 Enterprise PR coordination:
-- PR #424 is the current-main lockfile refresh candidate; do not merge while exact-head CI/PostgreSQL 17/CodeQL remain pending.
+- PR #424 is merged at `1102e2bd8ccfbce58f937ea80d16377decf90718`; verify the post-merge main workflows independently. The unmaintained zbus-family advisories remain unresolved.
 - PR #399 is stale and non-mergeable. Its prior green CI applies only to its old head and does not authorize merging into current main.
 - Keep the issue #353 → #356 dependency explicit. Do not create a local-only substitute for the independent rollback authority.
 
