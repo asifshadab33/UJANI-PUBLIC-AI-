@@ -445,23 +445,28 @@ This section supersedes the older open-PR counts and branch-status snapshots abo
 
 | Repository | Current `main` SHA | Latest CI evidence |
 |---|---|---|
-| Public AI | `1aeff9f82ffe7466fd9a09b305739ab37447f09a` | Main CI, CodeQL and IPC parity were green at the previous refresh. New PRs below are not yet merged. |
+| Public AI | `4eab58edfd9c2b1b18d80b90013ad005a0db98de` | Latest main includes the documentation-only register refresh (#533); code audit baseline remains the pre-register code head. |
 | Enterprise AI | `a20452fedb620d52a718044d816041fd92536d5e` | PR #423 exact-head Enterprise CI, SBOM, RustSec, CodeQL and security-watch checks passed before merge. RustSec still reports allowed warnings. |
 
 ### Current open PR inventory
 
-GitHub's latest open-PR query returned **12 Public AI PRs and 1 Enterprise AI PR**.
+GitHub's latest open-PR query returned **9 Public AI PRs and 1 Enterprise AI PR**.
 
 #### Public AI
+
+Recently closed/merged in this reconciliation:
+- [PR #533](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/533) merged as `4eab58edfd9c2b1b18d80b90013ad005a0db98de`; documentation-only canonical register refresh.
+- [PR #525](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/525) closed unmerged; its intended cloud-budget ordered-marker guard is already present in current `main` via commit `bd19818c97912cf48b2b7132ec0960a8dac6acc8`. Do not replay it.
+- [PR #501](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/501) closed as superseded by the canonical register; branch preserved.
 
 | PR | What it represents | Current treatment |
 |---|---|---|
 | [#530](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/530) | Cargo-generated update of desktop `pin-project-lite` from yanked 0.2.18 to 0.2.19. | Lockfile-only; isolated workflow generated the update and `cargo metadata --locked` passed. Full Windows/macOS/Linux CI, RustSec, CodeQL and filesystem handle-race checks pending. Does not fix other advisories. |
-| [#533](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/533) | This refresh of the canonical cross-project register, including 4 December PR/issue inventory and feature gates. | Documentation-only; CI checks pending. |
+
 | [#538](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/538) | Recreates the missing static high-risk IPC policy-classification test from stale #491, with stronger parser coverage and additional mutation commands. | Test-only; current-main PR; CI pending. Does not complete runtime authorization #120. |
 | [#527](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/527) | Adds a history receipt metadata privacy test proving prompt/output content is not serialized into receipt metadata. | Test and map/checker evidence only; exact-head CI still pending. Replaces the useful part of stale #497 after merge. |
 | [#526](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/526) | Records metadata-only local inference preflight outcomes before local capability/model/resource discovery and checks cancellation after queue admission. | Runtime code plus receipt privacy/timeout and static-order tests. Exact-head Windows/macOS/Linux, RustSec, CodeQL, Android and installer checks pending. Review receipt failure paths before merge. |
-| [#525](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/525) | Adds a static ordered-marker guard for cloud-budget increase confirmation before receipt reservation and database mutation. | Held: branch is behind current main and overlaps security-map/receipt-checker files changed by #526/#527. Do not merge concurrently; replay on fresh main after those PRs land if still absent. |
+
 | [#501](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/501) | Older Public engineering batch-plan document. | Historical documentation; canonical cross-project register is now the source of truth. Do not merge without a unique content review. |
 | [#497](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/497) | Older history receipt privacy test branch stacked on a dependency/security branch. | Superseded by fresh-main #527 for the test-only privacy slice; close after #527 merges, preserving the branch. |
 | [#493](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/493) | Privacy-minimised Security Watch notification metadata contract. | Contract/DTO and serialization tests only; no notification transport, provider, queue, retry, destination verification or delivery UI. Reconcile its old-base diff before merge. |
