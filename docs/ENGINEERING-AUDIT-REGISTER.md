@@ -895,3 +895,8 @@ Enterprise #425 currently has CodeQL passed and the other exact-head jobs queued
 ### 19.12 Register branch head correction
 
 This section is the latest correction to the register's own validation record. The current #568 branch head after the inventory-count edit is `309294c1e775f289d7fa6a41fda37ca10725088d`. The workflow-run lookup returned no run records for that exact commit at the time of this update. The earlier queued statuses belonged to prior #568 heads and must not be carried forward as current-head passes. Treat the current #568 CI state as **not yet evidenced** until a fresh exact-head run is visible.
+
+
+### 19.13 Final branch-head pointer
+
+The latest #568 register branch commit is `d70124c98fee21fadb06b65f55d5331014dee8c1` (8 commits ahead, 0 behind Public main at the final comparison). The workflow-run lookup has not yet returned an exact-head record for this final documentation commit. Treat its CI as unknown/not evidenced until the host reports the exact-head run. The PR remains open for review; no merge is implied.
