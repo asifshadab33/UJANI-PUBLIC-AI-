@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "apps/desktop/src-tauri/src/lib.rs"
 FOLDER_SOURCE = ROOT / "apps/desktop/src-tauri/src/folder_import.rs"
+HISTORY_SOURCE = ROOT / "apps/desktop/src-tauri/src/history.rs"
 
 
 def command_body(source: str, name: str) -> str:
@@ -25,6 +26,20 @@ def command_body(source: str, name: str) -> str:
     return source[start:end]
 
 
+def module_command_body(source: str, name: str) -> str:
+    """Extract a command body from a secondary native module for source-order checks."""
+    markers = (f"async fn {name}(", f"fn {name}(")
+    starts = [position for marker in markers if (position := source.find(marker)) >= 0]
+    if not starts:
+        raise ValueError(f"native command {name} is missing from its module")
+    start = min(starts)
+    end = source.find("\n#[tauri::command]", start)
+    if end < 0:
+        end = source.find("\n#[cfg(test)]", start)
+    if end < 0:
+        end = len(source)
+    return source[start:end]
+
 def require_order(name: str, body: str, markers: tuple[str, ...]) -> None:
     positions = []
     for marker in markers:
@@ -36,7 +51,7 @@ def require_order(name: str, body: str, markers: tuple[str, ...]) -> None:
         raise ValueError(f"{name}: security gates are not in the required order: {markers}")
 
 
-def check_source(source: str, folder_source: str) -> None:
+def check_source(source: str, folder_source: str, history_source: str) -> None:
     cloud = command_body(source, "execute_cloud_ai_task")
     require_order(
         "execute_cloud_ai_task",
@@ -191,14 +206,33 @@ def check_source(source: str, folder_source: str) -> None:
             "local_receipt_context(",
             "run_managed_task_registered(",
         ),
+    )    # History listing can create the database, migrate legacy rows and prune
+    # expired entries. Probe settings read-only first, then reserve the receipt
+    # before the first mutating open().
+    history_list = module_command_body(history_source, "list_task_history")
+    require_order(
+        "list_task_history",
+        history_list,
+        (
+            "settings_read_only(&app)?",
+            "if !settings.enabled",
+            "crate::with_local_state_receipt(",
+            "let db = open(&app)?;",
+            "if !is_enabled(&db)?",
+            "let key = history_key(&db)?;",
+            "migrate_plaintext_rows(&db, &key)?;",
+            "DELETE FROM task_history",
+            "let entries = list_secure(&db, &key)?;",
+        ),
     )
 
-
 def main() -> int:
+
     try:
         check_source(
             SOURCE.read_text(encoding="utf-8"),
             FOLDER_SOURCE.read_text(encoding="utf-8"),
+            HISTORY_SOURCE.read_text(encoding="utf-8"),
         )
     except (OSError, ValueError) as error:
         print(f"Native IPC sensitive-boundary guard failed: {error}")
