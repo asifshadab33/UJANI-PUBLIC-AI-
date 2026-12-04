@@ -42,11 +42,14 @@ def module_command_body(source: str, name: str) -> str:
 
 
 def async_function_body(source: str, name: str) -> str:
-    marker = f"async fn {name}("
+    marker = f"async fn {name}"
     start = source.find(marker)
     if start < 0:
         raise ValueError(f"async helper {name} is missing")
-    end = source.find("\\n}\\n", start)
+    signature_end = source.find("(", start)
+    if signature_end < 0:
+        raise ValueError(f"could not find async helper signature: {name}")
+    end = source.find("\\n}\\n", signature_end)
     if end < 0:
         raise ValueError(f"could not bound async helper {name}")
     return source[start : end + 3]
