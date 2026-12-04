@@ -49,7 +49,7 @@ def async_function_body(source: str, name: str) -> str:
     signature_end = source.find("(", start)
     if signature_end < 0:
         raise ValueError(f"could not find async helper signature: {name}")
-    end = source.find("\\n}\\n", signature_end)
+    end = source.find("\n}\n", signature_end)
     if end < 0:
         raise ValueError(f"could not bound async helper {name}")
     return source[start : end + 3]
