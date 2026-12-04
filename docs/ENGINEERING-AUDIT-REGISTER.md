@@ -446,11 +446,11 @@ This section supersedes the older open-PR counts and branch-status snapshots abo
 | Repository | Current `main` SHA | Latest CI evidence |
 |---|---|---|
 | Public AI | `1aeff9f82ffe7466fd9a09b305739ab37447f09a` | Main CI, CodeQL and IPC parity were green at the previous refresh. New PRs below are not yet merged. |
-| Enterprise AI | `2005ba05880e67a809e49a56d69f8ea6217be405` | Main policy CI, PostgreSQL 16/17 tenant tests, SBOM and RustSec completed successfully; CodeQL was still in progress at the previous refresh. RustSec still reports allowed warnings. |
+| Enterprise AI | `a20452fedb620d52a718044d816041fd92536d5e` | PR #423 exact-head Enterprise CI, SBOM, RustSec, CodeQL and security-watch checks passed before merge. RustSec still reports allowed warnings. |
 
 ### Current open PR inventory
 
-GitHub's latest open-PR query returned **11 Public AI PRs and 2 Enterprise AI PRs**.
+GitHub's latest open-PR query returned **11 Public AI PRs and 1 Enterprise AI PR**.
 
 #### Public AI
 
@@ -470,9 +470,10 @@ GitHub's latest open-PR query returned **11 Public AI PRs and 2 Enterprise AI PR
 
 #### Enterprise AI
 
+Recently merged: [PR #423](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/423) merged on 4 December 2026 as `a20452fedb620d52a718044d816041fd92536d5e`. It refreshed the historical batch plan's pointer to this register and clarified the exact scope of merged #391/#383; documentation only.
+
 | PR | What it represents | Current treatment |
 |---|---|---|
-| [#423](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/423) | Updates the historical Enterprise batch plan to link to this canonical register and clarifies that #391/#383 are foundations/design only. | Documentation-only. SBOM and RustSec checks passed; CodeQL was running and policy CI queued at last check. No runtime feature or release-gate change. |
 | [#424](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/424) | Cargo-generated update of `pin-project-lite` from yanked 0.2.18 to 0.2.19 in both Enterprise lockfiles. | Lockfile-only; other package blocks verified unchanged. Exact-head locked tests, RustSec, CodeQL and platform CI pending; zbus advisories remain. |
 
 ### Current issue and feature gates
