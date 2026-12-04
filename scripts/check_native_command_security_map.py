@@ -331,8 +331,8 @@ def missing_chat_ipc_preflight_guards(source: str) -> list[str]:
     # discovery and resource queueing so pre-dispatch failures can be recorded.
     ordered = (
         "ollama::validate_chat_input",
-        "register_active_task",
         "let started_at_unix_ms = SystemTime::now()",
+        "register_active_task",
         "reserve_execution_receipt_slot",
         "get_capability_snapshot_for_task",
         "ollama::list_models",
@@ -590,6 +590,36 @@ def missing_history_delete_input_guards(source: str) -> list[str]:
     if "Invalid history entry identifier" not in command[rejection_at:receipt_at]:
         return ["delete_task_history"]
     return []
+
+
+def missing_history_destructive_confirmation_guards(source: str) -> list[str]:
+    """Require native approval and denial-before-receipt/SQLite mutation for destructive history commands."""
+    missing: list[str] = []
+    for name in ("delete_task_history", "clear_task_history"):
+        try:
+            body = strip_rust_noncode(rust_function_body(source, name))
+        except ValueError:
+            missing.append(name)
+            continue
+
+        approval_at = body.find("confirm_native(")
+        declined_at = body.find("if !approved", approval_at)
+        decline_return_at = body.find("return Err", declined_at)
+        receipt_at = body.find("with_local_state_receipt", decline_return_at)
+        open_at = body.find("let db = open(&app)?", receipt_at)
+        mutation_at = body.find("db.execute(", open_at)
+        positions = (approval_at, declined_at, decline_return_at, receipt_at, open_at, mutation_at)
+        if any(position < 0 for position in positions) or positions != tuple(sorted(positions)):
+            missing.append(name)
+            continue
+
+        if name == "delete_task_history":
+            validation_at = body.find("if entry_id <= 0")
+            validation_return_at = body.find("return Err", validation_at)
+            if not (0 <= validation_at < validation_return_at < approval_at):
+                missing.append(name)
+
+    return sorted(set(missing))
 
 
 def missing_history_listing_receipt_guards(source: str) -> list[str]:
@@ -1120,6 +1150,13 @@ def main() -> int:
         errors.append(
             "history deletion: invalid entry IDs must fail before receipt reservation in "
             + ", ".join(missing_history_delete_guards)
+        )
+
+    missing_history_destructive_guards = missing_history_destructive_confirmation_guards(history_source)
+    if missing_history_destructive_guards:
+        errors.append(
+            "history deletion/clear: native approval and denial must precede receipt and SQLite mutation in "
+            + ", ".join(missing_history_destructive_guards)
         )
 
     missing_history_list_guards = missing_history_listing_receipt_guards(history_source)
