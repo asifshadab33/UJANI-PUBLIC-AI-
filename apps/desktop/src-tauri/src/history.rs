@@ -962,3 +962,40 @@ pub async fn clear_task_history(app: AppHandle) -> Result<(), String> {
  }
 
 }
+
+#[cfg(test)]
+mod history_receipt_metadata_privacy_tests {
+    use super::history_receipt_metadata;
+
+    #[test]
+    fn history_receipt_metadata_contains_only_bounded_non_content_fields() {
+        let prompt = "private prompt that must never enter receipt metadata";
+        let output = "private model output that must never enter receipt metadata";
+        let encoded = history_receipt_metadata(
+            "smart",
+            "model-a",
+            "chat",
+            prompt.len(),
+            output.len(),
+        )
+        .expect("bounded history receipt metadata should encode");
+
+        let value: serde_json::Value =
+            serde_json::from_slice(&encoded).expect("receipt metadata should be valid JSON");
+        assert_eq!(
+            value,
+            serde_json::json!([
+                "history.entry.create.v1",
+                "smart",
+                "model-a",
+                "chat",
+                prompt.len(),
+                output.len()
+            ])
+        );
+
+        let serialized = String::from_utf8(encoded).expect("JSON metadata is UTF-8");
+        assert!(!serialized.contains(prompt));
+        assert!(!serialized.contains(output));
+    }
+}
