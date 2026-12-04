@@ -10,6 +10,7 @@ from check_native_command_security_map import (
     missing_history_receipt_guards,
     missing_history_listing_receipt_guards,
     missing_history_delete_input_guards,
+    missing_history_destructive_confirmation_guards,
     missing_history_key_recovery_guards,
     missing_history_enable_confirmation_guards,
     missing_chat_ipc_preflight_guards,
@@ -559,35 +560,50 @@ class NativeCommandSideEffectOrderingTests(unittest.TestCase):
 
 
 class LocalChatPreflightOrderingTests(unittest.TestCase):
-    def test_chat_input_is_rejected_before_task_registration_and_local_side_effects(self):
-        source = """
+    SOURCE = """
         async fn execute_local_ai_task() {
             ollama::validate_chat_input(&model, &prompt)?;
+            let started_at_unix_ms = SystemTime::now();
             register_active_task();
-            get_capability_snapshot_for_task().await;
-            ollama::list_models();
-            MemoryReservation::acquire_queued().await;
             reserve_execution_receipt_slot();
+            let preflight = async {
+                ensure_task_not_cancelled();
+                get_capability_snapshot_for_task().await;
+                ollama::list_models();
+                MemoryReservation::acquire_queued().await;
+                record_local_preflight_outcome();
+            };
+            LocalTaskEngine::execute_stream();
         }
-        """
-        self.assertEqual(missing_chat_ipc_preflight_guards(source), [])
-        late_validation = source.replace(
-            "ollama::validate_chat_input(&model, &prompt)?;\n            register_active_task();",
-            "register_active_task();\n            ollama::validate_chat_input(&model, &prompt)?;",
+    """
+
+    def test_chat_input_is_rejected_before_task_registration_and_receipt_reservation(self):
+        self.assertEqual(missing_chat_ipc_preflight_guards(self.SOURCE), [])
+        late_validation = self.SOURCE.replace(
+            "ollama::validate_chat_input(&model, &prompt)?;\n            let started_at_unix_ms = SystemTime::now();\n            register_active_task();",
+            "let started_at_unix_ms = SystemTime::now();\n            register_active_task();\n            ollama::validate_chat_input(&model, &prompt)?;",
         )
         self.assertEqual(missing_chat_ipc_preflight_guards(late_validation), ["execute_local_ai_task"])
 
+    def test_receipt_slot_precedes_local_discovery_and_queueing(self):
+        late_receipt = self.SOURCE.replace(
+            "reserve_execution_receipt_slot();\n            let preflight = async {",
+            "let preflight = async {",
+        ).replace(
+            "            };\n            LocalTaskEngine::execute_stream();",
+            "            };\n            reserve_execution_receipt_slot();\n            LocalTaskEngine::execute_stream();",
+        )
+        self.assertEqual(missing_chat_ipc_preflight_guards(late_receipt), ["execute_local_ai_task"])
+
+    def test_preflight_outcome_must_be_recorded_before_inference(self):
+        missing_receipt = self.SOURCE.replace("record_local_preflight_outcome();", "record_other_outcome();")
+        self.assertEqual(missing_chat_ipc_preflight_guards(missing_receipt), ["execute_local_ai_task"])
+
     def test_chat_validator_in_comment_cannot_satisfy_executable_order(self):
-        source = """
-        async fn execute_local_ai_task() {
-            // ollama::validate_chat_input(&model, &prompt)?;
-            register_active_task();
-            get_capability_snapshot_for_task().await;
-            ollama::list_models();
-            MemoryReservation::acquire_queued().await;
-            reserve_execution_receipt_slot();
-        }
-        """
+        source = self.SOURCE.replace(
+            "ollama::validate_chat_input(&model, &prompt)?;",
+            "// ollama::validate_chat_input(&model, &prompt)?;",
+        )
         self.assertEqual(missing_chat_ipc_preflight_guards(source), ["execute_local_ai_task"])
 
 
@@ -728,6 +744,64 @@ class LocalStateMutationReceiptOrderingTests(unittest.TestCase):
             missing_local_state_mutation_receipt_guards(cache, without_consent, security),
             ["set_task_history_enabled"],
         )
+
+class HistoryDestructiveConfirmationOrderingTests(unittest.TestCase):
+    GUARDED_SOURCE = """
+        async fn delete_task_history() {
+            if entry_id <= 0 { return Err("invalid".into()); }
+            let approved = native_consent::confirm_native().await;
+            if !approved { return Err("declined".into()); }
+            with_local_state_receipt(|| {
+                let db = open(&app)?;
+                db.execute("DELETE FROM task_history WHERE id=?1", params![entry_id])?;
+            });
+        }
+        async fn clear_task_history() {
+            let approved = native_consent::confirm_native().await;
+            if !approved { return Err("declined".into()); }
+            with_local_state_receipt(|| {
+                let db = open(&app)?;
+                db.execute("DELETE FROM task_history", [])?;
+            });
+        }
+    """
+
+    def test_both_destructive_commands_confirm_before_receipt_and_sqlite(self):
+        self.assertEqual(
+            missing_history_destructive_confirmation_guards(self.GUARDED_SOURCE),
+            [],
+        )
+
+    def test_receipt_before_confirmation_is_rejected(self):
+        source = self.GUARDED_SOURCE.replace(
+            "            let approved = native_consent::confirm_native().await;",
+            "            with_local_state_receipt();\n            let approved = native_consent::confirm_native().await;",
+        )
+        self.assertEqual(
+            missing_history_destructive_confirmation_guards(source),
+            ["clear_task_history", "delete_task_history"],
+        )
+
+    def test_missing_decline_gate_is_rejected(self):
+        source = self.GUARDED_SOURCE.replace(
+            '            if !approved { return Err("declined".into()); }',
+            "",
+        )
+        self.assertEqual(
+            missing_history_destructive_confirmation_guards(source),
+            ["clear_task_history", "delete_task_history"],
+        )
+
+    def test_delete_identifier_validation_must_precede_confirmation(self):
+        source = self.GUARDED_SOURCE.replace(
+            '            if entry_id <= 0 { return Err("invalid".into()); }\n',
+            "",
+        )
+        self.assertEqual(
+            missing_history_destructive_confirmation_guards(source),
+            ["delete_task_history"],
+        )
+
 
 class HistoryEnableConditionalConsentTests(unittest.TestCase):
     GUARDED_SOURCE = """
