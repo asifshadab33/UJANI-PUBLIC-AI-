@@ -1078,7 +1078,7 @@ This is a fresh refresh against Public main `36936976fcc5f3f577247d9c52bb7c9f69d
 
 ### 20.2 CI failure and corrective loop
 
-Enterprise #431's earlier exact-head control-plane workflow failed in the new sequence-exhaustion test with Rust E0382 (partial move of `terminal.position`, then reuse of `terminal`). The failure was read from the exact job log, corrected with `terminal.position.clone()`, and a new workflow set was triggered at #431 head `ccfe4a136d8aa795487f5c7f5e266a5367b7b573`. Do not mark this PR green until the replacement control-plane, main CI, CodeQL and dependency-audit workflows finish successfully.
+The original Enterprise #431 exact-head control-plane workflow exposed Rust E0382 in the new sequence-exhaustion regression (partial move of `terminal.position`, then reuse of `terminal`). The exact job log was inspected and the test corrected with `terminal.position.clone()`. The earlier #432 workflow also exposed a rustfmt-only line-wrap failure, which was corrected before consolidation. Fresh-main PR #433 carries both corrections plus the additional receipt-bounds and oversized-assertion regressions; its current exact-head workflow set is pending. Do not mark #433 green until control-plane formatting/tests, main CI, CodeQL, SBOM and dependency-audit workflows all complete successfully.
 
 ### 20.3 Current engineering blockers and next order
 
