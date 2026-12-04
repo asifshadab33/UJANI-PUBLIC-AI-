@@ -60,9 +60,13 @@ Review these handler groups independently and add negative tests before changing
 
 - The canonical register is the source of truth for open PRs, stale-branch reconciliation and exact implementation status; do not maintain a second conflicting PR inventory here.
 - PR #522 merged the cloud-budget approval-order guard. It keeps the fresh native approval and denial-before-receipt/transaction sequence under a static ordered regression guard.
-- Current focused Public work: #526 (metadata-only local inference preflight receipts), #527 (history receipt content-exclusion test), #538 (high-risk IPC policy-class regression), #534 (non-Linux PDF fail-closed test), #539 (remove unreachable non-Linux sandbox branches), #535 (notification metadata/preferences contract), and #530 (generated pin-project-lite lockfile update). Exact-head CI is still required before merge.
+- Consolidated IPC safety work is in PR #543: it combines local preflight receipts, history receipt privacy, destructive history confirmation/input-order tests, and cancellation-first selection in all five cancellation-sensitive `tokio::select!` blocks. Exact-head CI is pending. PRs #526, #527 and #540 are superseded by #543; do not merge them independently. Preserve their branches until #543 passes, then close them as superseded.
+- PR #538 adds a separate high-risk IPC policy-classification regression test. It is complementary to #543 but remains a static classification guard, not runtime authorization proof.
+- PDF work is consolidated in PR #545: it removes unreachable Windows/macOS branches from the Linux-only worker and adds a fail-closed test for unsupported platforms. It does not enable Windows/macOS extraction. PRs #534 and #539 are superseded by #545 after its exact-head CI passes.
+- PR #535 is a metadata/preferences contract only for optional Security Watch notifications. The metadata payload now uses allowlisted summary codes and private validated fields; it adds no provider, transport, queue or delivery UI.
+- PR #530 is the Cargo-generated Public desktop `pin-project-lite 0.2.19` lockfile refresh; exact-head platform and RustSec checks remain required.
 - PR #528 was closed as superseded by #522 because its patch moved ordered markers into an unordered presence check. Do not merge it.
-- Stale PRs #484, #486, #487, #488, #491 and #497 were closed after their relevant work was transplanted to fresh-main replacements; their branches remain for traceability.
+- Stale PRs #484, #486, #487, #488, #491 and #497 were closed after their relevant work was transplanted or consolidated; their branches remain for traceability.
 - Public issue #120 remains open. The 45 default / 7 peer-preview command inventory is not equivalent to a completed authorization matrix or runtime denial-before-side-effect proof.
 - Dependency remediation is tracked separately in issue #542; the current desktop audit still reports eight allowed RustSec warnings pending #530 and further coordinated migrations.
 - This checklist does not modify runtime authorization behavior and does not close #120.
