@@ -2946,6 +2946,18 @@ mod pdf_cancellation_registration_tests {
     }
 
     #[test]
+    fn malformed_cancellation_ids_are_denied_before_registry_mutation() {
+        let control = TaskControlState::default();
+        let overlong = format!("pdf-{}", "x".repeat(96));
+        for invalid in ["", "bad task", "pdf-upload.valid", "pdf-upload:valid", overlong.as_str()] {
+            assert!(request_task_cancellation(&control, invalid).is_err());
+        }
+        assert!(control.active.lock().unwrap().is_empty());
+        assert!(control.pending_cancellations.lock().unwrap().is_empty());
+        assert!(control.finished_pdf_tasks.lock().unwrap().is_empty());
+    }
+
+    #[test]
     fn duplicate_active_pdf_registration_is_rejected_and_fresh_id_allows_retry() {
         let control = TaskControlState::default();
         let first = register_active_task(&control, "pdf-upload-duplicate").unwrap();
