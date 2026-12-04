@@ -890,3 +890,8 @@ After closing Public #560 as superseded, the current inventory is **10 open Publ
 Public #546 latest head `3f868a8c8d81971708e0a600458759dfc2320312` has its new exact-head jobs queued/pending after the sequential-marker fix. Public #562 remains queued/pending. Public #563 has its policy-parity, Android, SBOM, security-watch and installer-size checks passed, with UJANI CI queued and CodeQL in progress; it still requires rebase because it is behind main and overlaps #562/#546. Public #564/#565 workflow lookup returned no current run record in the latest poll; their earlier exact-head pass evidence remains historical and does not replace a fresh-main rerun.
 
 Enterprise #425 currently has CodeQL passed and the other exact-head jobs queued. Enterprise #426/#428/#429/#430 have their latest exact-head jobs queued. Enterprise #427 has no workflow run record returned. Treat missing records as unknown, not passed.
+
+
+### 19.12 Register branch head correction
+
+This section is the latest correction to the register's own validation record. The current #568 branch head after the inventory-count edit is `309294c1e775f289d7fa6a41fda37ca10725088d`. The workflow-run lookup returned no run records for that exact commit at the time of this update. The earlier queued statuses belonged to prior #568 heads and must not be carried forward as current-head passes. Treat the current #568 CI state as **not yet evidenced** until a fresh exact-head run is visible.
