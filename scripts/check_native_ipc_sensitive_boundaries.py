@@ -42,14 +42,17 @@ def module_command_body(source: str, name: str) -> str:
 
 
 def require_order(name: str, body: str, markers: tuple[str, ...]) -> None:
-    positions = []
+    # Search from the previous match, not from the start of the body. Some
+    # handlers deliberately repeat a preflight operation (before and after a
+    # user-visible picker); each occurrence must be found in sequence.
+    cursor = 0
     for marker in markers:
-        position = body.find(marker)
+        position = body.find(marker, cursor)
         if position < 0:
-            raise ValueError(f"{name}: required security gate is missing: {marker}")
-        positions.append(position)
-    if positions != sorted(positions) or len(set(positions)) != len(positions):
-        raise ValueError(f"{name}: security gates are not in the required order: {markers}")
+            raise ValueError(
+                f"{name}: required security gate is missing or out of order after offset {cursor}: {marker}"
+            )
+        cursor = position + len(marker)
 
 
 def check_source(source: str, folder_source: str, history_source: str) -> None:
