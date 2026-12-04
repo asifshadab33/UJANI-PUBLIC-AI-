@@ -605,7 +605,10 @@ def missing_history_destructive_confirmation_guards(source: str) -> list[str]:
         approval_at = body.find("confirm_native(")
         declined_at = body.find("if !approved", approval_at)
         decline_return_at = body.find("return Err", declined_at)
-        receipt_at = body.find("with_local_state_receipt", decline_return_at)
+        # Inspect the first receipt reservation, not only the first one after
+        # the decline branch. Otherwise an early receipt can be hidden by a
+        # second, correctly ordered receipt and the guard produces a false pass.
+        receipt_at = body.find("with_local_state_receipt")
         open_at = body.find("let db = open(&app)?", receipt_at)
         mutation_at = body.find("db.execute(", open_at)
         positions = (approval_at, declined_at, decline_return_at, receipt_at, open_at, mutation_at)
