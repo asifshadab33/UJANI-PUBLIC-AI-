@@ -982,3 +982,12 @@ This is a fresh refresh against Public main `36936976fcc5f3f577247d9c52bb7c9f69d
 
 - Head `584a2071772a4d5ff616a2fbb479d1d1a1b3b85f` adds oversize-body and trusted tenant/workload/manifest mismatch negative tests; each asserts reservation/active-job invariants remain unchanged.
 - All six exact-head workflows (RustSec, control-plane adapter, SBOM, CodeQL, security watch and Enterprise CI) were still queued at latest poll. No pass claimed; no listener, OIDC provider, dispatch or remote execution added.
+
+
+## 19.20 — Enterprise #425 release-route trusted-context negative tests (4 December 2026)
+
+- Extended the existing trusted tenant/workload/manifest mismatch test to the lease release route as well as renewal.
+- Release requests with a valid device signature but mismatched tenant, workload or manifest are rejected before mutation.
+- The test asserts active jobs, CPU/RAM reservations and reservation revision remain unchanged after the negative cases.
+- Commit: `6e4faac866a01bdbb0264b0f278c3573dcc277ef`.
+- New exact-head RustSec, control-plane adapter, SBOM, CI, CodeQL and security-watch workflows are pending/queued. No pass claimed. This remains policy-service coverage and does not implement OIDC or a production HTTP identity boundary.
