@@ -559,35 +559,50 @@ class NativeCommandSideEffectOrderingTests(unittest.TestCase):
 
 
 class LocalChatPreflightOrderingTests(unittest.TestCase):
-    def test_chat_input_is_rejected_before_task_registration_and_local_side_effects(self):
-        source = """
+    SOURCE = """
         async fn execute_local_ai_task() {
             ollama::validate_chat_input(&model, &prompt)?;
             register_active_task();
-            get_capability_snapshot_for_task().await;
-            ollama::list_models();
-            MemoryReservation::acquire_queued().await;
+            let started_at_unix_ms = SystemTime::now();
             reserve_execution_receipt_slot();
+            let preflight = async {
+                ensure_task_not_cancelled();
+                get_capability_snapshot_for_task().await;
+                ollama::list_models();
+                MemoryReservation::acquire_queued().await;
+                record_local_preflight_outcome();
+            };
+            LocalTaskEngine::execute_stream();
         }
-        """
-        self.assertEqual(missing_chat_ipc_preflight_guards(source), [])
-        late_validation = source.replace(
+    """
+
+    def test_chat_input_is_rejected_before_task_registration_and_receipt_reservation(self):
+        self.assertEqual(missing_chat_ipc_preflight_guards(self.SOURCE), [])
+        late_validation = self.SOURCE.replace(
             "ollama::validate_chat_input(&model, &prompt)?;\n            register_active_task();",
             "register_active_task();\n            ollama::validate_chat_input(&model, &prompt)?;",
         )
         self.assertEqual(missing_chat_ipc_preflight_guards(late_validation), ["execute_local_ai_task"])
 
+    def test_receipt_slot_precedes_local_discovery_and_queueing(self):
+        late_receipt = self.SOURCE.replace(
+            "reserve_execution_receipt_slot();\n            let preflight = async {",
+            "let preflight = async {",
+        ).replace(
+            "            };\n            LocalTaskEngine::execute_stream();",
+            "            };\n            reserve_execution_receipt_slot();\n            LocalTaskEngine::execute_stream();",
+        )
+        self.assertEqual(missing_chat_ipc_preflight_guards(late_receipt), ["execute_local_ai_task"])
+
+    def test_preflight_outcome_must_be_recorded_before_inference(self):
+        missing_receipt = self.SOURCE.replace("record_local_preflight_outcome();", "record_other_outcome();")
+        self.assertEqual(missing_chat_ipc_preflight_guards(missing_receipt), ["execute_local_ai_task"])
+
     def test_chat_validator_in_comment_cannot_satisfy_executable_order(self):
-        source = """
-        async fn execute_local_ai_task() {
-            // ollama::validate_chat_input(&model, &prompt)?;
-            register_active_task();
-            get_capability_snapshot_for_task().await;
-            ollama::list_models();
-            MemoryReservation::acquire_queued().await;
-            reserve_execution_receipt_slot();
-        }
-        """
+        source = self.SOURCE.replace(
+            "ollama::validate_chat_input(&model, &prompt)?;",
+            "// ollama::validate_chat_input(&model, &prompt)?;",
+        )
         self.assertEqual(missing_chat_ipc_preflight_guards(source), ["execute_local_ai_task"])
 
 
