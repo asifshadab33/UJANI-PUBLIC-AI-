@@ -1,14 +1,13 @@
 //! Privacy-minimised metadata contract for optional Security Watch notifications.
 //!
-//! This module deliberately contains no mail transport, address, credential, prompt,
-//! filesystem path, command-line, packet or diagnostic-bundle field. Local Security
-//! Watch remains authoritative; this DTO is not evidence that email delivery exists.
+//! This module deliberately contains no mail transport, recipient, credential, prompt,
+//! filesystem path, command-line, packet, diagnostic-bundle or free-form summary field.
+//! Notification text is represented by an allowlisted template code. Local Security Watch
+//! remains authoritative; this DTO is not evidence that email delivery exists.
 
 use serde::{Deserialize, Serialize};
 
 const MAX_IDENTIFIER_BYTES: usize = 128;
-const MAX_LABEL_BYTES: usize = 64;
-const MAX_SUMMARY_BYTES: usize = 240;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -24,67 +23,49 @@ pub struct SecurityNotificationMetadata {
     pub event_id: String,
     pub severity: SecurityNotificationSeverity,
     pub occurred_at_unix_ms: u64,
-    pub component: String,
-    pub provenance: String,
-    pub summary: String,
+    pub category: SecurityNotificationCategory,
+    pub summary_code: SecurityNotificationSummaryCode,
     pub local_alert_ref: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NotificationMetadataError {
     InvalidIdentifier,
-    InvalidLabel,
-    InvalidSummary,
 }
 
 fn valid_identifier(value: &str) -> bool {
-    !value.is_empty()
+    let Some(first) = value.bytes().next() else {
+        return false;
+    };
+    first.is_ascii_alphanumeric()
         && value.len() <= MAX_IDENTIFIER_BYTES
+        && !value.contains("..")
         && value
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || b"._:-".contains(&byte))
 }
 
-fn valid_label(value: &str) -> bool {
-    !value.is_empty()
-        && value.len() <= MAX_LABEL_BYTES
-        && !value.chars().any(char::is_control)
-}
-
 impl SecurityNotificationMetadata {
-    /// Construct an allowlisted, bounded notification payload.
-    ///
-    /// Callers must pass a pre-redacted summary. This validator bounds and rejects
-    /// control characters; it cannot infer or redact secrets embedded in prose.
+    /// Construct a bounded notification payload without accepting arbitrary prose.
+    /// The summary is an allowlisted template code rendered by the trusted client.
     pub fn new(
         event_id: String,
         severity: SecurityNotificationSeverity,
         occurred_at_unix_ms: u64,
-        component: String,
-        provenance: String,
-        summary: String,
+        category: SecurityNotificationCategory,
+        summary_code: SecurityNotificationSummaryCode,
         local_alert_ref: String,
     ) -> Result<Self, NotificationMetadataError> {
         if !valid_identifier(&event_id) || !valid_identifier(&local_alert_ref) {
             return Err(NotificationMetadataError::InvalidIdentifier);
-        }
-        if !valid_label(&component) || !valid_label(&provenance) {
-            return Err(NotificationMetadataError::InvalidLabel);
-        }
-        if summary.is_empty()
-            || summary.len() > MAX_SUMMARY_BYTES
-            || summary.chars().any(char::is_control)
-        {
-            return Err(NotificationMetadataError::InvalidSummary);
         }
 
         Ok(Self {
             event_id,
             severity,
             occurred_at_unix_ms,
-            component,
-            provenance,
-            summary,
+            category,
+            summary_code,
             local_alert_ref,
         })
     }
@@ -100,6 +81,17 @@ pub enum SecurityNotificationCategory {
     PermissionChange,
     ProviderHealth,
     LocalTaskFailure,
+}
+
+/// Static message-template identifiers only; never caller-provided notification prose.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SecurityNotificationSummaryCode {
+    IntegrityCheckNeedsAttention,
+    PolicyDriftNeedsReview,
+    PermissionChangeNeedsReview,
+    ProviderHealthDegraded,
+    LocalTaskFailed,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -251,9 +243,8 @@ mod tests {
             "evt-01".into(),
             SecurityNotificationSeverity::Warning,
             1_800_000_000_000,
-            "integrity".into(),
-            "local_signature_check".into(),
-            "A local integrity check needs attention.".into(),
+            SecurityNotificationCategory::Integrity,
+            SecurityNotificationSummaryCode::IntegrityCheckNeedsAttention,
             "alert-01".into(),
         )
         .unwrap()
@@ -268,27 +259,25 @@ mod tests {
         assert_eq!(
             keys,
             [
-                "component",
+                "category",
                 "event_id",
                 "local_alert_ref",
                 "occurred_at_unix_ms",
-                "provenance",
                 "severity",
-                "summary",
+                "summary_code",
             ]
         );
     }
 
     #[test]
-    fn identifiers_and_labels_are_bounded_and_control_free() {
+    fn identifiers_are_bounded_and_path_free() {
         assert_eq!(
             SecurityNotificationMetadata::new(
                 "../private".into(),
                 SecurityNotificationSeverity::Error,
                 1,
-                "integrity".into(),
-                "local".into(),
-                "safe".into(),
+                SecurityNotificationCategory::Integrity,
+                SecurityNotificationSummaryCode::IntegrityCheckNeedsAttention,
                 "alert-1".into(),
             )
             .unwrap_err(),
@@ -296,38 +285,24 @@ mod tests {
         );
         assert_eq!(
             SecurityNotificationMetadata::new(
-                "event-1".into(),
+                "x".repeat(MAX_IDENTIFIER_BYTES + 1),
                 SecurityNotificationSeverity::Error,
                 1,
-                "bad\nlabel".into(),
-                "local".into(),
-                "safe".into(),
+                SecurityNotificationCategory::Integrity,
+                SecurityNotificationSummaryCode::IntegrityCheckNeedsAttention,
                 "alert-1".into(),
             )
             .unwrap_err(),
-            NotificationMetadataError::InvalidLabel
+            NotificationMetadataError::InvalidIdentifier
         );
     }
 
     #[test]
-    fn summary_is_bounded_and_rejects_control_characters() {
-        let mut metadata = sample();
-        metadata.summary = "x".repeat(MAX_SUMMARY_BYTES + 1);
-        assert_eq!(
-            SecurityNotificationMetadata::new(
-                metadata.event_id,
-                metadata.severity,
-                metadata.occurred_at_unix_ms,
-                metadata.component,
-                metadata.provenance,
-                metadata.summary,
-                metadata.local_alert_ref,
-            )
-            .unwrap_err(),
-            NotificationMetadataError::InvalidSummary
-        );
+    fn summary_code_is_an_allowlisted_static_template_identifier() {
+        let value = serde_json::to_value(sample()).unwrap();
+        assert_eq!(value["summary_code"], "integrity_check_needs_attention");
+        assert!(value.get("summary").is_none());
     }
-
 
     #[test]
     fn preferences_are_versioned_strictly_deserialized_and_policy_filtered() {
