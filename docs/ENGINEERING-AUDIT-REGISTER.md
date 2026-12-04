@@ -931,3 +931,22 @@ This is a fresh refresh against Public main `36936976fcc5f3f577247d9c52bb7c9f69d
 - Preserve PR branches. Do not merge overlapping Public #562/#563/#546/#535 without fresh diff reconciliation and exact-head passing checks.
 - Keep remote execution, Worker/Partner fleet dispatch, Collective Defence mutation, silent model transfer, endpoint wake, autonomous endpoint/firewall actions and self-modification disabled.
 - Human testing remains on hold until both products independently satisfy the agreed evidence-based 7/10 threshold and mandatory platform, privacy, authorization, integration and deployment gates.
+
+
+### 19.15 Continued score-blocker implementation — 4 December 2026
+
+#### Enterprise lease-control negative coverage
+
+- Extended Enterprise PR #425 on branch `test/lease-control-route-body-binding-20261204` with commit `584a2071772a4d5ff616a2fbb479d1d1a1b3b85f`.
+- Added oversized request-body rejection tests for both lease renewal and release. The test passes a body larger than `MAX_DEVICE_REQUEST_BODY_BYTES` and asserts the operation returns `RequestBodyTooLarge` before any reservation change.
+- Added trusted-context mismatch tests for tenant ID, workload ID and manifest digest. Each must return `RequestBindingMismatch` before reservation mutation.
+- Both test groups assert active jobs, reserved CPU, reserved memory and the device reservation revision remain unchanged.
+- The PR now contains the original route/body digest substitution tests plus these two additional negative-test groups. It is 2 commits ahead / 0 behind Enterprise main. Exact-head CI, CodeQL, SBOM, RustSec, security watch and HTTP-adapter checks are queued; no pass is claimed.
+- This is policy-service test coverage only. It does not implement the customer-hosted HTTP/OIDC principal-to-tenant service in #353 or the external monotonic consent anchor in #356. No listener, provider selection, dispatch or remote execution was added.
+
+#### Public AI authorization and runtime
+
+- Added an explicit progress comment to #120: the command classification map and source-order checker are not runtime authorization proof. #120 remains open pending handler-by-handler denial-before-side-effect review and receipt coverage.
+- Reviewed Public #562: local-only mode rejection, capability discovery, local operation authorization and task-graph preflight are now moved before receipt reservation and task-engine dispatch. The active-task RAII guard removes registrations on early return/cancellation.
+- Reviewed Public #546: analysis-only folder imports avoid unnecessary model-runtime probes; model-backed imports derive Ollama availability from the already validated capability snapshot and refresh that snapshot after the native picker. Its branch remains 4 commits behind main and overlaps #562/#563 in the checker; do not merge blindly.
+- No Public or Enterprise PR was merged during this continuation. The human-testing hold and remote-execution safety gates remain unchanged.
