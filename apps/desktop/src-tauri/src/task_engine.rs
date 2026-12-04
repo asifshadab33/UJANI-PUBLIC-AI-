@@ -445,26 +445,13 @@ pub(crate) async fn extract_pdf_isolated(data: Vec<u8>) -> Result<String, String
     if data.len() > 10 * 1024 * 1024 { return Err("PDF input exceeds the 10 MiB limit.".into()); }
     let exe = pdf_worker_executable()?;
 
-    #[cfg(windows)]
-    let worker_job = create_pdf_worker_job()?;
-
-    #[cfg(target_os = "macos")]
-    let mut command = {
-        // sandbox-exec is deprecated by Apple but remains the available
-        // per-process profile interface for this worker on supported macOS runners.
-        // This is a worker profile, not a full application sandbox; fail closed if absent.
-        const PDF_PROFILE: &str = "(version 1) (allow default) (deny network*) (deny file-write*)";
-        let mut sandboxed = tokio::process::Command::new("/usr/bin/sandbox-exec");
-        sandboxed.arg("-p").arg(PDF_PROFILE).arg(&exe);
-        sandboxed
-    };
-    #[cfg(not(target_os = "macos"))]
+    // This function is compiled only for Linux. Other platforms use the
+    // explicit fail-closed stub below until equivalent OS isolation is verified.
     let mut command = tokio::process::Command::new(exe);
     command.env_clear()
         .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped())
         .kill_on_drop(true);
 
-    #[cfg(target_os = "linux")]
     let worker_syscall_filter = {
         // Fail closed on unknown syscall ABIs. x32 shares AUDIT_ARCH_X86_64,
         // so its syscall-number bit must be rejected separately.
@@ -499,7 +486,6 @@ pub(crate) async fn extract_pdf_isolated(data: Vec<u8>) -> Result<String, String
     #[cfg(unix)]
     unsafe {
         use std::os::unix::process::CommandExt;
-        #[cfg(target_os = "linux")]
         let mut worker_syscall_filter = worker_syscall_filter;
         command.as_std_mut().pre_exec(move || {
             let limits = [
@@ -533,21 +519,6 @@ pub(crate) async fn extract_pdf_isolated(data: Vec<u8>) -> Result<String, String
     let mut child = command.spawn()
         .map_err(|e| format!("Could not start resource-limited PDF extraction worker: {e}"))?;
 
-    // Windows Job Objects are assigned immediately after spawn rather than atomically
-    // at process creation. Mitigation: the worker blocks reading stdin; no untrusted
-    // PDF bytes are written until after assignment succeeds. If assignment fails,
-    // kill the child before taking/writing stdin. The tiny launcher can execute before
-    // assignment, so this is a reduced race window, not an atomic sandbox guarantee.
-    #[cfg(windows)]
-    {
-        use std::os::windows::io::AsRawHandle;
-        use windows_sys::Win32::System::JobObjects::AssignProcessToJobObject;
-        let process_handle = child.raw_handle().ok_or_else(|| "PDF worker exited before Job Object assignment.".to_string())?;
-        if unsafe { AssignProcessToJobObject(worker_job.as_raw_handle() as _, process_handle as _) } == 0 {
-            let _ = child.kill().await;
-            return Err(format!("Could not assign PDF worker to its resource-limited Job Object: {}", std::io::Error::last_os_error()));
-        }
-    }
     // Do not take or write stdin until all platform resource controls are installed.
     let mut stdin = child.stdin.take().ok_or("PDF worker stdin unavailable")?;
     let mut stdout = child.stdout.take().ok_or("PDF worker stdout unavailable")?;
@@ -678,6 +649,20 @@ mod pdf_worker_status_tests {
 #[cfg(not(any(target_os = "android", target_os = "linux")))]
 pub(crate) async fn extract_pdf_isolated(_data: Vec<u8>) -> Result<String, String> {
     Err("PDF extraction is temporarily unavailable on this platform because UJANI has not yet verified a filesystem-and-network sandbox for the PDF worker. Other local features remain available.".into())
+}
+
+#[cfg(all(test, not(any(target_os = "android", target_os = "linux"))))]
+mod unsupported_pdf_platform_tests {
+    use super::extract_pdf_isolated;
+
+    #[tokio::test]
+    async fn extraction_stays_disabled_without_a_verified_filesystem_and_network_sandbox() {
+        let error = extract_pdf_isolated(Vec::new())
+            .await
+            .expect_err("unsupported desktop platforms must fail closed");
+        assert!(error.contains("not yet verified"));
+        assert!(error.contains("filesystem-and-network sandbox"));
+    }
 }
 
 /// Split at UTF-8 boundaries, preferring whitespace so multi-stage summarisation
