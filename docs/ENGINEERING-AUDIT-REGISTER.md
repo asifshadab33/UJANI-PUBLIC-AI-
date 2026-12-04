@@ -254,7 +254,7 @@ For every new development session:
 
 ---
 
-## 10. Daily reconciliation — 4 December 2026
+## 11. Daily reconciliation — 4 December 2026
 
 This section records the 4 December batch work. The exact SHAs below are point-in-time evidence; refresh them before any later merge or release decision.
 
