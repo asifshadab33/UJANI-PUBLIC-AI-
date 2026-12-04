@@ -498,10 +498,11 @@ def missing_cloud_transfer_preflight_guards(source: str) -> list[str]:
 def missing_folder_import_preflight_guards(source: str) -> list[str]:
     """Require a pre-picker check and a fresh post-picker check before folder traversal."""
     try:
-        body = rust_function_body(source, "process_selected_folder")
+        body = strip_rust_noncode(rust_function_body(source, "process_selected_folder"))
     except ValueError:
         return ["process_selected_folder:not-found"]
 
+    # Comments and examples must not influence executable source-order checks.
     picker_at = body.find("blocking_pick_folder")
     registration_at = body.find("register_active_task")
     initial_snapshot_at = body.find("folder_import_capability_snapshot")
