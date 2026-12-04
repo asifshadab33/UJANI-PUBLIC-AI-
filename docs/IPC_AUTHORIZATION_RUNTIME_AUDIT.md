@@ -56,9 +56,13 @@ Review these handler groups independently and add negative tests before changing
 - Keep cloud transfer disabled unless the user's explicit task-scoped approval is valid.
 - Do not claim issue #120 complete until the command matrix, denial-before-side-effect tests, receipt coverage and alternate invocation review are all complete.
 
-## Current coordination notes
+## Current coordination notes — 4 December 2026
 
 - The canonical register is the source of truth for open PRs, stale-branch reconciliation and exact implementation status; do not maintain a second conflicting PR inventory here.
-- Current focused fresh-main work includes #526 (local inference preflight receipts), #527 (history receipt content-exclusion test), #528 (cloud-budget ordered guard), #534 (PDF platform fail-closed regression), #535 (notification metadata/preferences contract) and #538 (high-risk policy-class regression). Each is a narrow slice and remains subject to exact-head CI.
-- Stale stacked PRs #484, #486 and #487 must not be merged. Their relevant work is being reconciled through fresh-main changes; branches are retained for traceability.
+- PR #522 merged the cloud-budget approval-order guard. It keeps the fresh native approval and denial-before-receipt/transaction sequence under a static ordered regression guard.
+- Current focused Public work: #526 (metadata-only local inference preflight receipts), #527 (history receipt content-exclusion test), #538 (high-risk IPC policy-class regression), #534 (non-Linux PDF fail-closed test), #539 (remove unreachable non-Linux sandbox branches), #535 (notification metadata/preferences contract), and #530 (generated pin-project-lite lockfile update). Exact-head CI is still required before merge.
+- PR #528 was closed as superseded by #522 because its patch moved ordered markers into an unordered presence check. Do not merge it.
+- Stale PRs #484, #486, #487, #488, #491 and #497 were closed after their relevant work was transplanted to fresh-main replacements; their branches remain for traceability.
+- Public issue #120 remains open. The 45 default / 7 peer-preview command inventory is not equivalent to a completed authorization matrix or runtime denial-before-side-effect proof.
+- Dependency remediation is tracked separately in issue #542; the current desktop audit still reports eight allowed RustSec warnings pending #530 and further coordinated migrations.
 - This checklist does not modify runtime authorization behavior and does not close #120.
