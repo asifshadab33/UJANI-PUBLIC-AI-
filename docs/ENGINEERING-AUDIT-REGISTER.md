@@ -250,3 +250,114 @@ For every new development session:
 - Refresh current main SHAs and dependency audit output for both repos.
 - Update each feature row when new code is merged or an acceptance test is evidenced.
 - Add links to relevant code paths and exact test/workflow evidence for the remaining high-priority rows.
+
+
+---
+
+## 10. Daily reconciliation — 4 December 2026
+
+This section records the 4 December batch work. The exact SHAs below are point-in-time evidence; refresh them before any later merge or release decision.
+
+### 10.1 Current default-branch snapshot
+
+| Repository | Default branch | Exact main SHA |
+|---|---|---|
+| Public AI | `main` | `04748f2a351805c7dd7213e980a081f32e48e8b2` |
+| Enterprise AI | `main` | `184559f4b9fdad57eaea7904996cf4d9d0d854bb` |
+
+### 10.2 Changes merged and duplicate PRs reconciled
+
+| Repository | PR | Result | Evidence / limitation |
+|---|---:|---|---|
+| Public | #511 | Merged as `fc1f8cb5a51ed01a15fa5e252c212c0d059c8dbb` | Canonical cross-chat engineering register added. |
+| Public | #512 | Merged as `04748f2a351805c7dd7213e980a081f32e48e8b2` | Lockfile-aware RustSec reverse-dependency diagnostics; diagnostic only, not advisory remediation. |
+| Enterprise | #419 | Merged as `accbe8cb5b3aca7954a0389fc0843443fcf431b6` | Current-main CycloneDX SBOM workflow for policy and separate control-plane workspaces. |
+| Enterprise | #418 | Merged as `184559f4b9fdad57eaea7904996cf4d9d0d854bb` | Enterprise pointer to the canonical Public register. |
+| Public | #73, #494 | Closed as superseded | Current-main comparison showed only older RustSec diagnostic workflow/script deltas remained; #512 replaces those. Their branches were retained. |
+| Enterprise | #394, #417 | Closed as superseded | #419 replaces the remaining SBOM workflow delta; #418 replaces the stale register pointer. Their branches were retained. |
+
+No unmerged branch was deleted. No release was published.
+
+### 10.3 New Public AI security fix in review
+
+**PR #513 — [receipt history listing before database creation](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/513)**
+
+Current PR head at this reconciliation: `cfc3af8986f88e29f36f4308fe839353fa411d50`.
+
+Finding: `history::list_task_history` previously called the mutating `open()` helper before reserving its local execution receipt. That helper can create the application-data directory, SQLite database and schema. The first persistent side effect could therefore precede receipt reservation.
+
+Change proposed:
+- Use the existing read-only history settings probe first.
+- Return without creating storage when history is disabled.
+- Reserve the receipt before the mutating database open.
+- Keep the in-closure enabled-state recheck to handle concurrent disable.
+- Extend the source-order guard to history enable/disable, save, list, delete and clear.
+- Add `history.rs` to both pull-request and push path filters for the IPC guard workflow.
+
+Exact-head workflow state:
+- Native IPC policy manifest parity: passed — run 47246163655.
+- Security-sensitive change watch: passed — run 47246163614.
+- UJANI CI: in progress — run 47246163652.
+- CodeQL: in progress — run 47246163594.
+- Installer size audit: in progress — run 47246163811.
+- Android ARM64 compatibility: in progress — run 47246163753.
+- Unsigned preview installer workflow: skipped by workflow conditions.
+
+Do not merge #513 until all required exact-head checks finish successfully and the head remains unchanged. Earlier checks on superseded heads are not acceptance evidence for this head.
+
+### 10.4 Exact-main verification after the 4 December merges
+
+**Public main — `04748f2a351805c7dd7213e980a081f32e48e8b2`**
+- Rust dependency audit, Rust lint, Rust core tests, React TypeScript build, workflow lint and frontend dependency audit: passed.
+- Linux, Windows and macOS Tauri native tests: still running at the last observation.
+- CodeQL JavaScript/TypeScript: passed; Rust analysis: still running.
+- The successful dependency audit is not a claim that every RustSec warning is remediated.
+
+**Enterprise main — `184559f4b9fdad57eaea7904996cf4d9d0d854bb`**
+- Enterprise policy tests on Ubuntu, Windows and macOS: passed.
+- PostgreSQL 16 and 17 tenant-isolation jobs: passed.
+- RustSec advisory audit: passed.
+- CycloneDX SBOM generation: passed.
+- CodeQL Rust analysis: still running at the last observation.
+
+### 10.5 Cross-repository contract and model-inventory parity
+
+The following shared artifacts are byte-identical across both current default branches:
+
+| Artifact | Git blob SHA |
+|---|---|
+| Personal-to-Enterprise task contract v1 schema | `566a0d72babd58636a3ef40e55b5c44168776522` |
+| Model/runtime inventory v2 schema | `6f1d5a6dd3b70a4b5e78203a20a67b71ed35a489` |
+| Consent-binding v1 test vector | `593348db1bfc1d7d03844aa6e2de826f0852c39b` |
+| Model/runtime inventory v2 test vector | `7d3bc7b6990d0572547e2312a97032f5486539a8` |
+| Shared contract manifest v1 | `3115010d11953e6b8de4a454139070e475551da5` |
+| Task-contract v1 validator | `d24164e6a69912f7504043440116b2f18a2a0f0c` |
+
+The model-inventory validator scripts intentionally differ in product-specific checks: Public validates its personal-local-only descriptor and desktop catalogue mirror; Enterprise validates its operator-console catalogue mirror. The shared schemas, manifest and common test vectors remain identical. Do not force these product-specific validators into one file merely to obtain identical hashes.
+
+Schema parity is not authenticated transport, live inventory, consent enforcement or remote-execution proof. The shared task-contract still requires end-to-end authenticated identity, owner/admin consent, expiry/replay checks, resource admission and verifiable receipt integration.
+
+### 10.6 Enterprise identity, lease and rollback gates
+
+- Issue #353 remains open. PR #391 is merged and the resource-tenant resolver from commit `07fd31f987f2fbbf4468c9f539a62e6b0bbccda3` is present on main. PR #401 was closed without merge; its resolver code is already represented in the current main file. The separate Axum workspace remains a router library, not a deployable service: no OIDC host, listener, production database repository or transaction-bound identity composition is supplied.
+- Issue #356 remains open. The rollback-anchor ADR is design-only; no separately administered monotonic checkpoint provider, trusted checkpoint receipt verification or rollback recovery integration is implemented.
+- Issues #20 and #90 remain open. Device registry/key lifecycle, production key custody, authenticated lease service and customer-hosted service composition remain incomplete.
+- PR #412 is closed and its bounded telemetry ingress admission is already integrated; do not duplicate it.
+- Remote worker execution, lease dispatch and Collective Defence remain disabled.
+
+### 10.7 Ordered next backlog
+
+1. Finish exact-head verification of Public #513; merge only if every required check passes and the head is unchanged.
+2. Continue Public #120 command-by-command authorization, denial-before-side-effect tests and complete receipt coverage.
+3. Continue Public #70 PDF installed-package, cancellation, navigation and recovery verification. Physical-device tests remain not run.
+4. Remediate Public RustSec advisories individually with compatible dependency updates and cross-platform regression evidence; #512 only improves diagnostics.
+5. Complete Enterprise #353 customer-hosted verified identity and tenant-bound transaction lifecycle.
+6. Complete Enterprise #356 independently administered anti-rollback checkpoint and recovery tests.
+7. Continue Enterprise #20/#90 trusted-device, key lifecycle, service-backed telemetry and lease work without enabling dispatch.
+8. Complete cross-repository authenticated task/receipt integration and final release audit.
+
+### 10.8 Release and testing decision
+
+Neither application is release-ready. Public still lacks complete native authorization coverage, PDF installed-device evidence and final cross-platform verification. Enterprise still lacks the deployed identity/service, external rollback authority, protected production key custody and OS worker isolation required for remote execution.
+
+Manual physical-device tests, production signing, rollback/KMS validation and customer deployment tests remain external gates. The agreed minimum 7/10 self-audit threshold before human testing remains in force; this reconciliation does not declare that threshold met.
