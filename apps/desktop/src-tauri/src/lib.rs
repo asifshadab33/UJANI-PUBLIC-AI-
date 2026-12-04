@@ -1001,6 +1001,15 @@ struct WorkflowExecutionResult { plan: TaskGraphPlan, result: task_engine::Docum
 
 const MAX_DOCUMENT_WORKFLOW_CONTENT_BYTES: usize = 256 * 1024;
 
+/// Permit only the two local execution modes for the fixed document workflow.
+/// Matching is intentionally exact: unknown aliases and future modes fail closed.
+fn require_local_document_workflow_mode(mode: &str) -> Result<(), String> {
+    match mode {
+        "fortress" | "smart" => Ok(()),
+        _ => Err("Executable document workflows are local-only (Fortress or Smart).".into()),
+    }
+}
+
 /// Enforces the workflow input bound before hashing, task scheduling or model/runtime probes.
 fn validate_document_workflow_content(content: &str) -> Result<(), String> {
  if content.len() > MAX_DOCUMENT_WORKFLOW_CONTENT_BYTES {
@@ -1011,7 +1020,10 @@ fn validate_document_workflow_content(content: &str) -> Result<(), String> {
 
 #[cfg(test)]
 mod document_workflow_input_tests {
- use super::{validate_document_workflow_content, MAX_DOCUMENT_WORKFLOW_CONTENT_BYTES};
+ use super::{
+  require_local_document_workflow_mode, validate_document_workflow_content,
+  MAX_DOCUMENT_WORKFLOW_CONTENT_BYTES,
+ };
 
  #[test]
  fn document_workflow_content_limit_is_checked_before_processing() {
@@ -1020,6 +1032,14 @@ mod document_workflow_input_tests {
    validate_document_workflow_content(&"x".repeat(MAX_DOCUMENT_WORKFLOW_CONTENT_BYTES + 1)),
    Err("Workflow input exceeds the 256 KiB document limit.".into())
   );
+ }
+ #[test]
+ fn document_workflow_accepts_only_exact_local_modes() {
+  assert!(require_local_document_workflow_mode("fortress").is_ok());
+  assert!(require_local_document_workflow_mode("smart").is_ok());
+  for mode in ["worker", "partner", "cloud", "", "SMART", "Fortress"] {
+   assert!(require_local_document_workflow_mode(mode).is_err(), "unexpectedly accepted {mode}");
+  }
  }
 }
 
@@ -1037,7 +1057,8 @@ async fn execute_document_workflow(
  model: String,
  translation_language: Option<String>,
 ) -> Result<WorkflowExecutionResult, String> {
- // Validate the model identifier before registering work or probing local services.
+ // Reject cloud/peer modes before task registration, runtime probes or receipt reservation.
+ require_local_document_workflow_mode(&mode)?;
  if !validate_model_identifier(&model) {
   return Err("Model identifier cannot be recorded safely in execution provenance.".into());
  }
@@ -1050,7 +1071,19 @@ async fn execute_document_workflow(
  let registration = register_active_task(&control, &task_id)?;
  let token = registration.token.clone();
  ensure_task_not_cancelled(&token)?;
- let task_token = token.clone();
+ let snapshot = get_capability_snapshot_for_task(&token).await?;
+ ensure_task_not_cancelled(&token)?;
+ // Enforce the registered local operation policy before receipt reservation or dispatch.
+ require_local_operation(&snapshot, "document.summarize", &mode)?;
+ let graph = TaskGraph { schema_version: 1, nodes: vec![
+  TaskNode { id: "analyse".into(), operation_id: "file.analyze_text".into(), depends_on: vec![] },
+  TaskNode { id: "summarise".into(), operation_id: "document.summarize".into(), depends_on: vec!["analyse".into()] },
+  TaskNode { id: "translate".into(), operation_id: "translate.text".into(), depends_on: vec!["summarise".into()] },
+ ] };
+ let plan = plan_task_graph(&graph, &mode, snapshot.available_memory_mb, &snapshot.capabilities);
+ if !plan.accepted {
+  return Err(format!("Workflow preflight rejected execution: {}", plan.reason));
+ }
  let language = translation_language.as_deref().unwrap_or("");
  let receipt = local_receipt_context(
   "document.workflow",
@@ -1064,19 +1097,6 @@ async fn execute_document_workflow(
   receipt,
   NetworkActivity::inferred(vec!["127.0.0.1:11434".into()]),
   async move {
-   if mode != "fortress" && mode != "smart" {
-    return Err("Executable document workflows are local-only (Fortress or Smart).".into());
-   }
-   let snapshot = get_capability_snapshot_for_task(&task_token).await?;
-   let graph = TaskGraph { schema_version: 1, nodes: vec![
-    TaskNode { id: "analyse".into(), operation_id: "file.analyze_text".into(), depends_on: vec![] },
-    TaskNode { id: "summarise".into(), operation_id: "document.summarize".into(), depends_on: vec!["analyse".into()] },
-    TaskNode { id: "translate".into(), operation_id: "translate.text".into(), depends_on: vec!["summarise".into()] },
-   ] };
-   let plan = plan_task_graph(&graph, &mode, snapshot.available_memory_mb, &snapshot.capabilities);
-   if !plan.accepted {
-    return Err(format!("Workflow preflight rejected execution: {}", plan.reason));
-   }
    // Only the fixed validated sequence is executable; arbitrary graph data is never interpreted as code.
    let result = LocalTaskEngine::process_document(file_name, content, mode, model, translation_language).await?;
    Ok(WorkflowExecutionResult { plan, result })
