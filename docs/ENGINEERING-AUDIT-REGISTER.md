@@ -282,7 +282,7 @@ CI results are GitHub-hosted automation, not installed-device, customer deployme
 | PR | Purpose | Current treatment |
 |---|---|---|
 | [#515](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/515) | Reject fractional/unsafe hardware memory and timestamp values in model recommendations; add regression tests. | New small hardening batch. Exact-head CI in progress; do not merge yet. |
-| [#514](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/514) | 4 December register documentation update. | Older documentation branch based on pre-#513 main. Superseded by the fresh-main register update represented by this section; close as superseded once replacement PR is opened. |
+| [#516](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/516) | Fresh-main authoritative register reconciliation. | Documentation-only; exact-head checks queued at this refresh. This PR supersedes the stale-base #514. |
 | [#501](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/501) | Older engineering batch plan. | Documentation-only; compare with this canonical register before reuse. |
 | [#498](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/498) | SBOM workflow. | Stacked on a non-main base; reconcile with current SBOM workflow and exact branch dependency before merge. |
 | [#497](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/497) | History receipt metadata privacy tests. | Stacked on dependency/security branch; reconcile with merged #513 and current history implementation. Do not merge directly to main blindly. |
@@ -301,6 +301,8 @@ CI results are GitHub-hosted automation, not installed-device, customer deployme
 | [#420](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/420) | Symmetric snapshot-envelope header validation on seal/open/key-ID parsing, with regression tests. | First CI attempt failed on Rust formatting only across Linux/macOS/Windows. Corrective rustfmt-only commit `27bd057d32b25f3647ed41c3e964a25eb69782f5` pushed; rerun/current exact-head checks must pass before merge. No production anchor is implemented by this change. |
 | [#399](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/399) | AES-GCM 0.10.3→0.11.1 dependency update. | Draft, based on stale branch; refresh base, API compatibility and full platform tests before accepting. Do not hand-edit Cargo.lock. |
 | [#396](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/396) | Older engineering batch plan. | Documentation-only, stale base; canonical sequencing is now in this register. Reconcile/close after confirming no unique content. |
+
+**Closed as superseded:** [Public PR #514](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/514) was closed without merge after fresh-main PR #516 was opened. Its register updates are represented in #516; no application code or branch was deleted.
 
 ### 11.4 Current acceptance backlog — source of truth
 
