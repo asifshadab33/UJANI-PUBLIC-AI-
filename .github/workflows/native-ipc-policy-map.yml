@@ -39,5 +39,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Verify command inventory parity
         run: python3 scripts/check_native_ipc_policy_map.py
+      - name: Test high-risk native IPC policy classifications
+        run: python3 scripts/test_native_ipc_policy_classes.py
       - name: Verify sensitive handler preflight ordering
         run: python3 scripts/check_native_ipc_sensitive_boundaries.py
