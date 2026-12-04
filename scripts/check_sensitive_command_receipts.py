@@ -126,6 +126,15 @@ REQUIRED_POLICY_MARKERS = {
 }
 
 REQUIRED_ORDERED_MARKERS = {
+    ("security_store.rs", "set_cloud_budget_limit"): (
+        "let approved_previous_limit = if daily_limit_tokens > before.daily_limit_tokens",
+        "confirm_native(",
+        "if !approved",
+        "The cloud budget increase was declined, cancelled or timed out. No setting was changed.",
+        "crate::with_local_state_receipt(",
+        "set_cloud_budget_limit_db(",
+        "approved_previous_limit,",
+    ),
     ("reminder_store.rs", "manage_local_reminders"): (
         "native_confirmation(&request)?",
         "native_consent::confirm_native",
