@@ -1033,3 +1033,27 @@ This is a fresh refresh against Public main `36936976fcc5f3f577247d9c52bb7c9f69d
 - The merge intentionally removes PDF extraction on Windows/macOS until equivalent filesystem-and-network isolation is independently verified. This is a capability reduction in favor of fail-closed behavior, not proof of OS-level isolation for the entire application.
 - After merge, open Public branches require reconciliation: #562 7 ahead / 1 behind; #563 7 ahead / 1 behind; #546 9 ahead / 5 behind; canonical register #568 15 ahead / 1 behind. No automatic rebase or further merge was attempted. #546 additionally overlaps #562 in the IPC checker and remains a sequencing risk.
 - Main-branch CI for the merge commit has no workflow-run record at latest poll; PR checks passed, but post-merge main validation is still to be observed.
+
+
+## 19.26 — Current blocker and integration decision pass (4 December 2026)
+
+### Public AI
+
+- Public main after #564 remains `4f5e7609bb117bc4dc8d1599f3093bcde7ad2fa8`; post-merge UJANI CI, CodeQL and SBOM passed.
+- #562 exact head `a34b063576eee05c45b812d5634e25350b86b2ca`: aggregate CI, CodeQL, SBOM, installer-size, Android compatibility, IPC parity and security-watch passed. It remains draft; the source-order guards are not behavioral authorization proof and do not close #120.
+- #546 exact head `166b501c39dadf7de4a3b62b6b6dd49fde2bb5e1`: stale Rust/Python checks corrected to recognize the conditional capability-snapshot helper. Latest observed run has frontend audit, workflow lint, Ubuntu native tests, Android compatibility, parity and SBOM passed; Windows/macOS native tests were in progress; Rust audit, core tests, clippy and frontend build queued. Compare to main: 11 ahead / 5 behind. It touches `lib.rs` and security-checker files shared with #562/#563; do not merge or blindly rebase.
+- #563 exact head `65be056f4bcb98ff07ac7499b5702b62efce85cc`: history receipt checker now inspects the first reservation. Latest observed run has Rust lint, Rust dependency audit, frontend build, Android compatibility, parity, SBOM and security-watch passed; Ubuntu/Windows native tests were in progress and macOS, workflow lint, frontend audit and Rust core tests queued. Compare to main: 8 ahead / 1 behind. It overlaps #546/#562 in `lib.rs` and shared security checkers; reconcile deliberately.
+- #120 remains open: 45 default Tauri commands require handler-by-handler proof of authorization/denial before side effects; static inventories/parity are not proof. #70 remains open: installed-package/device responsiveness and recovery evidence unavailable; do not invent a freeze root cause. #70 issue comment records the Windows/macOS fail-closed PDF limitation and Android unavailability.
+
+### Enterprise AI
+
+- #425 merged at `3603647dfc909aac71edf658311afbb3b99381f1`; post-merge Enterprise CI, HTTP adapter, CodeQL, SBOM and Rust dependency audit passed.
+- New draft PR #431, branch `security/consent-anchor-port-contract-20261204`, head `c8545b56930276da8ee88ab8d8884f31dc05404e`: adds a transport-independent, tenant-scoped compare-and-append contract, structural receipt binding, separate receipt-verifier port and deterministic fake tests for idempotency, conflicting retries, stale predecessors, sequence gaps/forks and tenant isolation. No production provider, DB state machine, key or trust root is included. CI/status not yet observed at register update time; no readiness uplift.
+- #353 remains open: no customer-selected OIDC provider or deployed identity adapter exists. The next implementation must derive tenant/role only from a verified server-side principal and bind it to a bounded service-owned transaction; no caller-supplied header/URL/JSON tenant authority.
+- #356 remains open: PR #431 is only a contract/test seam. A separately administered linearizable anchor provider, signed verifiable receipts, pending-anchor state machine, recovery protocol and failure-injection tests remain required. #353 is a prerequisite.
+
+### Integration policy
+
+- Do not merge Public #546/#563/#562 while behind main or while shared-file overlap is unresolved. Their successful checks must be observed on the final reconciled exact head.
+- Do not merge #431 until its control-plane crate tests and formatting run on the exact PR head. The fake is test-only and must never become production authority.
+- No remote execution, lease dispatch, Collective Defence mutation, silent model/resource action, or production consent authority is enabled by this batch.
