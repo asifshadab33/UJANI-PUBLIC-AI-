@@ -710,3 +710,10 @@ Fresh Enterprise main lock blob `6dcc6ea55036cb320be199f1d860b859386b7fa6` and P
 
 ### Status discipline
 No issue is closed by this section. Remote execution, Collective Defence mutation, automated endpoint actions and production consent/lease authority remain disabled. Human testing remains on hold until both apps independently meet the agreed evidence-based 7/10 threshold and mandatory platform/security gates pass.
+
+
+### 18.1 Additional Public #120 module source-order guard — 4 December 2026
+
+Public PR #562 was extended at head `4642f5b867c94daf6533b65f6fbcd58d7e068a1a`. Its source-order checker now covers six more native module commands: duplicate-file scan, large-file scan, recent-file scan, local search, reminder management and search-cache settings. Marker-presence/order was inspected against the current source for all six. Exact-head CI has been restarted and remains queued/pending; no pass is claimed.
+
+This adds regression protection for capability revalidation after the native folder picker and before filesystem traversal, native reminder confirmation before starting storage work, and native cache opt-in confirmation before receipt/database mutation. It remains a static source-order check—not runtime authorization proof. Behavioral denial-before-side-effect tests, remaining command/module review, alternate entry points and independent security review remain required for #120.
