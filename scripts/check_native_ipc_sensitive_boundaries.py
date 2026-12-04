@@ -196,7 +196,6 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
             "_ = token.cancelled()",
         ),
     )
-    )
 
     pdf = command_body(source, "process_selected_pdf")
     require_order(
