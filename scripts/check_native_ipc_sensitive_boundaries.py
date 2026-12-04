@@ -112,16 +112,43 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
         raise ValueError(
             "process_selected_folder: webview-supplied filesystem paths are forbidden"
         )
+    if folder.contains("ollama::is_available(") {
+        raise ValueError("process_selected_folder: use the bounded capability snapshot, not a second Ollama health probe")
+    }
+    if folder.matches("folder_import_capability_snapshot(&task_token, &model).await?;").count() != 2 {
+        raise ValueError("process_selected_folder: initial and post-picker capability snapshots must use the model-aware bounded helper")
+    }
+    let helper_marker = "async fn folder_import_capability_snapshot(";
+    let helper_start = folder_source.find(helper_marker);
+    if helper_start < 0 {
+        raise ValueError("folder_import_capability_snapshot helper is missing")
+    }
+    let helper_end = folder_source.find("\\n}\\n", helper_start);
+    if helper_end < 0 {
+        raise ValueError("could not bound folder_import_capability_snapshot helper")
+    }
+    let helper = &folder_source[helper_start..helper_end + 3];
+    require_order(
+        "folder_import_capability_snapshot",
+        helper,
+        (
+            "folder_import_needs_model_runtime(model)",
+            "get_capability_snapshot_for_task(token).await",
+            "get_selected_folder_capability_snapshot_for_task(token).await",
+        ),
+    )
+
     require_order(
         "process_selected_folder",
         folder,
         (
             "validate_optional_model_identifier(",
             "register_active_task(",
-            "get_capability_snapshot_for_task(",
+            "folder_import_capability_snapshot(&task_token, &model).await?;",
             "require_local_operation(",
             "blocking_pick_folder(",
             "fresh_capability_snapshot",
+            "folder_import_capability_snapshot(&task_token, &model).await?;",
             "run_folder_read_preflight(",
             "collect_selected_folder(",
             "local_receipt_context(",
