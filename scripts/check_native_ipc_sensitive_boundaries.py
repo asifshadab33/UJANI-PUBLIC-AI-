@@ -13,6 +13,12 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "apps/desktop/src-tauri/src/lib.rs"
 FOLDER_SOURCE = ROOT / "apps/desktop/src-tauri/src/folder_import.rs"
 HISTORY_SOURCE = ROOT / "apps/desktop/src-tauri/src/history.rs"
+EVERYDAY_SOURCE = ROOT / "apps/desktop/src-tauri/src/everyday_tools.rs"
+INSIGHTS_SOURCE = ROOT / "apps/desktop/src-tauri/src/file_insights.rs"
+RECENT_SOURCE = ROOT / "apps/desktop/src-tauri/src/recent_files.rs"
+SEARCH_SOURCE = ROOT / "apps/desktop/src-tauri/src/local_search.rs"
+REMINDER_SOURCE = ROOT / "apps/desktop/src-tauri/src/reminder_store.rs"
+CACHE_SOURCE = ROOT / "apps/desktop/src-tauri/src/search_cache.rs"
 
 
 def command_body(source: str, name: str) -> str:
@@ -52,7 +58,7 @@ def require_order(name: str, body: str, markers: tuple[str, ...]) -> None:
         raise ValueError(f"{name}: security gates are not in the required order: {markers}")
 
 
-def check_source(source: str, folder_source: str, history_source: str) -> None:
+def check_source(source: str, folder_source: str, history_source: str, everyday_source: str, insights_source: str, recent_source: str, search_source: str, reminder_source: str, cache_source: str) -> None:
     cloud = command_body(source, "execute_cloud_ai_task")
     require_order(
         "execute_cloud_ai_task",
@@ -292,6 +298,105 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
     )
 
 
+    # Scoped filesystem preview commands must obtain an explicit native folder
+    # selection, re-check the capability snapshot after the picker returns, and
+    # only then begin bounded traversal. UI visibility is not the permission.
+    duplicate_scan = module_command_body(everyday_source, "find_duplicate_files")
+    require_order(
+        "find_duplicate_files",
+        duplicate_scan,
+        (
+            "register_active_task(",
+            "ensure_task_not_cancelled(",
+            "get_selected_folder_capability_snapshot_for_task(",
+            "let selected = super::run_selected_folder_preflight(",
+            "await_selected_folder_picker(",
+            "require_selected_folder(",
+            "let fresh_snapshot =",
+            "let worker = super::run_selected_folder_preflight(",
+            "scan_duplicates(",
+        ),
+    )
+
+    large_scan = module_command_body(insights_source, "find_large_files")
+    require_order(
+        "find_large_files",
+        large_scan,
+        (
+            "MIN_THRESHOLD_BYTES",
+            "register_active_task(",
+            "get_selected_folder_capability_snapshot_for_task(",
+            "let selected = super::run_selected_folder_preflight(",
+            "await_selected_folder_picker(",
+            "require_selected_folder(",
+            "let fresh_snapshot =",
+            "let worker = super::run_selected_folder_preflight(",
+            "scan_large_files(",
+        ),
+    )
+
+    recent_scan = module_command_body(recent_source, "find_recent_files")
+    require_order(
+        "find_recent_files",
+        recent_scan,
+        (
+            "validate_recent_file_window(",
+            "register_active_task(",
+            "get_selected_folder_capability_snapshot_for_task(",
+            "let selected = super::run_selected_folder_preflight(",
+            "let selected = tokio::select!",
+            "require_selected_folder(",
+            "let fresh_snapshot =",
+            "let worker = super::run_selected_folder_preflight(",
+            "scan_recent_files(",
+        ),
+    )
+
+    local_search = module_command_body(search_source, "find_local_files")
+    require_order(
+        "find_local_files",
+        local_search,
+        (
+            "query = query.trim().to_lowercase()",
+            "register_active_task(",
+            "get_selected_folder_capability_snapshot_for_task(",
+            "let selected = super::run_selected_folder_preflight(",
+            "let selected = selected.await",
+            "if token.is_cancelled()",
+            "let fresh_snapshot =",
+            "let selected_folder_read = super::run_selected_folder_preflight(",
+            "collect_candidates(",
+        ),
+    )
+
+    reminder = module_command_body(reminder_source, "manage_local_reminders")
+    require_order(
+        "manage_local_reminders",
+        reminder,
+        (
+            "native_confirmation(&request)?",
+            "crate::native_consent::confirm_native(",
+            "start_storage_worker_after_native_approval(",
+            "spawn_blocking(",
+        ),
+    )
+
+    cache_settings = module_command_body(cache_source, "set_local_search_cache_settings")
+    require_order(
+        "set_local_search_cache_settings",
+        cache_settings,
+        (
+            "ALLOWED_RETENTION_DAYS.contains(",
+            "cache_enabled_without_mutation(",
+            "cache_enable_confirmation_required(",
+            "crate::native_consent::confirm_native(",
+            "if !approved",
+            "crate::with_local_state_receipt(",
+            "let mut db = open(&app)?;",
+            "transaction_with_behavior(TransactionBehavior::Immediate)",
+        ),
+    )
+
 def main() -> int:
 
     try:
@@ -299,6 +404,12 @@ def main() -> int:
             SOURCE.read_text(encoding="utf-8"),
             FOLDER_SOURCE.read_text(encoding="utf-8"),
             HISTORY_SOURCE.read_text(encoding="utf-8"),
+            EVERYDAY_SOURCE.read_text(encoding="utf-8"),
+            INSIGHTS_SOURCE.read_text(encoding="utf-8"),
+            RECENT_SOURCE.read_text(encoding="utf-8"),
+            SEARCH_SOURCE.read_text(encoding="utf-8"),
+            REMINDER_SOURCE.read_text(encoding="utf-8"),
+            CACHE_SOURCE.read_text(encoding="utf-8"),
         )
     except (OSError, ValueError) as error:
         print(f"Native IPC sensitive-boundary guard failed: {error}")
@@ -306,7 +417,7 @@ def main() -> int:
     print(
         "Native IPC sensitive-boundary ordering passed for cloud transfer, "
         "managed model pull, document workflows, local summaries, translation, "
-        "local chat, PDF processing and history operations. This is a source-order guard "
+        local chat, PDF processing, history, scoped file previews, reminders and cache settings. This is a source-order guard "
         "only; runtime denial-before-side-effect tests and OS/device evidence "
         "remain separate requirements."
     )
