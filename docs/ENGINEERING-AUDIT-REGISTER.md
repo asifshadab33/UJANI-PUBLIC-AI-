@@ -648,3 +648,33 @@ The canonical register itself is now merged through PR [#547](https://github.com
 Superseded old PRs were closed **without merging** and their branches retained: #543 → #548, #545 → #549, #538 → #550, #537 → #551, #544 → #547. No branches were deleted. PR #546 and #535 remain open but must be rebased after #548 because they touch shared checker/lib.rs files respectively.
 
 Merged dependency status remains: Public #530 at main commit `503f7f0253c6e2cfbf81cff49f994c9a610ad94a`; Enterprise #424 at main commit `1102e2bd8ccfbce58f937ea80d16377decf90718`. Both Enterprise lockfiles and the Public desktop lockfile now use `pin-project-lite 0.2.19`. Remaining zbus maintenance warnings are not resolved.
+
+
+### 15.9 Live integration, governance and Enterprise lease test update — 4 December 2026 (12:20 IST)
+
+Exact repository heads at this update:
+- Public AI main: `d15abd66eadf17763d503aa802ee7a571685e90d`.
+- Enterprise AI main: `1102e2bd8ccfbce58f937ea80d16377decf90718`.
+
+**Current open PR inventory:** 7 Public PRs and 2 Enterprise PRs. Public: #535, #546, #554, #555, #556, #557 and #558. Enterprise: #425 and #426. The register-update PR itself is not counted in this steady-state inventory.
+
+Public PRs:
+- [#554](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/554), head `022adf2c84466c5fa7ba15c834a096cdf1e551d2`: fresh-main seven-file local inference preflight/history privacy/cancellation-order security batch. Exact-head Rust, Windows/macOS/Linux, Android, CodeQL, SBOM, policy-parity and installer checks are queued; no merge until all pass. #120 remains open.
+- [#555](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/555), head `16cd3397b6660ea2bd54b347daca24b93f993e20`: fresh-main Linux-only PDF worker and fail-closed unsupported-platform regression. Checks queued; no Windows/macOS sandbox and no installed-device PDF matrix. #70 remains open.
+- [#556](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/556), head `37d4e6429b5ce2f78da962a419af940c305f5e32`: fresh-main standalone high-risk IPC policy-classification unittest, automatically discovered by the existing Python unittest discovery command. Checks queued; classification only, not runtime authorization.
+- [#558](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/558), head `2bc25648d44ee74df2edb5c0023d21f26c04beb8`: fresh-main documentation checklist for global invoke filtering, policy parity, source-order guards, handler authorization and alternate-entry review. Checks queued; documentation only.
+- [#557](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/557), head `63981862385444f96fdfcdbb8ed5f5f76440cffa`: end-to-end integration readiness matrix in `docs/INTEGRATION_CONTRACT_DRAFT.md`. It distinguishes shared v1 task-contract artefact parity from legacy protocol incompatibility and the missing authenticated identity, consent, atomic replay/lease, dispatch, status/receipt, model inventory and deployment lifecycle. Documentation only; no transport or execution enabled. Exact-head CI queued.
+- [#546](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/546), head `646fcf2a4c4ffb281483a288dc81f9e925c79ea8`: folder-import performance improvement that avoids redundant Ollama health probes. The parser literal-newline defect has been corrected, but its branch is behind current main and it shares the IPC source-order checker with #554. Rebase after #554 merges; do not merge this old head.
+- [#535](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/535), head `adb9e10942ebf6be2a9ad1cdf51c01a4d147f657`: privacy-minimised notification metadata/preferences contract only. No email provider, destination ownership verification, queue, retry or delivery. It also touches `lib.rs`; rebase after #554 to avoid overlapping changes.
+
+Enterprise PRs:
+- [#425](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/425), head `f9cdc5e5006d0975a07f8352376d80874038bfa0`: test-only negative coverage proving lease renew/release requests signed for the wrong route or with a substituted body are rejected before reservation revision or CPU/RAM accounting changes. Exact-head CI, RustSec, CodeQL, SBOM, security watch and control-plane adapter checks are queued. This improves lease-control evidence but does not complete #20/#90/#353 or enable remote execution.
+- [#426](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/426), head `94347c033933111563dd1bd5b55fd18c8a6eead0`: matching Enterprise end-to-end integration readiness matrix in `docs/INTEGRATION_CONTRACT_DRAFT.md`. Documentation only; checks queued. Shared v1 contract artefacts do not make Public peer envelope v2 and Enterprise WorkloadManifest v1 wire-compatible.
+
+**Enterprise #399:** Dependabot AES-GCM 0.11.1 migration remains open, 3 commits ahead / 76 behind main and non-mergeable. Its old green CI is not current-main evidence. Do not merge it; a fresh-main cryptographic migration requires API review and exact-head platform/keyring/RustSec/CodeQL/control-plane tests.
+
+**Branch protection governance:** Public issue [#447](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/issues/447) and Enterprise issue [#351](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/issues/351) both record a finding that main was reported as unprotected (`protected: false`) with required status checks disabled. The current GitHub integration cannot read the branch-protection endpoint (403 permission response), so this update does not claim an independent re-verification. No settings were changed. Repository owner/admin action is required to confirm and enforce PR-only changes, independent approval, exact-head CI/security checks, conversation resolution and no force-push/deletion.
+
+Merged dependency fixes remain: Public #530 and Enterprise #424 both update the relevant Cargo lockfiles to `pin-project-lite 0.2.19`; this does not resolve Enterprise's zbus 5.x unmaintained-package advisories (#414). The keyring 4.2.0 default Secret Service store still resolves zbus 5.19.0 in its published lock, so a blind keyring major-version bump is not a valid remediation. The safe migration depends on a zbus-6-compatible backend or a separately reviewed alternative with platform-specific integration evidence.
+
+The human-testing hold remains unchanged: no human testing or release-ready claim until both apps independently meet the evidence-based 7/10 threshold and all mandatory platform, privacy, authorization, integration and deployment gates are documented. Remote execution, consent mutation and Collective Defence remain disabled.
