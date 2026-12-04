@@ -59,7 +59,7 @@ fn local_ollama_available(snapshot: &crate::CapabilitySnapshot) -> bool {
 }
 
 async fn folder_import_capability_snapshot(
-    token: &tokio_util::sync::CancellationToken,
+    token: &CancellationToken,
     model: &str,
 ) -> Result<crate::CapabilitySnapshot, String> {
     if folder_import_needs_model_runtime(model) {
