@@ -112,22 +112,18 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
         raise ValueError(
             "process_selected_folder: webview-supplied filesystem paths are forbidden"
         )
-    if folder.contains("ollama::is_available(") {
+    if "ollama::is_available(" in folder:
         raise ValueError("process_selected_folder: use the bounded capability snapshot, not a second Ollama health probe")
-    }
-    if folder.matches("folder_import_capability_snapshot(&task_token, &model).await?;").count() != 2 {
+    if folder.count("folder_import_capability_snapshot(&task_token, &model).await?;") != 2:
         raise ValueError("process_selected_folder: initial and post-picker capability snapshots must use the model-aware bounded helper")
-    }
-    let helper_marker = "async fn folder_import_capability_snapshot(";
-    let helper_start = folder_source.find(helper_marker);
-    if helper_start < 0 {
+    helper_marker = "async fn folder_import_capability_snapshot("
+    helper_start = folder_source.find(helper_marker)
+    if helper_start < 0:
         raise ValueError("folder_import_capability_snapshot helper is missing")
-    }
-    let helper_end = folder_source.find("\\n}\\n", helper_start);
-    if helper_end < 0 {
+    helper_end = folder_source.find("\\n}\\n", helper_start)
+    if helper_end < 0:
         raise ValueError("could not bound folder_import_capability_snapshot helper")
-    }
-    let helper = &folder_source[helper_start..helper_end + 3];
+    helper = folder_source[helper_start : helper_end + 3]
     require_order(
         "folder_import_capability_snapshot",
         helper,
