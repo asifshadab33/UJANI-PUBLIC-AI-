@@ -513,7 +513,7 @@ This section supersedes the open-PR counts in Sections 12 and 13. It reflects th
 |---|---|---|
 | [#535](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/535) | Fresh-main privacy-minimised Security Watch notification metadata module and versioned local preference contracts. | Typed contract/tests only. No email address, provider, credentials, destination verification, delivery queue, retry, background worker or UI. #183 remains open. |
 | [#538](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/538) | Fresh-main high-risk native IPC policy classification regression. Covers cloud/model transfer, selected-folder reads, security-provider queries, persistent mutations, PDF/folder/local-AI/cancellation and peer-preview classes; checks every string-literal match arm and rejects duplicates/unrecognized classes. | Static classification only, automatically discovered by existing Python unittest CI. It is stronger than duplicate PRs #529/#536; those duplicates were closed without merge. Does not prove handler runtime authorization. Current exact head after ReadOnly coverage addition: `49109651d5a11e56268f75a8f3f48372d6f8ee0a`; exact-head CI pending. |
-| [#537](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/537) | Fresh-main native IPC authorization checklist, updated to distinguish global invoke filtering, policy/manifest parity, source-order guards and handler-level runtime authorization. | Documentation only; #120 remains open. Exact head `176e165a05ae9f8af2618310ffa2a8337283db04`; exact-head CI pending. |
+| [#537](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/537) | Fresh-main native IPC authorization checklist, updated to distinguish global invoke filtering, policy/manifest parity, source-order guards and handler-level runtime authorization. | Documentation only; #120 remains open. Exact head after coordination-reference update `d5ed7bf7791263b56d6dcb053ff29ea7a6b1850b`; new exact-head CI queued. |
 | [#534](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/534) | Windows/macOS native regression test that PDF extraction remains unavailable while filesystem-and-network sandbox enforcement is unverified. | Fail-closed regression only; does not implement a sandbox, fix the external freeze or satisfy installed-package tests. Exact head `f533b8563f63b1a69f8a8a416e44c5b9c33abdb3`; exact-head CI pending. |
 | [#528](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/528) | Ordered source guard for cloud-budget increase approval, decline/cancel/timeout handling, receipt reservation and transactional update. | Static guard only; runtime confirmation and DB compare/recheck already exist. Exact head `915aaa57abba25ba4a4cf8f9bb2b8e86800ada16`; exact-head CI pending. |
 | [#526](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/526) | Local inference metadata-only preflight outcome receipts and cancellation recheck after resource queue admission. | Runtime change + tests/guards; exact head `12bd4ed7da2acf1cc978d39ae7c021be1964a864`; CI jobs queued/in progress at last read. Does not finish #120. |
@@ -541,3 +541,30 @@ The following stale PRs are waiting for their fresh-main replacements to pass be
 - Enterprise #356/#20 remain open: no independent monotonic consent anchor or production trusted-device/lease lifecycle exists.
 
 **Evidence rule:** update this register only from exact PR heads and current main commits. Mark queued/in-progress workflows as pending, hosted CI as CI evidence only, and device/installed/customer-hosted tests as NOT RUN until their actual evidence is attached.
+
+
+### 14.6 Latest reconciliation after stale-PR cleanup
+
+The current user's open-PR inventory now returns **10 Public AI PRs** and **1 Enterprise AI PR**. Public open items are #73, #526, #527, #528, #530, #533, #534, #535, #537 and #538. Enterprise open item is #424.
+
+The following older PRs have now been closed without merge after their unique changes were transplanted to fresh-main replacements; all branches remain preserved:
+- #484 → #526 (local inference preflight receipts)
+- #488 → #537 (IPC authorization checklist)
+- #491 → #538 (high-risk policy classification test)
+- #493 → #535 (notification metadata/preferences contract)
+- #497 → #527 (history receipt content-exclusion regression)
+- #529 and #536 → #538 (duplicate policy-classification tests)
+- #532 → #537 (duplicate IPC checklist)
+- #531 → #533 (duplicate register refresh)
+- Earlier cleanup: #501, #523, #525, #486, #487 and Enterprise #396.
+
+Current exact-head check notes:
+- #526: Windows native tests completed successfully; remaining Rust, macOS/Linux, CodeQL, Android, installer and dependency checks were queued.
+- #527: Rust lint and macOS native tests completed successfully; Windows native test was in progress; remaining checks were queued.
+- #528: Windows native tests and workflow lint completed successfully; remaining checks were queued.
+- #530 and Enterprise #424: Cargo-generated lockfile updates; full platform/locked CI was queued. Do not merge until exact-head checks pass.
+- #533: the latest register update has new CI runs queued; prior run was cancelled by the subsequent documentation update.
+- #535, #534, #537 and #538: exact-head CI was queued after creation or update; no merge claim.
+- Public main after #498 and Enterprise main after #423 both had post-merge workflows queued at the latest read.
+
+These are CI queue states, not test failures and not passes. Recheck exact head SHA and every required workflow immediately before merging.
