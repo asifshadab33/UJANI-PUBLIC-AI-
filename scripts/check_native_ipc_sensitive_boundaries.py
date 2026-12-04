@@ -180,7 +180,7 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
         local_chat,
         (
             "ollama::validate_chat_input(",
-            "register_active_task(&control, &task_id)?;\\n    let token = registration.token.clone();",
+            "register_active_task(&control, &task_id)?;\n    let token = registration.token.clone();",
             "let started_at_unix_ms = SystemTime::now()",
             "reserve_execution_receipt_slot(",
             "let preflight = async",
@@ -190,7 +190,7 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
             "ollama::list_models()",
             "if !installed_models.iter().any(|installed| installed.name == model)",
             "let reservation = resource_runtime::MemoryReservation::acquire_queued(",
-            "ensure_task_not_cancelled(&token)?;\\n        Ok(reservation)",
+            "ensure_task_not_cancelled(&token)?;\n        Ok(reservation)",
             "record_local_preflight_outcome(",
             "LocalTaskEngine::execute_stream(",
             "_ = token.cancelled()",
