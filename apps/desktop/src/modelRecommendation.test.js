@@ -17,6 +17,10 @@ test("unknown, invalid or inconsistent memory evidence fails closed", () => {
     [-1, 4096, "Linux"],
     [16384, 0, "Linux"],
     [8192, 9000, "Linux"],
+    [8192.5, 4096, "Linux"],
+    [8192, 4096.5, "Linux"],
+    [Number.MAX_SAFE_INTEGER + 1, 4096, "Linux"],
+    [8192, Number.MAX_SAFE_INTEGER + 1, "Linux"],
     [8192, 4096, ""],
   ]) {
     assert.equal(recommend(total, available, os).model, null);
