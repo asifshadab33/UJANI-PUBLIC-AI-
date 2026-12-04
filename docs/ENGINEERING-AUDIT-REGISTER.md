@@ -727,7 +727,7 @@ This section supersedes the earlier 4 December open-PR snapshots where they conf
 
 - Public AI main: `36936976fcc5f3f577247d9c52bb7c9f69d7dfd2`.
 - Enterprise AI main: `1102e2bd8ccfbce58f937ea80d16377decf90718`.
-- Current open-PR inventory at this refresh: 11 Public PRs and 7 Enterprise PRs. The inventory below records the distinct work, not just PR titles.
+- Current open-PR inventory after superseding and closing Public #560: 10 Public PRs and 7 Enterprise PRs. The inventory below records the distinct work, not just PR titles.
 - Branch protection could not be independently read through the GitHub integration. The last recorded finding was `protected: false` with required checks disabled. Public #447 and Enterprise #351 remain owner/admin gates; no settings were changed.
 
 ### 19.2 Public AI — current open PR inventory and disposition
@@ -881,3 +881,12 @@ The #546 correction changes only the source-order checker and its unit tests; it
 - Public #546's checker correction commit `0645a93fd7889af8ea56d082f0d713e406ee0371` and unit-test commit `3f868a8c8d81971708e0a600458759dfc2320312` are on the existing PR branch. New exact-head checks were queued/pending at last poll; do not claim the earlier failure resolved until the new exact-head workflow passes.
 - Public #560 is now closed as superseded by #568. Its branch is preserved; no branch deletion occurred.
 - No PRs were merged in this reconciliation. The human-testing hold and all remote-execution/consent/endpoint-action safety holds remain unchanged.
+
+
+### 19.11 Final inventory count and latest poll — 4 December 2026
+
+After closing Public #560 as superseded, the current inventory is **10 open Public PRs and 7 open Enterprise PRs**. Public #568 remains the sole active register update; its latest head `2dc1fce0c26931d0f9919c892d28df6c39f7d52a` now has CI, SBOM, CodeQL, security-watch and installer-size jobs queued, with unsigned preview installers skipped by policy.
+
+Public #546 latest head `3f868a8c8d81971708e0a600458759dfc2320312` has its new exact-head jobs queued/pending after the sequential-marker fix. Public #562 remains queued/pending. Public #563 has its policy-parity, Android, SBOM, security-watch and installer-size checks passed, with UJANI CI queued and CodeQL in progress; it still requires rebase because it is behind main and overlaps #562/#546. Public #564/#565 workflow lookup returned no current run record in the latest poll; their earlier exact-head pass evidence remains historical and does not replace a fresh-main rerun.
+
+Enterprise #425 currently has CodeQL passed and the other exact-head jobs queued. Enterprise #426/#428/#429/#430 have their latest exact-head jobs queued. Enterprise #427 has no workflow run record returned. Treat missing records as unknown, not passed.
