@@ -103,7 +103,7 @@ def check_source(source: str, folder_source: str, history_source: str, everyday_
         "execute_document_workflow",
         document,
         (
-            "mode != \"fortress\" && mode != \"smart\"",
+            "require_local_document_workflow_mode(&mode)?",
             "task_engine::validate_document_request(",
             "validate_document_workflow_content(",
             "register_active_task(",
