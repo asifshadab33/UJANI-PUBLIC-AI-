@@ -43,6 +43,16 @@ fn run_folder_read_preflight<T>(
     Ok(start_read())
 }
 
+
+/// Read Ollama availability from the already validated capability snapshot.
+/// A missing or non-Available record never enables model-backed summarization.
+fn local_ollama_available(snapshot: &crate::CapabilitySnapshot) -> bool {
+    snapshot.capabilities.iter().any(|capability| {
+        capability.id == "ollama.local"
+            && capability.state == ujani_core::capability::CapabilityState::Available
+    })
+}
+
 /// Returns whether a direct-child path has an extension accepted by folder import.
 fn is_supported_text_file(path: &Path) -> bool {
     let extension = path.extension().and_then(|value| value.to_str())
@@ -131,19 +141,18 @@ pub async fn process_selected_folder(
 
     // Require a live CPU plan before opening the native picker. If a local model
     // is available and requested, preflight the model-backed summary as well.
-    let capability_snapshot = crate::get_capability_snapshot_for_task(&task_token).await?;
+    // Keep analysis-only folder imports independent of the model runtime. When
+    // the user explicitly selects a model, use the bounded full capability probe
+    // and derive Ollama availability from that same snapshot to avoid a second
+    // health request and a contradictory time-of-check/time-of-use result.
+    let capability_snapshot = if model.trim().is_empty() {
+        crate::get_selected_folder_capability_snapshot_for_task(&task_token).await?
+    } else {
+        crate::get_capability_snapshot_for_task(&task_token).await?
+    };
     crate::ensure_task_not_cancelled(&task_token)?;
     crate::require_local_operation(&capability_snapshot, "file.analyze_text", &mode)?;
-    let ollama_available = if model.trim().is_empty() {
-        false
-    } else {
-        crate::await_task_with_limits(
-            &task_token,
-            Duration::from_secs(4),
-            "Local Ollama availability check exceeded its 4-second time budget.",
-            async { Ok(crate::ollama::is_available().await) },
-        ).await?
-    };
+    let ollama_available = local_ollama_available(&capability_snapshot);
     crate::ensure_task_not_cancelled(&task_token)?;
     if ollama_available {
         crate::require_local_operation(
@@ -429,6 +438,25 @@ mod tests {
         fn drop(&mut self) {
             let _ = fs::remove_dir_all(&self.0);
         }
+    }
+
+    #[test]
+    fn folder_import_uses_only_an_available_ollama_capability_from_its_snapshot() {
+        let mut snapshot = crate::selected_folder_capability_snapshot(4096, true, false);
+        assert!(!super::local_ollama_available(&snapshot));
+
+        snapshot.capabilities.push(ujani_core::capability::CapabilityRecord {
+            id: "ollama.local".into(),
+            category: "model_runtime".into(),
+            state: ujani_core::capability::CapabilityState::Unavailable,
+            source: "test loopback health check".into(),
+            detail: "Ollama is not detected".into(),
+        });
+        assert!(!super::local_ollama_available(&snapshot));
+
+        snapshot.capabilities.last_mut().unwrap().state =
+            ujani_core::capability::CapabilityState::Available;
+        assert!(super::local_ollama_available(&snapshot));
     }
 
     #[test]
