@@ -59,6 +59,6 @@ Review these handler groups independently and add negative tests before changing
 ## Current coordination notes
 
 - The canonical register is the source of truth for open PRs, stale-branch reconciliation and exact implementation status; do not maintain a second conflicting PR inventory here.
-- Current focused fresh-main work includes #526 (local inference preflight receipts), #527 (history receipt content-exclusion test), #528 (cloud-budget ordered guard), #534 (PDF platform fail-closed regression) and #536 (high-risk policy-class regression). Each is a narrow slice and remains subject to exact-head CI.
+- Current focused fresh-main work includes #526 (local inference preflight receipts), #527 (history receipt content-exclusion test), #528 (cloud-budget ordered guard), #534 (PDF platform fail-closed regression), #535 (notification metadata/preferences contract) and #538 (high-risk policy-class regression). Each is a narrow slice and remains subject to exact-head CI.
 - Stale stacked PRs #484, #486 and #487 must not be merged. Their relevant work is being reconciled through fresh-main changes; branches are retained for traceability.
 - This checklist does not modify runtime authorization behavior and does not close #120.
