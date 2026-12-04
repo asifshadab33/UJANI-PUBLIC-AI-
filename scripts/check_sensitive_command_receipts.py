@@ -373,6 +373,7 @@ def main() -> None:
             "cache_store_receipt_input_uses_only_non_sensitive_flags",
         ),
         "lib.rs": (
+            "malformed_cancellation_ids_are_denied_before_registry_mutation",
             "failed_model_download_preflight_does_not_start_side_effecting_work",
             "managed_task_outcomes_are_classified_for_receipts",
             "failed_receipt_digest_does_not_include_error_text",
