@@ -188,11 +188,13 @@ REQUIRED_ORDERED_MARKERS = {
     ("lib.rs", "execute_document_workflow"): (
         "validate_document_workflow_content(&content)?;",
         "register_active_task(&control, &task_id)?;",
+        "let token = registration.token.clone();",
         "ensure_task_not_cancelled(&token)?;",
+        "get_capability_snapshot_for_task(&token).await?",
+        'require_local_operation(&snapshot, "document.summarize", &mode)?;',
+        "plan_task_graph(&graph, &mode, snapshot.available_memory_mb, &snapshot.capabilities)",
         "local_receipt_context(",
         "run_managed_task_registered(",
-        "get_capability_snapshot_for_task(&task_token).await?",
-        "plan_task_graph(&graph, &mode, snapshot.available_memory_mb, &snapshot.capabilities)",
     ),
     ("lib.rs", "summarize_selected_text"): (
         "let registration = register_active_task(&control, &task_id)?;",
