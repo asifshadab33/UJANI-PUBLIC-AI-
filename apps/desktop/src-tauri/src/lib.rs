@@ -508,6 +508,7 @@ where
     E: std::fmt::Display + Send,
 {
     tokio::select! {
+        biased;
         _ = token.cancelled() => Err(cancelled_message.to_string()),
         result = picker => result.map_err(|error| format!("{failure_prefix}: {error}")),
     }
@@ -2304,6 +2305,7 @@ where
     F: std::future::Future<Output = Result<T, String>>,
 {
     tokio::select! {
+        biased;
         _ = token.cancelled() => Err("Task cancelled by user.".to_string()),
         outcome = tokio::time::timeout(budget, future) => {
             match outcome {
