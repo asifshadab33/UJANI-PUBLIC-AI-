@@ -426,6 +426,7 @@ def main() -> None:
             "optional_model_identifier_rejects_path_like_and_malformed_values",
         ),
         "history.rs": (
+            "history_receipt_metadata_contains_only_bounded_non_content_fields",
             "save_history_disabled_preflight_does_not_create_missing_storage",
             "disabling_already_disabled_history_is_a_noop_without_creating_storage",
         ),
