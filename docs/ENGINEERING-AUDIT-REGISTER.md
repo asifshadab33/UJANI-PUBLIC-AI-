@@ -494,3 +494,50 @@ Recently merged: [PR #423](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/p
 Before any new implementation, compare its files and behavior against current `main`, all open PR heads and the feature/issue rows above. Keep one canonical implementation per feature, separate test/documentation PRs from runtime feature PRs, and record the exact commit and check evidence here after each merge. A merged PR is not a completed product feature unless the feature's integration and platform acceptance criteria are also satisfied.
 
 Remote worker execution, Collective Defence actions, autonomous security changes and unverified PDF extraction remain disabled until their documented gates pass.
+
+
+## 14. Live PR refresh — 4 December 2026, after further parallel batches
+
+This section supersedes the open-PR counts in Sections 12 and 13. It reflects the latest open-PR inventory at this refresh. Historical counts and older branch notes are retained only for traceability.
+
+### 14.1 Current main heads
+
+| Repository | Current main SHA | Latest post-merge state |
+|---|---|---|
+| Public AI | `1aeff9f82ffe7466fd9a09b305739ab37447f09a` | PR #498 SBOM workflow merged. Post-merge CI, CodeQL and SBOM workflows were queued at the last read; main completion remains pending. |
+| Enterprise AI | `a20452fedb620d52a718044d816041fd92536d5e` | Enterprise #423 documentation update merged. PR-head CI, PostgreSQL 16/17 tenant tests, Windows/macOS/Linux policy tests, CodeQL, RustSec and SBOM passed; post-merge main workflows were queued at the last read. |
+
+### 14.2 Additional current Public PRs
+
+| PR | What it represents | Status / limits |
+|---|---|---|
+| [#535](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/535) | Fresh-main privacy-minimised Security Watch notification metadata module and versioned local preference contracts. | Typed contract/tests only. No email address, provider, credentials, destination verification, delivery queue, retry, background worker or UI. #183 remains open. |
+| [#538](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/538) | Fresh-main high-risk native IPC policy classification regression. Covers cloud/model transfer, selected-folder reads, security-provider queries, persistent mutations, PDF/folder/local-AI/cancellation and peer-preview classes; checks every string-literal match arm and rejects duplicates/unrecognized classes. | Static classification only, automatically discovered by existing Python unittest CI. It is stronger than duplicate PRs #529/#536; those duplicates were closed without merge. Does not prove handler runtime authorization. Current exact head after ReadOnly coverage addition: `49109651d5a11e56268f75a8f3f48372d6f8ee0a`; exact-head CI pending. |
+| [#537](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/537) | Fresh-main native IPC authorization checklist, updated to distinguish global invoke filtering, policy/manifest parity, source-order guards and handler-level runtime authorization. | Documentation only; #120 remains open. Exact head `176e165a05ae9f8af2618310ffa2a8337283db04`; exact-head CI pending. |
+| [#534](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/534) | Windows/macOS native regression test that PDF extraction remains unavailable while filesystem-and-network sandbox enforcement is unverified. | Fail-closed regression only; does not implement a sandbox, fix the external freeze or satisfy installed-package tests. Exact head `f533b8563f63b1a69f8a8a416e44c5b9c33abdb3`; exact-head CI pending. |
+| [#528](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/528) | Ordered source guard for cloud-budget increase approval, decline/cancel/timeout handling, receipt reservation and transactional update. | Static guard only; runtime confirmation and DB compare/recheck already exist. Exact head `915aaa57abba25ba4a4cf8f9bb2b8e86800ada16`; exact-head CI pending. |
+| [#526](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/526) | Local inference metadata-only preflight outcome receipts and cancellation recheck after resource queue admission. | Runtime change + tests/guards; exact head `12bd4ed7da2acf1cc978d39ae7c021be1964a864`; CI jobs queued/in progress at last read. Does not finish #120. |
+| [#527](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/527) | History receipt privacy regression proving prompt/output strings are not serialized into history receipt metadata. | Test-only; exact head `37a7a4926926bbf8bfc54b04555550a613f81839`; CI jobs queued/in progress at last read. |
+| [#530](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/530) | Cargo-generated desktop lockfile refresh of yanked `pin-project-lite 0.2.18` to `0.2.19`. | Only the desktop Cargo.lock is changed; Cargo metadata was verified with `--locked`. The diff includes a Cargo-generated dependency-list ordering change. This fixes the yanked entry only, not the remaining RustSec warnings. Exact-head CI pending. |
+| [#533](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/533) | Canonical register refresh, including correction of 17 literal newline sequences that had broken Markdown table rendering. | Documentation only. This is the selected register PR; its latest addendum will record the current live PR inventory. |
+
+### 14.3 Enterprise dependency PR
+
+[Enterprise #424](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/424) updates both Enterprise lockfiles from yanked `pin-project-lite 0.2.18` to `0.2.19`, generated by Cargo. Its declared evidence says `cargo metadata --locked` succeeded for both workspaces and every other package block is unchanged. Exact-head Enterprise policy/HTTP adapter CI, PostgreSQL 16/17, RustSec, CodeQL and SBOM were queued at the last read. This does not resolve the three unmaintained zbus-family warnings; issue #414 remains open.
+
+### 14.4 Open PR counts and stale-branch handling
+
+At this refresh, the current user's open-PR inventory returned **15 Public AI PRs** and **1 Enterprise AI PR**. Public includes #73 diagnostics, #484, #488, #491, #497, #526–#528, #530, #533–#535, #537–#538 and the remaining existing notification/IPC work. Enterprise's only returned open PR is #424.
+
+The following stale PRs are waiting for their fresh-main replacements to pass before closure: #484 → #526; #497 → #527; #491 → #538; #488 → #537. Do not merge their old stacked branches. Duplicate PRs #529, #532 and #536 were closed without merge; their branches remain preserved. Public #531 is a duplicate audit-register refresh and is to be closed in favour of this PR #533 after the register update is reconciled. No branches are deleted.
+
+### 14.5 Current work gates
+
+- Public #120 remains incomplete: the command-classification test, inventory parity, source-order guards and targeted fixes are not a substitute for handler-level authorization and denial-before-side-effect tests.
+- Public #70 remains open: #534 only protects the Windows/macOS fail-closed gate. Installed-package B-01–B-10 and D-01–D-07 remain NOT RUN; Linux device enforcement and the external freeze reproduction remain unverified.
+- Public #73 remains open: #530 addresses one yanked lock entry; the RustSec reverse-dependency diagnostics PR is separate and does not remediate advisories.
+- Enterprise #414 remains open: #424 addresses the yanked `pin-project-lite` version only. The `zbus_names`, `zvariant` and `zvariant_derive` maintenance warnings still require a coordinated keyring/Secret Service migration with platform validation.
+- Enterprise #353/#90 remain open: #423 is documentation only. No production OIDC/HTTPS host, verified tenant transaction binding or durable audit service has been deployed.
+- Enterprise #356/#20 remain open: no independent monotonic consent anchor or production trusted-device/lease lifecycle exists.
+
+**Evidence rule:** update this register only from exact PR heads and current main commits. Mark queued/in-progress workflows as pending, hosted CI as CI evidence only, and device/installed/customer-hosted tests as NOT RUN until their actual evidence is attached.
