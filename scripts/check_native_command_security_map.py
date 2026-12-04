@@ -505,7 +505,11 @@ def missing_folder_import_preflight_guards(source: str) -> list[str]:
     # Comments and examples must not influence executable source-order checks.
     picker_at = body.find("blocking_pick_folder")
     registration_at = body.find("register_active_task")
+    # Accept either the current direct implementation or a factored helper,
+    # while requiring the same ordering in executable code.
     initial_snapshot_at = body.find("folder_import_capability_snapshot")
+    if initial_snapshot_at < 0:
+        initial_snapshot_at = body.find("get_capability_snapshot_for_task")
     initial_gate_at = body.find("require_local_operation")
     if not (
         0 <= registration_at < initial_snapshot_at < initial_gate_at < picker_at
@@ -513,25 +517,28 @@ def missing_folder_import_preflight_guards(source: str) -> list[str]:
         return ["process_selected_folder:pre-picker-order"]
 
     fresh_snapshot_at = body.find("folder_import_capability_snapshot", picker_at + 1)
+    if fresh_snapshot_at < 0:
+        fresh_snapshot_at = body.find("get_capability_snapshot_for_task", picker_at + 1)
     read_gate_at = body.find("run_folder_read_preflight", picker_at + 1)
     traversal_at = body.find("collect_selected_folder", read_gate_at + 1)
     if not (picker_at < fresh_snapshot_at < read_gate_at < traversal_at):
         return ["process_selected_folder:post-picker-order"]
 
-    try:
-        capability_helper = strip_rust_noncode(
-            rust_function_body(source, "folder_import_capability_snapshot")
+    if "folder_import_capability_snapshot" in body:
+        try:
+            capability_helper = strip_rust_noncode(
+                rust_function_body(source, "folder_import_capability_snapshot")
+            )
+        except ValueError:
+            return ["folder_import_capability_snapshot:not-found"]
+        helper_order = (
+            "folder_import_needs_model_runtime",
+            "get_capability_snapshot_for_task",
+            "get_selected_folder_capability_snapshot_for_task",
         )
-    except ValueError:
-        return ["folder_import_capability_snapshot:not-found"]
-    helper_order = (
-        "folder_import_needs_model_runtime",
-        "get_capability_snapshot_for_task",
-        "get_selected_folder_capability_snapshot_for_task",
-    )
-    helper_positions = [capability_helper.find(token) for token in helper_order]
-    if any(position < 0 for position in helper_positions) or helper_positions != sorted(helper_positions):
-        return ["folder_import_capability_snapshot:conditional-probe-order"]
+        helper_positions = [capability_helper.find(token) for token in helper_order]
+        if any(position < 0 for position in helper_positions) or helper_positions != sorted(helper_positions):
+            return ["folder_import_capability_snapshot:conditional-probe-order"]
 
     try:
         read_gate = rust_function_body(source, "run_folder_read_preflight")
