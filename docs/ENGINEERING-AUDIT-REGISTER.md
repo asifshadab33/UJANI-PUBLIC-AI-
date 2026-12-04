@@ -1007,3 +1007,18 @@ This is a fresh refresh against Public main `36936976fcc5f3f577247d9c52bb7c9f69d
 - Applied rustfmt-equivalent line wrapping and test spacing corrections in commits `ae68db79048619a07125a390474b457407157f06` and `4c87b359f5f0dc3ec75d894ad31edba8957a98cc`.
 - Latest #425 head is `4c87b359...`, 5 commits ahead / 0 behind Enterprise main. The connector returned no workflow-run records or commit status for this latest SHA at latest poll; exact-head validation remains unknown, not passed.
 - No merge. Next required evidence: formatting check, policy crate compilation/tests, HTTP adapter tests, RustSec, SBOM, CodeQL and security-watch.
+
+
+## 19.23 — Enterprise #425 syntax audit correction (4 December 2026)
+
+- The first formatting correction removed the rustfmt differences but a subsequent exact-head workflow then exposed a missing `()` in the new test declaration `oversized_lease_bodies_are_rejected_before_reservation_mutation`; Rust could not parse the module. This was a real introduced source defect, not an infrastructure failure.
+- Restored the test declaration in commit `39bf1cf410768975700e04f12cbb395d192d94e6`.
+- Current PR #425 head: `39bf1cf...`, 6 commits ahead / 0 behind Enterprise main.
+- New exact-head Enterprise CI, HTTP adapter, RustSec, SBOM, CodeQL and security-watch workflows have been created and were pending/in progress at latest poll. No compile, formatting or test pass is claimed yet.
+- Required next audit: ensure `cargo fmt --check` passes, then verify the new policy tests compile and execute. Keep PR open and do not merge until all required checks pass.
+
+## 19.24 — Current independent release gate status
+
+- Public #562 latest head `a34b063576eee05c45b812d5634e25350b86b2ca`: IPC policy/manifest parity and security-change watch passed; aggregate Public CI, CodeQL, SBOM, Android and installer-size workflows remain queued/in progress. Previous aggregate CI failed only at the stale receipt-order checker after 77 Python tests had passed; checker has now been corrected but awaits rerun.
+- Enterprise #425 latest head `39bf1cf410768975700e04f12cbb395d192d94e6`: new exact-head checks pending/in progress. Previous HTTP adapter attempt failed first at formatting and then at Rust parsing; both corrective commits are present, but no green exact-head run yet.
+- These PRs are not merge-ready. No product release gate or 7/10 human-testing gate has been met.
