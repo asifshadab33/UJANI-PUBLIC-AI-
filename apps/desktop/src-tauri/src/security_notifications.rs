@@ -122,7 +122,8 @@ pub struct SecurityNotificationPreferences {
     /// Versioned local preferences schema; unknown versions must be migrated explicitly.
     pub schema_version: u16,
     pub enabled: bool,
-    /// This is a verification state, not an address or proof by itself.
+    /// Cached UI/policy state only; never proof of destination ownership or authority to send.
+    /// A future dispatcher must independently verify the destination with its provider.
     pub destination_verified: bool,
     pub minimum_severity: SecurityNotificationSeverity,
     pub categories: Vec<SecurityNotificationCategory>,
@@ -190,7 +191,8 @@ impl SecurityNotificationPreferences {
         Ok(())
     }
 
-    /// Whether an event is eligible under the local category and severity policy.
+    /// Advisory local category/severity filter only; never sufficient authorization to send.
+    /// A future dispatcher must independently verify destination ownership and current consent.
     /// Quiet-hours scheduling and delivery rate limiting remain dispatcher duties.
     pub fn permits_event(
         &self,
