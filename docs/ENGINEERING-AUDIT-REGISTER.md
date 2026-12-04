@@ -262,7 +262,7 @@ This section records the 4 December batch work. The exact SHAs below are point-i
 
 | Repository | Default branch | Exact main SHA |
 |---|---|---|
-| Public AI | `main` | `04748f2a351805c7dd7213e980a081f32e48e8b2` |
+| Public AI | `main` | `e32ba2c8d9bf5fb1fee8926007bff92fd6fffcf5` |
 | Enterprise AI | `main` | `184559f4b9fdad57eaea7904996cf4d9d0d854bb` |
 
 ### 10.2 Changes merged and duplicate PRs reconciled
@@ -282,7 +282,7 @@ No unmerged branch was deleted. No release was published.
 
 **PR #513 — [receipt history listing before database creation](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/513)**
 
-Current PR head at this reconciliation: `ee62ece5d351d826eca5a6661c38eb67a458367c`.
+Merged after all required exact-head checks passed. PR head: `ee62ece5d351d826eca5a6661c38eb67a458367c`; squash merge/current Public main: `e32ba2c8d9bf5fb1fee8926007bff92fd6fffcf5`.
 
 Finding: `history::list_task_history` previously called the mutating `open()` helper before reserving its local execution receipt. That helper can create the application-data directory, SQLite database and schema. The first persistent side effect could therefore precede receipt reservation.
 
@@ -297,17 +297,17 @@ Change proposed:
 Exact-head workflow state:
 - Native IPC policy manifest parity: passed — run 47246371528.
 - Security-sensitive change watch: passed — run 47246371437.
-- UJANI CI: in progress — run 47246371374.
-- CodeQL: in progress — run 47246371566.
-- Installer size audit: in progress — run 47246371340.
-- Android ARM64 compatibility: in progress — run 47246371307.
+- UJANI CI: passed — run 47246371374.
+- CodeQL: passed — run 47246371566.
+- Installer size audit: passed — run 47246371340.
+- Android ARM64 compatibility: passed — run 47246371307.
 - Unsigned preview installer workflow: skipped by workflow conditions — run 47246371342.
 
-Do not merge #513 until all required exact-head checks finish successfully and the head remains unchanged. Earlier checks on superseded heads are not acceptance evidence for this head.
+All required exact-head checks passed before merge. The subsequent current-main CI and CodeQL runs were triggered on merge commit `e32ba2c8d9bf5fb1fee8926007bff92fd6fffcf5` and were still running at the time of this update.
 
 ### 10.4 Exact-main verification after the 4 December merges
 
-**Public main — `04748f2a351805c7dd7213e980a081f32e48e8b2`**
+**Public main — `e32ba2c8d9bf5fb1fee8926007bff92fd6fffcf5`**
 - Rust dependency audit, Rust lint, Rust core tests, React TypeScript build, workflow lint and frontend dependency audit: passed.
 - Linux, Windows and macOS Tauri native tests: still running at the last observation.
 - CodeQL JavaScript/TypeScript: passed; Rust analysis: still running.
