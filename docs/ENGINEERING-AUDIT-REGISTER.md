@@ -348,3 +348,51 @@ The first #420 workflow attempt failed because `cargo fmt --check` found formatt
 | 2026-12-04 | Recorded Enterprise #420 snapshot-header validation; first CI attempt exposed a rustfmt-only failure across all three platforms; formatting correction pushed, rerun required. |
 | 2026-12-04 | Recorded the agreed Public first-use product direction and distinguished existing Quick Start/model catalogue foundations from the incomplete end-to-end workflow. |
 | 2026-12-04 | Replaced stale backlog ordering with explicit P0/P1 acceptance evidence for Public #120/#70/#173 and Enterprise #353/#356/#20/#90/#414. |
+
+
+---
+
+## 11.9 Follow-up engineering refresh — 4 December 2026
+
+This is the newest authoritative reconciliation. It supersedes earlier PR counts and check snapshots above while preserving those rows as historical evidence.
+
+### Repository baselines
+
+| Repository | Main SHA | Open PRs | Notes |
+|---|---|---:|---|
+| Public AI | `aa9f3c69fd9cdc6fd8e30e3ce6f10dd5c99e7d71` | 11 | Includes the newly opened #517. Post-merge main workflows must be checked independently from the merged PR heads. |
+| Enterprise AI | `184559f4b9fdad57eaea7904996cf4d9d0d854bb` | 3 | #420 has a new hardening commit; its exact-head workflows are running. |
+
+### Newly merged Public changes
+
+| PR | Merge SHA | Change | Exact-head evidence / boundary |
+|---|---|---|---|
+| [#516](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/516) | `18af21cdf2722bb0e3f1a7d7905dd7a697819d9f` | Updated this canonical register with the 4 Dec backlog, PR and evidence reconciliation. | Exact-head UJANI CI, CodeQL, Windows/macOS/Linux native tests, Rust/frontend dependency audits, Rust lint/tests, TypeScript build, installer-size and sensitive-change checks passed. Unsigned preview installers were skipped by workflow conditions. |
+| [#515](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/515) | `aa9f3c69fd9cdc6fd8e30e3ce6f10dd5c99e7d71` | Reject fractional and unsafe integer memory/timestamp samples in model recommendation. | Exact-head Rust/native tests on Windows/macOS/Linux, Rust lint/tests, Rust/frontend dependency audits, TypeScript build, CodeQL and all three installer builds passed. Recommendation remains advisory; this does not implement model download or inference. |
+
+### New work in progress
+
+| PR | Head SHA | Scope | Status |
+|---|---|---|---|
+| [Public #517](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/517) | `1d711e3fd50d954dc074e20dffbecbcd12b8bbda` | Extend the native-command security-map validator: an `external_data_transfer` classification must document native consent and approval before dispatch; adds negative/positive regression cases. | Exact-head CI was queued at refresh. Static audit guard only; does not replace runtime authorization or complete Public #120. |
+| [Enterprise #420](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/420) | `c5595b8e4ac67afaba100802339ab417a43675af` | Snapshot envelope header validation now accepts only bounded visible-ASCII protocol tokens, rejecting control characters, DEL and Unicode lookalikes in addition to empty, overlong and CR/LF-containing values. | Exact-head Ubuntu policy tests and sensitive-change inspection passed; Windows/macOS policy, PostgreSQL 16/17, Rust tests, Rust analysis, RustSec, dependency audit and SBOM jobs were still running. No merge until all exact-head checks pass and the security review gate is satisfied. This does not add external anti-rollback or production key custody. |
+
+### Updated priority state
+
+- **Public #120:** continue command-by-command runtime authorization and denial-before-side-effect coverage. #517 adds a static manifest contract check only. The 16 still-generic source-mapped manifest entries and all remaining handler-level gaps must be reconciled against actual invoke handlers; do not mark #120 complete.
+- **Public #70:** remains blocked on installed-package PDF/navigation/freeze/recovery evidence and platform isolation probes. Do not infer device reliability from hosted CI.
+- **Public #173:** coordinated AES-GCM/rand/sysinfo migration remains blocked until one isolated compatibility plan and complete cross-platform build/test matrix are ready.
+- **Enterprise #353/#90:** no authenticated production host, OIDC composition or transaction-bound service repository has been added. Existing router library remains a pre-alpha adapter.
+- **Enterprise #356:** external independently administered monotonic checkpoint provider and recovery integration remain absent.
+- **Enterprise #20:** trusted device lifecycle and authenticated lease service remain incomplete; no remote execution.
+- **Enterprise #414:** dependency graph remediation remains separate from snapshot-header validation; no blanket advisory ignores or manual lockfile edits.
+
+### Change log additions — 4 December 2026
+
+| Date | Change |
+|---|---|
+| 2026-12-04 | Merged Public #516 at `18af21cdf2722bb0e3f1a7d7905dd7a697819d9f`; exact-head CI, CodeQL, native platform tests, audits and installer checks passed. |
+| 2026-12-04 | Merged Public #515 at `aa9f3c69fd9cdc6fd8e30e3ce6f10dd5c99e7d71`; strict safe-integer validation and regression tests passed exact-head checks. |
+| 2026-12-04 | Opened Public #517 for a semantic security-manifest rule requiring native consent and approval-before-dispatch for external transfers; exact-head CI queued. |
+| 2026-12-04 | Extended Enterprise #420 to reject non-visible-ASCII snapshot format headers; exact-head cross-platform/security checks restarted. |
+| 2026-12-04 | Reconciled current open PR counts to Public 11 and Enterprise 3. No branches deleted; no release or human-testing gate changed. |
