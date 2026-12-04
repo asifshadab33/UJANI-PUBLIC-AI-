@@ -191,6 +191,7 @@ REQUIRED_ORDERED_MARKERS = {
         "let token = registration.token.clone();",
         "ensure_task_not_cancelled(&token)?;",
         "get_capability_snapshot_for_task(&token).await?",
+        "ensure_task_not_cancelled(&token)?;",
         'require_local_operation(&snapshot, "document.summarize", &mode)?;',
         "plan_task_graph(&graph, &mode, snapshot.available_memory_mb, &snapshot.capabilities)",
         "local_receipt_context(",
