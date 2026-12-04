@@ -350,7 +350,7 @@ Schema parity is not authenticated transport, live inventory, consent enforcemen
 1. Finish exact-head verification of Public #513; merge only if every required check passes and the head is unchanged.
 2. Continue Public #120 command-by-command authorization, denial-before-side-effect tests and complete receipt coverage.
 3. Continue Public #70 PDF installed-package, cancellation, navigation and recovery verification. Physical-device tests remain not run.
-4. Remediate Public RustSec advisories individually with compatible dependency updates and cross-platform regression evidence; #512 only improves diagnostics.
+4. Remediate Public RustSec advisories individually with compatible dependency updates and cross-platform regression evidence; #512 only improves diagnostics. Keep #173 as a separate coordinated AES-GCM/rand/sysinfo major-version migration: retain known-working versions until the combined API migration passes locked Rust tests, Clippy, CodeQL and Windows/macOS/Linux native and installer workflows.
 5. Complete Enterprise #353 customer-hosted verified identity and tenant-bound transaction lifecycle.
 6. Complete Enterprise #356 independently administered anti-rollback checkpoint and recovery tests.
 7. Continue Enterprise #20/#90 trusted-device, key lifecycle, service-backed telemetry and lease work without enabling dispatch.
