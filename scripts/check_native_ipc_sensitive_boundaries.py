@@ -41,6 +41,20 @@ def module_command_body(source: str, name: str) -> str:
     return source[start:end]
 
 
+def async_function_body(source: str, name: str) -> str:
+    marker = f"async fn {name}"
+    start = source.find(marker)
+    if start < 0:
+        raise ValueError(f"async helper {name} is missing")
+    signature_end = source.find("(", start)
+    if signature_end < 0:
+        raise ValueError(f"could not find async helper signature: {name}")
+    end = source.find("\n}\n", signature_end)
+    if end < 0:
+        raise ValueError(f"could not bound async helper {name}")
+    return source[start : end + 3]
+
+
 def require_order(name: str, body: str, markers: tuple[str, ...]) -> None:
     positions = []
     for marker in markers:
@@ -53,6 +67,19 @@ def require_order(name: str, body: str, markers: tuple[str, ...]) -> None:
 
 
 def check_source(source: str, folder_source: str, history_source: str) -> None:
+    picker = async_function_body(source, "await_selected_folder_picker")
+    require_order(
+        "await_selected_folder_picker",
+        picker,
+        ("tokio::select! {", "biased;", "_ = token.cancelled()", "result = picker"),
+    )
+
+    task_limiter = async_function_body(source, "await_task_with_limits")
+    require_order(
+        "await_task_with_limits",
+        task_limiter,
+        ("tokio::select! {", "biased;", "_ = token.cancelled()", "outcome = tokio::time::timeout"),
+    )
     cloud = command_body(source, "execute_cloud_ai_task")
     require_order(
         "execute_cloud_ai_task",
@@ -65,6 +92,10 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
             "reserve_cloud_tokens(",
             "cloud_gateway::execute(",
             "dispatch_started = true",
+            "tokio::select! {",
+            "biased;",
+            "_ = token.cancelled()",
+            "outcome = tokio::time::timeout",
         ),
     )
 
@@ -77,6 +108,10 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
             "native_consent::confirm_native(",
             "reserve_execution_receipt_slot(",
             "ollama::pull_model(",
+            "tokio::select! {",
+            "biased;",
+            "_ = registration.token.cancelled()",
+            "completed = tokio::time::timeout",
         ),
     )
     model_preflight = source.find("fn with_verified_model_download_preflight")
@@ -180,14 +215,21 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
         local_chat,
         (
             "ollama::validate_chat_input(",
-            "register_active_task(&control, &task_id)?;\n    let token = registration.token.clone();\n    ensure_task_not_cancelled(&token)?;",
-            "let capability_snapshot = get_capability_snapshot_for_task(&token).await?;\n    ensure_task_not_cancelled(&token)?;",
+            "let started_at_unix_ms = SystemTime::now()",
+            "register_active_task(&control, &task_id)?;\n    let token = registration.token.clone();",
+            "reserve_execution_receipt_slot(",
+            "let preflight = async",
+            "ensure_task_not_cancelled(&token)?;",
+            "let capability_snapshot = get_capability_snapshot_for_task(&token).await?;",
             "plan_local_task(",
             "ollama::list_models()",
             "if !installed_models.iter().any(|installed| installed.name == model)",
-            "MemoryReservation::acquire_queued(",
-            "reserve_execution_receipt_slot(",
+            "let reservation = resource_runtime::MemoryReservation::acquire_queued(",
+            "ensure_task_not_cancelled(&token)?;\n        Ok(reservation)",
+            "record_local_preflight_outcome(",
             "LocalTaskEngine::execute_stream(",
+            "tokio::select! {",
+            "biased;",
             "_ = token.cancelled()",
         ),
     )
