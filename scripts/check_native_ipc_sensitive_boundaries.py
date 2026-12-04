@@ -91,6 +91,10 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
             "native_consent::confirm_native(",
             "reserve_cloud_tokens(",
             "cloud_gateway::execute(",
+            "tokio::select! {",
+            "biased;",
+            "_ = token.cancelled()",
+            "outcome = tokio::time::timeout",
             "dispatch_started = true",
         ),
     )
@@ -104,6 +108,10 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
             "native_consent::confirm_native(",
             "reserve_execution_receipt_slot(",
             "ollama::pull_model(",
+            "tokio::select! {",
+            "biased;",
+            "_ = registration.token.cancelled()",
+            "completed = tokio::time::timeout",
         ),
     )
     model_preflight = source.find("fn with_verified_model_download_preflight")
