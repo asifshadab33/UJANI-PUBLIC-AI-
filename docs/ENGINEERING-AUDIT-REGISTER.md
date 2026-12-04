@@ -116,7 +116,8 @@ The descriptions below are deliberately scoped to the actual change. A PR may de
 | [PR #491](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/491) | Static policy-classification regression tests. | Static classification guard; not handler-level denial-before-side-effect proof. |
 | [PR #486](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/486) | Ordered-marker guard for cloud budget approval before persistent writes. | Narrow static regression guard; not complete #120. |
 | [PR #497](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/497) | Test that history receipts exclude prompt/output content. | Test-only privacy guard; not receipt-ledger tamper resistance or full authorization. |
-| [PR #494](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/494) | Draft RustSec reverse-dependency diagnostics in CI. | Diagnostics only; 6 ahead / 46 behind current main; superseded by fresh consolidated PR #512. Keep open only until #512 passes, then close as superseded. |\n| [PR #512](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/512) | Consolidate #73/#494 into a reusable lockfile-aware RustSec diagnostic script and one CI integration. | New current-main PR; no dependency changes or advisory suppression. Exact-head CI not yet reported at last check. |
+| [PR #494](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/494) | Draft RustSec reverse-dependency diagnostics in CI. | Diagnostics only; 6 ahead / 46 behind current main; superseded by fresh consolidated PR #512. Keep open only until #512 passes, then close as superseded. |
+| [PR #512](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/512) | Consolidate #73/#494 into a reusable lockfile-aware RustSec diagnostic script and one CI integration. | New current-main PR; no dependency changes or advisory suppression. Exact-head CI not yet reported at last check. |
 | [PR #498](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/498) | Generate CycloneDX SBOM evidence for Public Rust core, desktop Rust workspace and frontend dependencies. | Supply-chain inventory workflow/artifacts; not a runtime feature or vulnerability remediation. |
 | [PR #501](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/501) | Documentation-only sequenced engineering batches and release holds. | Planning register; does not implement application behavior. |
 | [PR #511](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/511) | This cross-chat Engineering Audit & Implementation Register. | Documentation-only; exact-head CI pending at last check. |
@@ -136,7 +137,11 @@ The descriptions below are deliberately scoped to the actual change. A PR may de
 | [#385](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/385) | Least-privileged PostgreSQL service/runtime role migration and enforcement. | Database-role hardening; not server-side principal authentication. |
 | [#412](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/412) | Bounded telemetry ingress. | Merged telemetry-ingress slice; not a live endpoint agent/fleet service. |
 | [#415](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/415) | Key-retirement failure regression and tombstone-before-delete behavior. | Key lifecycle safety fix; not a complete production key-management service. |
-| [#416](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/416) | Correct OS key-custody documentation and independent security-review gates. | Documentation/gate correction; not provider integration. |\n| [#390](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/390) | Add domain-separated cache-partition key material, monotonic freshness contract, infrastructure profile definitions, component provenance validation and evidence-based host preflight contracts. | Merged 3 Dec 2026 as `dca5be15538777ff5fc775b81a5f35793819a9dd`. Pure policy/data contracts and tests only; not a live cache, installer, infrastructure scanner or privileged remediation engine. |\n| [#392](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/392) | Add administrator/operator help guide and offline Help & Support panel/navigation. | Merged 3 Dec 2026 as `3b6c0502df99b46646d74a3dab66821c8469a1e2`. Help/onboarding only; no live backend integration. |\n| [#397](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/397) | Update Dependabot CodeQL Actions group in the CodeQL workflow. | Merged 3 Dec 2026 as `c5731430ab8758b966cac056e12420f9277bbe11`; exact-head Enterprise CI, RustSec, CodeQL and security-watch checks passed. |\n| [#407](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/407) | Document the non-duplicating P0/P1 sequence for #353/#356 and first service-backed operator-console milestone. | Merged 3 Dec 2026 as `bf4b8f7574939ca75919129fbb59d7322921b95b`. Planning documentation only; no service implementation. |
+| [#416](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/416) | Correct OS key-custody documentation and independent security-review gates. | Documentation/gate correction; not provider integration. |
+| [#390](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/390) | Add domain-separated cache-partition key material, monotonic freshness contract, infrastructure profile definitions, component provenance validation and evidence-based host preflight contracts. | Merged 3 Dec 2026 as `dca5be15538777ff5fc775b81a5f35793819a9dd`. Pure policy/data contracts and tests only; not a live cache, installer, infrastructure scanner or privileged remediation engine. |
+| [#392](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/392) | Add administrator/operator help guide and offline Help & Support panel/navigation. | Merged 3 Dec 2026 as `3b6c0502df99b46646d74a3dab66821c8469a1e2`. Help/onboarding only; no live backend integration. |
+| [#397](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/397) | Update Dependabot CodeQL Actions group in the CodeQL workflow. | Merged 3 Dec 2026 as `c5731430ab8758b966cac056e12420f9277bbe11`; exact-head Enterprise CI, RustSec, CodeQL and security-watch checks passed. |
+| [#407](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/407) | Document the non-duplicating P0/P1 sequence for #353/#356 and first service-backed operator-console milestone. | Merged 3 Dec 2026 as `bf4b8f7574939ca75919129fbb59d7322921b95b`. Planning documentation only; no service implementation. |
 
 ### Enterprise AI — open/incomplete PRs and tracked issues
 
@@ -176,7 +181,8 @@ GitHub compare results below compare each PR head to the repository's current `m
 | #501 | `main` | 2 ahead / 7 behind | `docs/ENGINEERING-BATCH-PLAN-2026-11-30.md` | Documentation-only batch plan. |
 | #487 | `security/curve25519-dalek-5.1.0-20261130` | 8 ahead / 46 behind | `ci.yml`, `history.rs`, security map, receipt checker | Stacked and substantially behind main; reconcile with #510 before any reuse. It must not be treated as an independent new implementation of the history classification fix. |
 | #484 | `main` | 8 ahead / 50 behind | `lib.rs`, security map and related check scripts | Stale/behind; review unique diff and rebase only after checking overlap with #120 and other receipt work. |
-| #494 | `main` | 6 ahead / 46 behind | `.github/workflows/ci.yml` | Draft diagnostic workflow, superseded by #512; close only after #512 passes. |\n| #512 | `main` | 2 ahead / 0 behind | `.github/workflows/ci.yml`, `scripts/report_rustsec_reverse_dependencies.sh` | Fresh consolidated diagnostics PR; exact-head checks pending. |
+| #494 | `main` | 6 ahead / 46 behind | `.github/workflows/ci.yml` | Draft diagnostic workflow, superseded by #512; close only after #512 passes. |
+| #512 | `main` | 2 ahead / 0 behind | `.github/workflows/ci.yml`, `scripts/report_rustsec_reverse_dependencies.sh` | Fresh consolidated diagnostics PR; exact-head checks pending. |
 | #511 | `main` | 2 ahead / 0 behind | `docs/ENGINEERING-AUDIT-REGISTER.md` | Canonical register PR; updated with the open-PR inventory. Exact-head checks still required. |
 
 ### Enterprise AI
@@ -190,7 +196,9 @@ GitHub compare results below compare each PR head to the repository's current `m
 | #392 | `main` | 4 ahead / 5 behind | `README.md`, operator-console `index.html`, help guide | Help/onboarding UI and docs; confirm exact-head CI and avoid implying live backend integration. |
 | #407 | `main` | 2 ahead / 5 behind | `docs/ENTERPRISE-P0-P1-IMPLEMENTATION-PLAN.md` | Documentation-only sequencing plan. |
 | #399 | `main` | 3 ahead / 69 behind | `Cargo.lock`, policy `Cargo.toml`, `os_keyring_integrity_provider.rs` | AES-GCM 0.10.3→0.11.1 dependency migration; substantially stale and not mergeable. Rebase/compatibility and cross-platform validation required. |
-| #417 | `main` | 1 ahead / 4 behind | `docs/ENGINEERING-AUDIT-REGISTER.md` | Stale-base pointer PR; superseded by #418. |\n| #418 | `main` | 1 ahead / 0 behind | `docs/ENGINEERING-AUDIT-REGISTER.md` | Fresh-main pointer PR; CI pending; merge after Public #511. |\n| #419 | `main` | 1 ahead / 0 behind | `.github/workflows/sbom.yml` | Fresh-main SBOM workflow; both push-triggered SBOM generation and PR CI must pass; inspect artifact/checksum evidence. |
+| #417 | `main` | 1 ahead / 4 behind | `docs/ENGINEERING-AUDIT-REGISTER.md` | Stale-base pointer PR; superseded by #418. |
+| #418 | `main` | 1 ahead / 0 behind | `docs/ENGINEERING-AUDIT-REGISTER.md` | Fresh-main pointer PR; CI pending; merge after Public #511. |
+| #419 | `main` | 1 ahead / 0 behind | `.github/workflows/sbom.yml` | Fresh-main SBOM workflow; both push-triggered SBOM generation and PR CI must pass; inspect artifact/checksum evidence. |
 
 **Branch safety rule:** A GitHub `mergeable=true` flag is not a substitute for current-main comparison, dependency-base understanding, exact-head CI and file-overlap review. Never retarget stacked PRs blindly. Where two branches touch the same security files, serialize reconciliation and retain the narrowest unique diff. Do not delete branches as a cleanup method.
 
@@ -241,8 +249,17 @@ For every new development session:
 
 | Date | Change |
 |---|---|
-| 2026-12-03 | Initial consolidated cross-chat register created from prior audits, current repository documentation and issue/PR evidence. |\n| 2026-12-03 | Open-PR inventory refreshed: 13 Public AI and 8 Enterprise AI open PRs; table descriptions corrected/expanded to cover all currently open PRs. |\n| 2026-12-03 | Compared all 21 open PR heads to current main; recorded ahead/behind counts, unique diffs and stacked-base warnings in §5.1. |\n| 2026-12-03 | Opened Public PR #512 from current main to consolidate the overlapping #73/#494 RustSec diagnostic workflows; both older PRs marked superseded pending #512 CI. |\n| 2026-12-03 | Opened Enterprise PR #418 from current main to replace stale-base pointer PR #417; merge is gated on Public #511. |\n| 2026-12-03 | Opened Enterprise PR #419 from current main to consolidate the SBOM workflow from stacked PR #394; exact SBOM artifact validation required before merge. |
-| 2026-12-03 | Public PR #510 merged at `7694916bed3b60f41e1320a6c17ebee76a686004`; corrected history-list IPC policy classification. Exact-head CI and named security/compatibility checks passed; unsigned preview installer job skipped by policy. |\n| 2026-12-03 | Enterprise PR #390 merged at `dca5be15538777ff5fc775b81a5f35793819a9dd`; added pure cache-partition/freshness and Infrastructure Shield profile/preflight contracts. |\n| 2026-12-03 | Enterprise PR #392 merged at `3b6c0502df99b46646d74a3dab66821c8469a1e2`; added operator help guide and offline help navigation. |\n| 2026-12-03 | Enterprise PR #407 merged at `bf4b8f7574939ca75919129fbb59d7322921b95b`; documented P0/P1 sequencing only. |\n| 2026-12-03 | Enterprise PR #397 merged at `c5731430ab8758b966cac056e12420f9277bbe11`; updated CodeQL Actions dependencies. Exact-head CI, RustSec, CodeQL and security-watch checks passed. |
+| 2026-12-03 | Initial consolidated cross-chat register created from prior audits, current repository documentation and issue/PR evidence. |
+| 2026-12-03 | Open-PR inventory refreshed: 13 Public AI and 8 Enterprise AI open PRs; table descriptions corrected/expanded to cover all currently open PRs. |
+| 2026-12-03 | Compared all 21 open PR heads to current main; recorded ahead/behind counts, unique diffs and stacked-base warnings in §5.1. |
+| 2026-12-03 | Opened Public PR #512 from current main to consolidate the overlapping #73/#494 RustSec diagnostic workflows; both older PRs marked superseded pending #512 CI. |
+| 2026-12-03 | Opened Enterprise PR #418 from current main to replace stale-base pointer PR #417; merge is gated on Public #511. |
+| 2026-12-03 | Opened Enterprise PR #419 from current main to consolidate the SBOM workflow from stacked PR #394; exact SBOM artifact validation required before merge. |
+| 2026-12-03 | Public PR #510 merged at `7694916bed3b60f41e1320a6c17ebee76a686004`; corrected history-list IPC policy classification. Exact-head CI and named security/compatibility checks passed; unsigned preview installer job skipped by policy. |
+| 2026-12-03 | Enterprise PR #390 merged at `dca5be15538777ff5fc775b81a5f35793819a9dd`; added pure cache-partition/freshness and Infrastructure Shield profile/preflight contracts. |
+| 2026-12-03 | Enterprise PR #392 merged at `3b6c0502df99b46646d74a3dab66821c8469a1e2`; added operator help guide and offline help navigation. |
+| 2026-12-03 | Enterprise PR #407 merged at `bf4b8f7574939ca75919129fbb59d7322921b95b`; documented P0/P1 sequencing only. |
+| 2026-12-03 | Enterprise PR #397 merged at `c5731430ab8758b966cac056e12420f9277bbe11`; updated CodeQL Actions dependencies. Exact-head CI, RustSec, CodeQL and security-watch checks passed. |
 
 ## 10. Next reconciliation items
 
@@ -418,3 +435,109 @@ No branch was deleted. PR #518 was closed without merge because its documentatio
 - Prefer real platform validation when available. Where unavailable, preserve explicit UNKNOWN/NOT RUN states and avoid claiming release readiness.
 - Keep the self-audit separate from test scores. Human testing remains prohibited until both independent self-audits reach at least 7.0/10.
 
+
+
+## 12. Latest cross-repository reconciliation — 4 December 2026
+
+This section supersedes the older open-PR counts and branch-status snapshots above. Those earlier tables are retained as dated history; use this section for the latest state recorded in this reconciliation. Exact-head checks must still be refreshed before any merge.
+
+### Current repository heads
+
+| Repository | Current `main` SHA | Latest CI evidence |
+|---|---|---|
+| Public AI | `1aeff9f82ffe7466fd9a09b305739ab37447f09a` | Main CI, CodeQL and IPC parity were green at the previous refresh. New PRs below are not yet merged. |
+| Enterprise AI | `a20452fedb620d52a718044d816041fd92536d5e` | PR #423 exact-head Enterprise CI, SBOM, RustSec, CodeQL and security-watch checks passed before merge. RustSec still reports allowed warnings. |
+
+### Current open PR inventory
+
+GitHub's latest open-PR query returned **12 Public AI PRs and 1 Enterprise AI PR**.
+
+#### Public AI
+
+| PR | What it represents | Current treatment |
+|---|---|---|
+| [#530](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/530) | Cargo-generated update of desktop `pin-project-lite` from yanked 0.2.18 to 0.2.19. | Lockfile-only; isolated workflow generated the update and `cargo metadata --locked` passed. Full Windows/macOS/Linux CI, RustSec, CodeQL and filesystem handle-race checks pending. Does not fix other advisories. |
+| [#533](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/533) | This refresh of the canonical cross-project register, including 4 December PR/issue inventory and feature gates. | Documentation-only; CI checks pending. |
+| [#538](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/538) | Recreates the missing static high-risk IPC policy-classification test from stale #491, with stronger parser coverage and additional mutation commands. | Test-only; current-main PR; CI pending. Does not complete runtime authorization #120. |
+| [#527](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/527) | Adds a history receipt metadata privacy test proving prompt/output content is not serialized into receipt metadata. | Test and map/checker evidence only; exact-head CI still pending. Replaces the useful part of stale #497 after merge. |
+| [#526](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/526) | Records metadata-only local inference preflight outcomes before local capability/model/resource discovery and checks cancellation after queue admission. | Runtime code plus receipt privacy/timeout and static-order tests. Exact-head Windows/macOS/Linux, RustSec, CodeQL, Android and installer checks pending. Review receipt failure paths before merge. |
+| [#525](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/525) | Adds a static ordered-marker guard for cloud-budget increase confirmation before receipt reservation and database mutation. | Held: branch is behind current main and overlaps security-map/receipt-checker files changed by #526/#527. Do not merge concurrently; replay on fresh main after those PRs land if still absent. |
+| [#501](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/501) | Older Public engineering batch-plan document. | Historical documentation; canonical cross-project register is now the source of truth. Do not merge without a unique content review. |
+| [#497](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/497) | Older history receipt privacy test branch stacked on a dependency/security branch. | Superseded by fresh-main #527 for the test-only privacy slice; close after #527 merges, preserving the branch. |
+| [#493](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/493) | Privacy-minimised Security Watch notification metadata contract. | Contract/DTO and serialization tests only; no notification transport, provider, queue, retry, destination verification or delivery UI. Reconcile its old-base diff before merge. |
+| [#491](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/491) | Static native IPC policy-classification regression tests. | Useful guard only; does not complete handler-by-handler denial-before-side-effect audit #120. |
+| [#488](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/488) | Native IPC runtime authorization audit gate documentation. | Documentation only; full runtime audit remains open. |
+| [#484](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/484) | Older local AI preflight receipt implementation. | Draft/old-base branch; compare against fresh-main #526 and close as superseded only after #526 is merged. Preserve branch. |
+
+#### Enterprise AI
+
+Recently merged: [PR #423](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/423) merged on 4 December 2026 as `a20452fedb620d52a718044d816041fd92536d5e`. It refreshed the historical batch plan's pointer to this register and clarified the exact scope of merged #391/#383; documentation only.
+
+| PR | What it represents | Current treatment |
+|---|---|---|
+| [#424](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/424) | Cargo-generated update of `pin-project-lite` from yanked 0.2.18 to 0.2.19 in both Enterprise lockfiles. | Lockfile-only; other package blocks verified unchanged. Exact-head locked tests, RustSec, CodeQL and platform CI pending; zbus advisories remain. |
+
+### Current issue and feature gates
+
+| Area | Current evidence | Remaining requirement |
+|---|---|---|
+| Public IPC authorization (#120) | 45-command source map and targeted fixes/tests; #510 and #513 correct identified history side-effect ordering/classification. | Complete each command's caller authority, scope, consent, preflight, first side effect, cancellation, receipt and denial-test matrix. Static checks are not full authorization proof. |
+| Public PDF reliability (#70) | Linux sidecar source has bounded input/output, resource limits, syscall/path restrictions, timeout and truncation rejection. Android and non-Linux desktop paths explicitly return unsupported. | Installed-package navigation/freeze/recovery matrix and Linux device enforcement remain NOT RUN. Do not claim Windows/macOS PDF extraction. |
+| Public dependency remediation (#73) | #530 addresses the yanked `pin-project-lite` lock entry only. | Full PR matrix; remaining zbus-family advisories and other dependency warnings require separate compatible updates. |
+| Enterprise tenant identity (#353) and service (#90) | Authenticated-principal/route-authorization foundations and PostgreSQL tenant tests exist; no deployed authenticated OIDC/HTTPS host. | Production identity provider, tenant-bound service transaction, durable audit sink, live tenant repositories and independent security review. |
+| Enterprise trusted devices/leases (#20) | Device-trust registry and reservation-ledger primitives exist; telemetry ingress remains default-deny. | Complete enrollment/rotation/revocation, authenticated lease acquire/renew/release, replay/clock-skew protection and receiver-side authorization tests. |
+| Enterprise independent consent anchor (#356) | ADR and snapshot-anchor foundations exist. | Separately administered monotonic anchor provider, conditional append, recovery/rotation and adversarial rollback/replay testing. |
+| Enterprise dependency remediation (#414) | Both Enterprise lockfiles contain yanked `pin-project-lite 0.2.18`; current RustSec also reports three unmaintained zbus-family crates. | Cargo-generated 0.2.19 lock refresh, then separate keyring-core/platform-store migration analysis; a blind keyring major-version bump does not remove all zbus warnings. |
+
+### Cross-chat operating rule
+
+Before any new implementation, compare its files and behavior against current `main`, all open PR heads and the feature/issue rows above. Keep one canonical implementation per feature, separate test/documentation PRs from runtime feature PRs, and record the exact commit and check evidence here after each merge. A merged PR is not a completed product feature unless the feature's integration and platform acceptance criteria are also satisfied.
+
+Remote worker execution, Collective Defence actions, autonomous security changes and unverified PDF extraction remain disabled until their documented gates pass.
+
+
+## 14. Live PR refresh — 4 December 2026, after further parallel batches
+
+This section supersedes the open-PR counts in Sections 12 and 13. It reflects the latest open-PR inventory at this refresh. Historical counts and older branch notes are retained only for traceability.
+
+### 14.1 Current main heads
+
+| Repository | Current main SHA | Latest post-merge state |
+|---|---|---|
+| Public AI | `1aeff9f82ffe7466fd9a09b305739ab37447f09a` | PR #498 SBOM workflow merged. Post-merge CI, CodeQL and SBOM workflows were queued at the last read; main completion remains pending. |
+| Enterprise AI | `a20452fedb620d52a718044d816041fd92536d5e` | Enterprise #423 documentation update merged. PR-head CI, PostgreSQL 16/17 tenant tests, Windows/macOS/Linux policy tests, CodeQL, RustSec and SBOM passed; post-merge main workflows were queued at the last read. |
+
+### 14.2 Additional current Public PRs
+
+| PR | What it represents | Status / limits |
+|---|---|---|
+| [#535](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/535) | Fresh-main privacy-minimised Security Watch notification metadata module and versioned local preference contracts. | Typed contract/tests only. No email address, provider, credentials, destination verification, delivery queue, retry, background worker or UI. #183 remains open. |
+| [#538](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/538) | Fresh-main high-risk native IPC policy classification regression. Covers cloud/model transfer, selected-folder reads, security-provider queries, persistent mutations, PDF/folder/local-AI/cancellation and peer-preview classes; checks every string-literal match arm and rejects duplicates/unrecognized classes. | Static classification only, automatically discovered by existing Python unittest CI. It is stronger than duplicate PRs #529/#536; those duplicates were closed without merge. Does not prove handler runtime authorization. Current exact head after ReadOnly coverage addition: `49109651d5a11e56268f75a8f3f48372d6f8ee0a`; exact-head CI pending. |
+| [#537](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/537) | Fresh-main native IPC authorization checklist, updated to distinguish global invoke filtering, policy/manifest parity, source-order guards and handler-level runtime authorization. | Documentation only; #120 remains open. Exact head `176e165a05ae9f8af2618310ffa2a8337283db04`; exact-head CI pending. |
+| [#534](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/534) | Windows/macOS native regression test that PDF extraction remains unavailable while filesystem-and-network sandbox enforcement is unverified. | Fail-closed regression only; does not implement a sandbox, fix the external freeze or satisfy installed-package tests. Exact head `f533b8563f63b1a69f8a8a416e44c5b9c33abdb3`; exact-head CI pending. |
+| [#528](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/528) | Ordered source guard for cloud-budget increase approval, decline/cancel/timeout handling, receipt reservation and transactional update. | Static guard only; runtime confirmation and DB compare/recheck already exist. Exact head `915aaa57abba25ba4a4cf8f9bb2b8e86800ada16`; exact-head CI pending. |
+| [#526](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/526) | Local inference metadata-only preflight outcome receipts and cancellation recheck after resource queue admission. | Runtime change + tests/guards; exact head `12bd4ed7da2acf1cc978d39ae7c021be1964a864`; CI jobs queued/in progress at last read. Does not finish #120. |
+| [#527](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/527) | History receipt privacy regression proving prompt/output strings are not serialized into history receipt metadata. | Test-only; exact head `37a7a4926926bbf8bfc54b04555550a613f81839`; CI jobs queued/in progress at last read. |
+| [#530](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/530) | Cargo-generated desktop lockfile refresh of yanked `pin-project-lite 0.2.18` to `0.2.19`. | Only the desktop Cargo.lock is changed; Cargo metadata was verified with `--locked`. The diff includes a Cargo-generated dependency-list ordering change. This fixes the yanked entry only, not the remaining RustSec warnings. Exact-head CI pending. |
+| [#533](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/533) | Canonical register refresh, including correction of 17 literal newline sequences that had broken Markdown table rendering. | Documentation only. This is the selected register PR; its latest addendum will record the current live PR inventory. |
+
+### 14.3 Enterprise dependency PR
+
+[Enterprise #424](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/424) updates both Enterprise lockfiles from yanked `pin-project-lite 0.2.18` to `0.2.19`, generated by Cargo. Its declared evidence says `cargo metadata --locked` succeeded for both workspaces and every other package block is unchanged. Exact-head Enterprise policy/HTTP adapter CI, PostgreSQL 16/17, RustSec, CodeQL and SBOM were queued at the last read. This does not resolve the three unmaintained zbus-family warnings; issue #414 remains open.
+
+### 14.4 Open PR counts and stale-branch handling
+
+At this refresh, the current user's open-PR inventory returned **15 Public AI PRs** and **1 Enterprise AI PR**. Public includes #73 diagnostics, #484, #488, #491, #497, #526–#528, #530, #533–#535, #537–#538 and the remaining existing notification/IPC work. Enterprise's only returned open PR is #424.
+
+The following stale PRs are waiting for their fresh-main replacements to pass before closure: #484 → #526; #497 → #527; #491 → #538; #488 → #537. Do not merge their old stacked branches. Duplicate PRs #529, #532 and #536 were closed without merge; their branches remain preserved. Public #531 is a duplicate audit-register refresh and is to be closed in favour of this PR #533 after the register update is reconciled. No branches are deleted.
+
+### 14.5 Current work gates
+
+- Public #120 remains incomplete: the command-classification test, inventory parity, source-order guards and targeted fixes are not a substitute for handler-level authorization and denial-before-side-effect tests.
+- Public #70 remains open: #534 only protects the Windows/macOS fail-closed gate. Installed-package B-01–B-10 and D-01–D-07 remain NOT RUN; Linux device enforcement and the external freeze reproduction remain unverified.
+- Public #73 remains open: #530 addresses one yanked lock entry; the RustSec reverse-dependency diagnostics PR is separate and does not remediate advisories.
+- Enterprise #414 remains open: #424 addresses the yanked `pin-project-lite` version only. The `zbus_names`, `zvariant` and `zvariant_derive` maintenance warnings still require a coordinated keyring/Secret Service migration with platform validation.
+- Enterprise #353/#90 remain open: #423 is documentation only. No production OIDC/HTTPS host, verified tenant transaction binding or durable audit service has been deployed.
+- Enterprise #356/#20 remain open: no independent monotonic consent anchor or production trusted-device/lease lifecycle exists.
+
+**Evidence rule:** update this register only from exact PR heads and current main commits. Mark queued/in-progress workflows as pending, hosted CI as CI evidence only, and device/installed/customer-hosted tests as NOT RUN until their actual evidence is attached.
