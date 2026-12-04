@@ -91,11 +91,11 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
             "native_consent::confirm_native(",
             "reserve_cloud_tokens(",
             "cloud_gateway::execute(",
+            "dispatch_started = true",
             "tokio::select! {",
             "biased;",
             "_ = token.cancelled()",
             "outcome = tokio::time::timeout",
-            "dispatch_started = true",
         ),
     )
 
