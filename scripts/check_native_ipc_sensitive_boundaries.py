@@ -206,7 +206,9 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
             "local_receipt_context(",
             "run_managed_task_registered(",
         ),
-    )    # History listing can create the database, migrate legacy rows and prune
+    )
+
+    # History listing can create the database, migrate legacy rows and prune
     # expired entries. Probe settings read-only first, then reserve the receipt
     # before the first mutating open().
     history_list = module_command_body(history_source, "list_task_history")
