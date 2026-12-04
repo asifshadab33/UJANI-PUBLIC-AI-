@@ -630,9 +630,26 @@ mod selected_folder_picker_cancellation_tests {
             .find("let Some(folder) = selected else")
             .expect("folder import must handle a cancelled picker result");
         let post_picker_capability = import_source[selected_folder..]
-            .find("get_capability_snapshot_for_task")
+            .find("folder_import_capability_snapshot")
             .map(|offset| selected_folder + offset)
-            .expect("folder import must revalidate capabilities after selection");
+            .expect("folder import must refresh capabilities after selection");
+
+        // The helper intentionally avoids an Ollama health probe for analysis-only
+        // imports, but uses a full snapshot when the user explicitly selected a model.
+        let capability_helper = import_source
+            .find("async fn folder_import_capability_snapshot")
+            .expect("folder import capability helper is missing");
+        let helper_body = &import_source[capability_helper..];
+        let model_gate = helper_body
+            .find("folder_import_needs_model_runtime")
+            .expect("model-backed imports must be distinguished");
+        let full_snapshot = helper_body
+            .find("get_capability_snapshot_for_task")
+            .expect("model-backed imports must use a full capability snapshot");
+        let analysis_snapshot = helper_body
+            .find("get_selected_folder_capability_snapshot_for_task")
+            .expect("analysis-only imports must use a lightweight capability snapshot");
+        assert!(model_gate < full_snapshot && model_gate < analysis_snapshot);
         let traversal = import_source
             .find("collect_selected_folder(&folder")
             .expect("folder import traversal entry point is missing");
