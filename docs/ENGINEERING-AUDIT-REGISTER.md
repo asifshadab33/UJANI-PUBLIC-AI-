@@ -282,7 +282,7 @@ No unmerged branch was deleted. No release was published.
 
 **PR #513 — [receipt history listing before database creation](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/513)**
 
-Current PR head at this reconciliation: `cfc3af8986f88e29f36f4308fe839353fa411d50`.
+Current PR head at this reconciliation: `ee62ece5d351d826eca5a6661c38eb67a458367c`.
 
 Finding: `history::list_task_history` previously called the mutating `open()` helper before reserving its local execution receipt. That helper can create the application-data directory, SQLite database and schema. The first persistent side effect could therefore precede receipt reservation.
 
@@ -295,13 +295,13 @@ Change proposed:
 - Add `history.rs` to both pull-request and push path filters for the IPC guard workflow.
 
 Exact-head workflow state:
-- Native IPC policy manifest parity: passed — run 47246163655.
-- Security-sensitive change watch: passed — run 47246163614.
-- UJANI CI: in progress — run 47246163652.
-- CodeQL: in progress — run 47246163594.
-- Installer size audit: in progress — run 47246163811.
-- Android ARM64 compatibility: in progress — run 47246163753.
-- Unsigned preview installer workflow: skipped by workflow conditions.
+- Native IPC policy manifest parity: passed — run 47246371528.
+- Security-sensitive change watch: passed — run 47246371437.
+- UJANI CI: in progress — run 47246371374.
+- CodeQL: in progress — run 47246371566.
+- Installer size audit: in progress — run 47246371340.
+- Android ARM64 compatibility: in progress — run 47246371307.
+- Unsigned preview installer workflow: skipped by workflow conditions — run 47246371342.
 
 Do not merge #513 until all required exact-head checks finish successfully and the head remains unchanged. Earlier checks on superseded heads are not acceptance evidence for this head.
 
