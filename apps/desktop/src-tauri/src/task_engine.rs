@@ -680,6 +680,20 @@ pub(crate) async fn extract_pdf_isolated(_data: Vec<u8>) -> Result<String, Strin
     Err("PDF extraction is temporarily unavailable on this platform because UJANI has not yet verified a filesystem-and-network sandbox for the PDF worker. Other local features remain available.".into())
 }
 
+#[cfg(all(test, not(any(target_os = "android", target_os = "linux"))))]
+mod unsupported_pdf_platform_tests {
+    use super::extract_pdf_isolated;
+
+    #[tokio::test]
+    async fn extraction_stays_disabled_without_a_verified_filesystem_and_network_sandbox() {
+        let error = extract_pdf_isolated(Vec::new())
+            .await
+            .expect_err("unsupported desktop platforms must fail closed");
+        assert!(error.contains("not yet verified"));
+        assert!(error.contains("filesystem-and-network sandbox"));
+    }
+}
+
 /// Split at UTF-8 boundaries, preferring whitespace so multi-stage summarisation
 /// never cuts a Unicode code point in half.
 fn split_document_chunks(content: &str) -> Vec<&str> {
