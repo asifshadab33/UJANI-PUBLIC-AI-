@@ -82,7 +82,7 @@ class NativeIpcPolicyClassificationTests(unittest.TestCase):
     def test_policy_parser_covers_all_classified_match_arms(self) -> None:
         body = security_map.rust_function_body(self.source, "ipc_command_policy")
         arm_pattern = re.compile(
-            r'((?:"[A-Za-z_]\w*"\s*\|?\s*)+)=>\s*([A-Za-z_]\w*)\\b',
+            r'((?:"[A-Za-z_]\w*"\s*\|?\s*)+)=>\s*([A-Za-z_]\w*)\b',
             re.MULTILINE,
         )
         all_arms: dict[str, str] = {}
