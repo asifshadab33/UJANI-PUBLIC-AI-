@@ -149,6 +149,23 @@ REQUIRED_ORDERED_MARKERS = {
         "if dispatch_started",
         "record_cloud_preflight_outcome",
     ),
+    ("history.rs", "set_task_history_enabled"): (
+        "spawn_blocking",
+        "settings_read_only(&inspect_app)",
+        "skip_disabled_history_write",
+        "native_consent::confirm_native",
+        "with_local_state_receipt",
+        "let db = open(&app)?",
+    ),
+    ("history.rs", "save_task_history"): (
+        "validate_history_values(",
+        "settings_read_only(&app)?",
+        "require_history_enabled(&current_settings)?",
+        "history_receipt_metadata(",
+        "with_local_state_receipt",
+        "let mut db = open(&app)?",
+        "if !is_enabled(&db)?",
+    ),
     ("lib.rs", "execute_local_ai_task"): (
         "let registration = register_active_task(&control, &task_id)?;",
         "let token = registration.token.clone();",
@@ -397,6 +414,10 @@ def main() -> None:
             "failed_fresh_capability_lookup_prevents_folder_read_start",
             "optional_model_identifier_allows_analysis_only_and_valid_models",
             "optional_model_identifier_rejects_path_like_and_malformed_values",
+        ),
+        "history.rs": (
+            "save_history_disabled_preflight_does_not_create_missing_storage",
+            "disabling_already_disabled_history_is_a_noop_without_creating_storage",
         ),
         "security_store.rs": ("immediate_local_state_transaction_commits_and_rolls_back",),
     }

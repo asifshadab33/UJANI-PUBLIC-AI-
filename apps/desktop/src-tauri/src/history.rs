@@ -408,6 +408,19 @@ fn settings_read_only(app: &AppHandle) -> Result<HistorySettings, String> {
     settings_read_only_at_path(&path)
 }
 
+fn require_history_enabled(settings: &HistorySettings) -> Result<(), String> {
+    if settings.enabled {
+        Ok(())
+    } else {
+        Err("Task history is disabled.".into())
+    }
+}
+
+/// A repeated request to disable already-disabled history is a true no-op.
+fn skip_disabled_history_write(settings: &HistorySettings, requested_enabled: bool) -> bool {
+    !requested_enabled && !settings.enabled
+}
+
 #[cfg(test)]
 fn save(db:&mut Connection,prompt:&str,output:&str,mode:&str,model:&str,kind:&str,created_at:i64)->Result<i64,String>{
  if !is_enabled(db)? { return Err("Task history is disabled.".into()); }
@@ -442,6 +455,20 @@ pub async fn set_task_history_enabled(
     app: AppHandle,
     enabled_value: bool,
 ) -> Result<HistorySettings, String> {
+    // A repeated disable on a fresh install must not create app-data storage,
+    // initialise SQLite or reserve a receipt merely to persist the existing default.
+    if !enabled_value {
+        let inspect_app = app.clone();
+        let current_settings = tauri::async_runtime::spawn_blocking(move || {
+            settings_read_only(&inspect_app)
+        })
+        .await
+        .map_err(|error| format!("History settings inspection worker failed: {error}"))??;
+        if skip_disabled_history_write(&current_settings, enabled_value) {
+            return Ok(current_settings);
+        }
+    }
+
     // Enabling persistent prompt/result recording is a privacy-sensitive opt-in.
     // The native confirmation must precede receipt reservation, vault access,
     // legacy-row migration and the settings write. Disabling remains immediate.
@@ -488,8 +515,12 @@ pub fn save_task_history(
     model: String,
     kind: String,
 ) -> Result<i64, String> {
-    // Reject unbounded IPC input before receipt reservation or any content-derived work.
+    // Reject unbounded IPC input before any state inspection or receipt work.
     validate_history_values(&prompt, &output, &mode, &model, &kind)?;
+    // A disabled or not-yet-created history store must remain read-only. Do not
+    // reserve a receipt or call the create-capable open() path for a rejected save.
+    let current_settings = settings_read_only(&app)?;
+    require_history_enabled(&current_settings)?;
     let input = history_receipt_metadata(&mode, &model, &kind, prompt.len(), output.len())?;
     crate::with_local_state_receipt(&app, "history.entry.create", &input, || {
         let mut db = open(&app)?;
@@ -634,7 +665,34 @@ pub async fn clear_task_history(app: AppHandle) -> Result<(), String> {
   assert!(settings_read_only_at_path(&path).unwrap().enabled);
   fs::remove_dir_all(directory).unwrap();
  }
- fn test_key()->[u8;32]{crate::os_random_bytes::<32>().expect("OS CSPRNG should be available in tests")}
+ #[test]
+  fn save_history_disabled_preflight_does_not_create_missing_storage() {
+   let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+   let directory = std::env::temp_dir().join(format!("ujani-history-save-preflight-{nonce}"));
+   fs::create_dir_all(&directory).unwrap();
+   let path = directory.join("task-history.sqlite3");
+
+   let current_settings = settings_read_only_at_path(&path).unwrap();
+   assert!(require_history_enabled(&current_settings).is_err());
+   assert!(!path.exists(), "a rejected history save must not create the database");
+
+   fs::remove_dir_all(directory).unwrap();
+  }
+
+  #[test]
+  fn disabling_already_disabled_history_is_a_noop_without_creating_storage() {
+   let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+   let directory = std::env::temp_dir().join(format!("ujani-history-disable-noop-{nonce}"));
+   let path = directory.join("task-history.sqlite3");
+   let settings = settings_read_only_at_path(&path).unwrap();
+   assert!(skip_disabled_history_write(&settings, false));
+   assert!(!skip_disabled_history_write(&settings, true));
+   assert!(!directory.exists(), "a repeated disable must not create app-data storage");
+   let enabled = HistorySettings { enabled: true, ..settings };
+   assert!(!skip_disabled_history_write(&enabled, false));
+  }
+
+  fn test_key()->[u8;32]{crate::os_random_bytes::<32>().expect("OS CSPRNG should be available in tests")}
  fn metadata<'a>(mode:&'a str,model:&'a str,kind:&'a str,created_at:i64)->HistoryMetadata<'a>{
   HistoryMetadata{mode,model,kind,created_at}
  }
