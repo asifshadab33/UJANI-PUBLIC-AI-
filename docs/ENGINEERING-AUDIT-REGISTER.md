@@ -648,3 +648,32 @@ The canonical register itself is now merged through PR [#547](https://github.com
 Superseded old PRs were closed **without merging** and their branches retained: #543 → #548, #545 → #549, #538 → #550, #537 → #551, #544 → #547. No branches were deleted. PR #546 and #535 remain open but must be rebased after #548 because they touch shared checker/lib.rs files respectively.
 
 Merged dependency status remains: Public #530 at main commit `503f7f0253c6e2cfbf81cff49f994c9a610ad94a`; Enterprise #424 at main commit `1102e2bd8ccfbce58f937ea80d16377decf90718`. Both Enterprise lockfiles and the Public desktop lockfile now use `pin-project-lite 0.2.19`. Remaining zbus maintenance warnings are not resolved.
+
+
+## 17. Integration and A–E batch update — 4 December 2026
+
+### Cross-repository integration evidence
+
+- Public and Enterprise currently contain byte-identical blobs for `schemas/shared-contract-manifest-v1.json` (blob SHA `3115010d11953e6b8de4a454139070e475551da5`), `schemas/personal-enterprise-task-contract-v1.schema.json` (blob SHA `566a0d72babd58636a3ef40e55b5c44168776522`) and `scripts/validate_personal_enterprise_task_contract.py` (blob SHA `d24164e6a69912f7504043440116b2f18a2a0f0c`). This establishes artefact parity, not end-to-end runtime integration.
+- The legacy Public peer envelope v2 and Enterprise WorkloadManifest v1 remain non-wire-compatible. Shared task-contract v1 is a separate protocol; no implicit translation exists.
+- Public [#557](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/557) and Enterprise [#426](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/426) add matching integration readiness matrices. Documentation only; exact-head CI was queued at review.
+- Public [#559](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/559) and Enterprise [#427](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/427) add identical automatically discovered tests verifying strict JSON manifest parsing, safe artifact paths, existence and Git blob SHA-1 pins. Exact-head CI was queued; not yet merged or passed at this snapshot.
+- Integration blockers: authenticated principal-to-tenant mapping (#353/#90), independently administered consent rollback anchor (#356), dual consent/revocation (#39), atomic nonce/idempotency + consent + lease admission, authenticated transport/receiver binding, monotonic status/cancellation, signed worker/organisation-bound receipts and output byte/digest verification, live inventory projection and customer deployment acceptance.
+
+### Active exact-head work and check boundaries
+
+- Public [#548](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/548) — local preflight/history receipt hardening; main advanced by one documentation-only commit after its base, so compare/revalidate before merge. Exact-head Rust/native/Android/CodeQL/SBOM/installer checks were queued. Do not count as passed.
+- Public [#549](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/549) — Linux-only PDF worker and fail-closed unsupported platforms; main advanced by one documentation-only commit after its base. Exact-head CI/CodeQL/SBOM/Android/installer checks queued. Does not satisfy PDF installed-package freeze/recovery tests or Windows/macOS isolation; #70 remains open.
+- Public #550/#551 — fresh-main static IPC policy test and authorization checklist; classification/documentation only, not runtime authorization. #120 remains open.
+- Enterprise [#425](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/425) — test-only route/body binding before lease mutation. All exact-head checks were queued; do not count as passed. It does not complete device enrollment/revocation or production HTTP/OIDC lifecycle.
+- Enterprise #399 remains stale/unmergeable; do not merge the AES-GCM migration without a fresh-main cryptographic API review.
+
+### Current main heads at this update
+
+- Public AI: `d15abd66eadf17763d503aa802ee7a571685e90d`.
+- Enterprise AI: `1102e2bd8ccfbce58f937ea80d16377decf90718`.
+- Public main CI checks were queued; Enterprise current-main policy/platform/PostgreSQL/RustSec/SBOM checks reported success. Branch protection remains disabled on both repositories; Public #447 and Enterprise #351 remain open. No repository settings were changed.
+
+### Human/customer gates
+
+Customer OIDC provider and tenant mapping, KMS/HSM/key custody, independent consent-anchor provider, TLS/mTLS trust roots, data classification/retention, deployment targets and supported OS isolation profiles require customer/owner choices and independent security review. Until those are supplied, continue provider-neutral contracts and tests; do not fabricate production services or enable remote execution/Collective Defence.
