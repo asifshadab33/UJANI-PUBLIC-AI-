@@ -20,7 +20,7 @@
     "test:first-run-guide": "node --test src/firstRunGuidePreference.test.js"
   },
   "dependencies": {
-    "@tauri-apps/api": "^2.12.5",
+    "@tauri-apps/api": "^2.13.0",
     "lucide-react": "^1.79.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
