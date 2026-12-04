@@ -630,3 +630,52 @@ Current Public open PRs (7 returned by the latest inventory):
 Enterprise currently has no open PRs in the latest user-PR inventory. Its highest-risk work remains issue #353 (production tenant identity/service boundary), #356 (independent consent rollback anchor), #20 (trusted-device/lease lifecycle), #90 (production self-hosted control plane), and #414 (remaining dependency maintenance warnings). Merged PRs #383/#391/#412/#415/#416/#421/#424 are foundations or targeted improvements, not production completion of those issues.
 
 Do not close the old overlapping branches until the fresh replacement passes and the exact unique diffs are verified. Do not merge #543/#538/#544/#545/#546 while any required exact-head workflow is queued, running, failed, or stale. Human testing remains on hold until both apps independently satisfy the agreed evidence-based 7/10 gate.
+
+
+## 16. Live audit delta — 4 December 2026 (12:11–12:15 IST)
+
+This section supersedes earlier point-in-time head, PR-count and workflow statements above wherever they conflict. The older sections are retained as historical evidence; do not use their old PR states as current merge instructions.
+
+### 16.1 Exact repository heads and governance
+
+- Public AI `main`: `9065583e5ebf6b9306e47acd2cfdbf0c74fcf901` (signed commit: `docs(audit): reconcile cross-project implementation register`).
+- Enterprise AI `main`: `1102e2bd8ccfbce58f937ea80d16377decf90718` (signed commit: generated lockfile refresh to `pin-project-lite 0.2.19`).
+- GitHub currently reports `main.protected=false` for **both** repositories. Required CI/review gates are therefore not enforced by branch protection. Issues Public #447 and Enterprise #351 remain open. A recommended ruleset is documented in those issues; no repository settings were changed in this audit.
+- Latest mainline workflow snapshot: Public CI, CodeQL and SBOM were queued. Enterprise CodeQL had passed; Enterprise CI, RustSec and SBOM were queued and the customer-hosted control-plane HTTP adapter workflow was in progress. Do not infer a green mainline run from an earlier commit's checks.
+
+### 16.2 Public AI — active PRs and exact boundaries
+
+| PR | Current base relationship / checks | What it changes | What it does not complete |
+|---|---|---|---|
+| [#548](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/548) | 7 ahead / 0 behind current main; mergeable; all required exact-head workflows queued at this snapshot (unsigned preview installers skipped by policy). | Seven-file local preflight/history receipt batch: validates inputs and timestamp before task registration; reserves bounded receipt capacity before capability/model probes; records pre-dispatch outcomes; prioritises cancellation; adds history receipt privacy and source-order/negative guards. | Does not close #120; complete command-by-command runtime authorization, alternate-entry review and denial-before-side-effect matrix remain outstanding. Do not merge until every required exact-head check passes. |
+| [#546](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/546) | 7 ahead / 2 behind current main; stale/diverged; checks queued. | Avoids unnecessary Ollama health probing for analysis-only folder imports; model-backed path reuses one bounded capability snapshot. | Do not merge as-is. Rebase/recreate on current main and reconcile its shared `check_native_ipc_sensitive_boundaries.py` changes against #548 before checks. Does not complete #120. |
+| [#545](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/545) | 1 ahead / 2 behind current main; stale/diverged; checks queued. | Keeps PDF worker Linux-only and unsupported platforms fail closed; removes unreachable platform sandbox branches. | Do not merge as-is. Rebase/recreate on current main and run exact-head checks. Does not implement Windows/macOS OS isolation or satisfy installed-package PDF freeze/navigation/recovery testing; #70 remains open. |
+| [#535](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/535) | 5 ahead / 5 behind current main; stale/diverged; SBOM passed, other required checks queued. | Privacy-minimised Security Watch notification metadata/preferences contract. | No email provider, destination ownership verification, queue, retry, delivery UI or scheduler. Recreate on current main only after overlap review; no email is sent. |
+| [#538](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/538) | 4 ahead / 5 behind current main; stale/diverged; CodeQL, SBOM, security watch and installer audit passed; CI queued. | Static regression tests for high-risk IPC policy-class mappings. | Static classification is not runtime authorization or proof of denial before side effects. Rebase/recreate before merge; #120 remains open. |
+| [#537](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/537) | Open at inventory; current base relationship/checks must be refreshed before merge. | Documentation checklist distinguishing global invoke filtering, policy parity, source-order tripwires and handler-level runtime authorization. | Documentation only; does not implement runtime authorization. |
+
+The earlier overlapping #543/#526/#527 work must not be merged independently of the fresh-main #548 replacement. Preserve branches until the replacement is merged and unique diffs are accounted for. The changed-file audit shows #548 and #546 both touch the shared IPC boundary checker, so reconcile serially rather than merging both stale heads.
+
+### 16.3 Enterprise AI — dependency and trust boundaries
+
+- Enterprise main includes the generated `pin-project-lite 0.2.19` refresh in both lockfiles. This resolves the yanked `0.2.18` entry only. Remaining unmaintained `zbus`-family advisories remain tracked in #414; do not suppress advisories or hand-edit Cargo.lock.
+- Enterprise Dependabot PR [#399](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/399) proposes `aes-gcm 0.11.1` and the corresponding source API update, but is 3 ahead / 76 behind current main and GitHub reports it not mergeable. Its older exact-head checks passed on its old base; they do not validate current main. Do not merge this branch. A fresh-main migration requires full source-level cryptographic review and exact-head Windows/macOS/Linux, keyring, RustSec, CodeQL and control-plane tests.
+- Issue #353 remains open: database-role/tenant-context foundations exist, but there is no demonstrated production customer-hosted OIDC HTTP service that derives tenant/role from a verified server-side principal and binds it to a bounded service-owned transaction. Keep lease dispatch and remote execution disabled.
+- Issue #356 remains open: the ADR and snapshot anchor do not implement a separately administered monotonic consent checkpoint provider with atomic conditional append and independently verifiable receipts. #353's authenticated service boundary comes first. Keep consent/lease authority pending and Collective Defence disabled.
+- Trusted-device/lease lifecycle #20 and production self-hosted control plane #90 remain incomplete. Do not represent operator demo data as live.
+
+### 16.4 Issue evidence comments added in this audit
+
+Current-head reconciliation comments were added to Public #120, #70 and #447, and Enterprise #414, #351, #353 and #356. These record the exact heads, PR relationships, branch-protection finding and the boundaries that remain unimplemented. They do not close any issue.
+
+### 16.5 Next safe engineering order
+
+1. Wait for #548's exact-head CI and review results; fix any failures on its branch and rerun the full matrix. It is the only listed Public security batch currently based exactly on current main.
+2. Recreate/rebase #546 and #545 separately on the latest main, one at a time, after comparing their changed files with #548; do not merge overlapping source-order checker changes without a single combined review.
+3. Recreate #538's unique static test on current main; keep it explicitly classified as a test-only guard.
+4. Reconcile #535's notification DTO independently and retain disabled-by-default/no-delivery semantics.
+5. Enterprise: do not revive #399 by merging the stale branch. Prepare a fresh-main AES-GCM migration only after verifying the current dependency graph and API impact; keep #414 open for the remaining zbus-family advisories.
+6. Continue #353/#356/#20/#90 only within genuine provider, identity and trust boundaries. No fake local anchor, production identity, remote execution or Collective Defence enablement.
+7. Configure branch protection only after repository-owner approval; the current audit merely identifies and documents the missing enforcement.
+
+**Release gate:** no human testing or release-readiness declaration until both apps independently satisfy the agreed evidence-based 7/10 self-audit threshold and all mandatory security, integration and platform gates are demonstrated. A merged PR, static test, CI success or design ADR alone is insufficient.
