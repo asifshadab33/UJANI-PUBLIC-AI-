@@ -546,3 +546,54 @@ The following stale PRs are waiting for their fresh-main replacements to pass be
 - Enterprise #356/#20 remain open: no independent monotonic consent anchor or production trusted-device/lease lifecycle exists.
 
 **Evidence rule:** update this register only from exact PR heads and current main commits. Mark queued/in-progress workflows as pending, hosted CI as CI evidence only, and device/installed/customer-hosted tests as NOT RUN until their actual evidence is attached.
+
+## 15. Live cross-project reconciliation — 4 December 2026
+
+This addendum supersedes the earlier PR-count and active-batch snapshots above where they conflict. It records repository evidence observed on 4 December; it does not certify a release.
+
+### 15.1 Exact repository heads and CI state
+
+| Repository | Default branch head observed | Workflow evidence at review | Interpretation |
+|---|---|---|---|
+| Public AI | `cd814b10079e49b89935adf21d0827e69d6da0e6` — audit-register PR inventory correction | Push-triggered SBOM, UJANI CI and CodeQL runs were queued when checked. | Pending; do not infer pass from a queued run. |
+| Enterprise AI | `a20452fedb620d52a718044d816041fd92536d5e` — batch-plan reconciliation | Push-triggered Enterprise CI, SBOM and CodeQL were queued; Rust dependency audit had completed successfully. | Mixed pending/complete evidence; not a release gate pass. |
+
+### 15.2 Public AI — updated priority order
+
+| Priority | Work item | Current evidence | Next action / gate |
+|---|---|---|---|
+| P0 | **#120 — native IPC authorization, consent and receipts** | Still open. Global origin filtering, command classification, manifest parity and source-order checks are useful first-layer controls, not runtime authorization. PR #543 (head `71c7e7b7baed6a213f0959ec0bab658b1e43f65e`) consolidates compatible preflight/cancellation, history receipt privacy and destructive-history confirmation-order work from #526/#527/#540. Its exact-head CI was queued at review. | Let #543's exact-head CI finish; inspect every failed/pending job; after a verified merge, continue with handler-level authorization and negative tests for selected-folder/filesystem scope, document/PDF, model pull, cloud transfer, history/cache/reminders and alternate entry points. Keep #120 open until every sensitive command has a reviewed matrix row and denial-before-side-effect evidence. |
+| P0 | **#70 — PDF, navigation and UI freeze/recovery** | Open. PDF input/output bounds and Linux worker controls exist, but installed-package B-01–B-10 and D-01–D-07 are still NOT RUN; Linux device enforcement is Unknown; Windows/macOS worker isolation remains unavailable or unverified. PR #539 removes unreachable platform-specific sandbox branches from Linux-only code; it does not enable PDF extraction on those platforms. | Preserve fail-closed platform gates. Obtain a reproducible freeze trace/build/OS/action sequence when available; otherwise do not guess a root cause. Keep unsupported PDF paths disabled and do not mark device tests passed. |
+| P1 | Dependency remediation (including former #73 diagnostics work) | Issue #73 is closed; its diagnostic objective must not be confused with a clean dependency set. Public #530 is a targeted yanked `pin-project-lite` lock refresh; it is not a complete RustSec remediation. | Keep advisories visible, trace reverse-dependency paths, and use coordinated upstream-compatible migrations with Windows/macOS/Linux CI. No blanket suppressions. |
+| P1 | Model selection and real local inference | Ollama remains the confirmed production local adapter; mock inference is test-only. Model recommendation/catalogue work is partial. | Improve truthful runtime/model discovery, hardware fit and task suitability only after current IPC and reliability gates; never silently install, start or switch runtimes or upload prompts. |
+| Release hold | Human testing and release readiness | The agreed threshold remains at least 7/10 for each app, but no score alone substitutes for evidence. | No human testing or release-ready claim until exact-head CI, integration, installed-package/device, privacy and platform gates are documented. |
+
+Public PR coordination:
+- PR #543 is the combined candidate for the compatible changes from #526/#527/#540. Those source PRs remain open in the live inventory; do not merge duplicate branches or close them until #543 passes the required exact-head checks and its final diff is confirmed to contain their unique changes.
+- PR #537 is a documentation checklist; #538 is a policy-classification regression test; neither proves handler-level authorization.
+- PR #539 is a truthfulness/maintainability cleanup for the PDF worker platform boundary; it does not resolve #70.
+- Do not replay the closed #525/#528 changes: the cloud-budget ordered guard is already on main, and #528 would have weakened it.
+
+### 15.3 Enterprise AI — updated priority order
+
+| Priority | Work item | Current evidence | Next action / gate |
+|---|---|---|---|
+| P0 | **#353 — authenticated tenant identity and transaction boundary** | Open. Merged #391/#410 supply authenticated-principal and route/resource authorization primitives; #421 adds a default-deny telemetry-ingress regression. There is still no production OIDC/HTTPS deployment, verified identity-to-tenant transaction binder, durable production repository/audit sink or real customer-hosted IdP deployment test. | Follow the proposed ADR/review gate. Do not enable tenant-mutating routes, lease dispatch or remote execution until the production identity adapter, service-owned bounded DB transaction, revocation, forged-tenant, pool-reuse and SECURITY DEFINER tests plus independent review are complete. |
+| P0 (dependent) | **#356 — independent consent-chain rollback anchor** | Open; design ADR only. No separately administered monotonic compare-and-append provider, independently verifiable receipt, or snapshot-restore/outage/recovery path exists. | Keep pending until #353 is complete and an external trust-domain provider with atomic conditional append and recovery tests is available. A KMS/HSM or another local database table is not a monotonic anchor. |
+| P1 | Dependency hygiene | PR #424 updates both Enterprise lockfiles from yanked `pin-project-lite 0.2.18` to `0.2.19`; SBOM, security-watch and RustSec checks passed on its exact head, while Enterprise CI, CodeQL and PostgreSQL 17 checks were still queued at review. It does not resolve the unmaintained zbus-family advisories. PR #399's AES-GCM 0.11.1 bump has green checks on its old head, but that branch is 75 commits behind current main, 3 commits ahead and currently not mergeable; its API/lockfile migration must be reconciled on a fresh current-main branch before consideration. | Do not merge stale #399. Rebase/transplant only after checking the current keyring provider implementation and regenerate lockfiles with Cargo; require full locked tests, RustSec, CodeQL and platform CI. Do not hand-edit lockfiles. |
+| P1 | **#90 — self-hosted authenticated control plane** | Open. The control-plane crate is a router library, not a deployed listener; current telemetry-ingress path is default-deny. | Keep first live milestone read-only and service-backed; require a test IdP, PostgreSQL, durable tenant repositories/audit, HTTPS deployment boundary and adversarial API/browser tests. |
+| Release hold | Remote execution, lease/consent mutation and Collective Defence | Not production-ready; trust and anchor prerequisites remain incomplete. | Keep disabled until identity, dual consent, transaction/lease/replay, protected key custody, independent rollback anchor, OS isolation, resource enforcement, recovery and independent review pass. |
+
+Enterprise PR coordination:
+- PR #424 is the current-main lockfile refresh candidate; do not merge while exact-head CI/PostgreSQL 17/CodeQL remain pending.
+- PR #399 is stale and non-mergeable. Its prior green CI applies only to its old head and does not authorize merging into current main.
+- Keep the issue #353 → #356 dependency explicit. Do not create a local-only substitute for the independent rollback authority.
+
+### 15.4 Cross-project execution rules
+
+1. Work in parallel only on non-overlapping batches; one owner/PR per shared source file or policy contract at a time.
+2. For every new change, inspect current main, open PRs, issue comments and exact changed-file lists first. Prefer a fresh-main transplant of unique work over stacking stale branches.
+3. Record implementation, unit tests, exact-head CI, integration, device/customer-hosted validation and independent review as separate evidence levels.
+4. A queued, cancelled, skipped or stale-head workflow is not a pass. A successful static guard is not runtime authorization; hosted CI is not installed-package/device evidence.
+5. Do not merge until all required exact-head checks pass, the PR is mergeable, and the reviewed diff has no duplicated or weakened security guard.
+6. Continue to keep human testing on hold until both Public and Enterprise independently meet the agreed 7/10 self-audit threshold and all mandatory safety/release gates are evidenced.
