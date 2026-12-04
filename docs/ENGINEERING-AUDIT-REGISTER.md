@@ -950,3 +950,35 @@ This is a fresh refresh against Public main `36936976fcc5f3f577247d9c52bb7c9f69d
 - Reviewed Public #562: local-only mode rejection, capability discovery, local operation authorization and task-graph preflight are now moved before receipt reservation and task-engine dispatch. The active-task RAII guard removes registrations on early return/cancellation.
 - Reviewed Public #546: analysis-only folder imports avoid unnecessary model-runtime probes; model-backed imports derive Ollama availability from the already validated capability snapshot and refresh that snapshot after the native picker. Its branch remains 4 commits behind main and overlaps #562/#563 in the checker; do not merge blindly.
 - No Public or Enterprise PR was merged during this continuation. The human-testing hold and remote-execution safety gates remain unchanged.
+
+
+## 19.16 — Public #562 exact-head CI failure and correction (4 December 2026)
+
+- Public #562 exact-head run at prior head `4642f5b867c94daf6533b65f6fbcd58d7e068a1a` failed in `scripts/check_native_ipc_sensitive_boundaries.py` at line 420 with a Python `SyntaxError: unterminated string literal`.
+- The preceding registration/policy/manifest parity step passed: 45 default handlers, 45 policies, 45 manifest entries; 7 peer-preview handlers/policies/manifest entries.
+- Restored the complete checker from the prior branch commit and corrected the malformed adjacent string literal.
+- Corrective commit: `dce00a0ce49006643dcf9535813d57f69b319b75`.
+- Current #562 comparison: 5 commits ahead / 0 behind Public main. New exact-head checks are queued/pending; the syntax fix is not yet validated by CI. PR remains draft/open.
+- No merge. Continue only after exact-head Python boundary check, Rust/platform/security checks and independent review complete.
+
+## 19.17 — Public #120 handler audit status
+
+- #120 remains open and is the governing authorization blocker.
+- Main's global invoke hook checks trusted window/origin, explicit command classification, unknown-command rejection and peer-preview feature/build gating. It is a first-layer IPC boundary, not a per-command capability/consent authorization mechanism.
+- #562's diff corrects a concrete mainline gap in `execute_document_workflow`: local-only mode rejection, capability snapshot, `require_local_operation` and fixed task-graph preflight are moved before receipt reservation/managed execution.
+- #562 adds static source-order guards for six module commands (duplicate, large and recent file scans; local search; reminders; search-cache settings). These checks are not behavioral denial-before-side-effect proof.
+- Remaining #120 acceptance work: runtime negative tests for missing/stale/corrupt policy and denied consent before effects; review all 45 registered commands and alternate entry points; verify persistent-state receipts; independently review.
+- Do not close #120 based on classification, parity or source-order checks alone.
+
+## 19.18 — Enterprise #414 dependency audit reconciliation (4 December 2026)
+
+- Enterprise #430's exact-head RustSec workflow completed successfully and audited both root and `apps/control-plane/Cargo.lock`.
+- Current root and control-plane lockfiles both resolve `pin-project-lite 0.2.19`; the previously recorded application-lockfile yanked `0.2.18` is no longer present. The cargo-audit tool installation itself emitted a separate warning for its own temporary `pin-project-lite 0.2.17` dependency; do not misattribute that to the application lockfiles.
+- Both application graphs still report three allowed informational/unmaintained advisories: RUSTSEC-2026-0370 (`zvariant`), RUSTSEC-2026-0371 (`zbus_names`) and RUSTSEC-2026-0372 (`zvariant_derive`), through `keyring 3.6.3 -> secret-service 4.0.0 -> zbus 4.4.0`.
+- A simple `keyring 4.2.0` default-feature upgrade does not prove removal: its default Secret Service integration still uses a zbus 5 backend, which is also affected by the standalone-crate retirement advisories. Preferred remediation is a reviewed platform-store migration or an upstream backend on zbus 6, preserving existing credential identity and fail-closed semantics.
+- #414 remains open. Do not suppress advisories or blindly upgrade.
+
+## 19.19 — Enterprise #425 latest exact-head status
+
+- Head `584a2071772a4d5ff616a2fbb479d1d1a1b3b85f` adds oversize-body and trusted tenant/workload/manifest mismatch negative tests; each asserts reservation/active-job invariants remain unchanged.
+- All six exact-head workflows (RustSec, control-plane adapter, SBOM, CodeQL, security watch and Enterprise CI) were still queued at latest poll. No pass claimed; no listener, OIDC provider, dispatch or remote execution added.
