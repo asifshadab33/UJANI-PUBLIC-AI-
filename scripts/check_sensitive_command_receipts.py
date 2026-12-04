@@ -59,11 +59,15 @@ REQUIRED_POLICY_MARKERS = {
         "_ = token.cancelled()",
     ),
     ("lib.rs", "execute_document_workflow"): (
+        "require_local_document_workflow_mode(&mode)?;",
         "validate_document_workflow_content(&content)?;",
         "register_active_task(&control, &task_id)?;",
         "ensure_task_not_cancelled(&token)?;",
-        "run_managed_task_registered(",
+        "get_capability_snapshot_for_task(&token).await?",
+        'require_local_operation(&snapshot, "document.summarize", &mode)?;',
         "plan_task_graph(&graph, &mode, snapshot.available_memory_mb, &snapshot.capabilities)",
+        "local_receipt_context(",
+        "run_managed_task_registered(",
     ),
     ("lib.rs", "execute_cloud_ai_task"): (
         "security_store::reserve_execution_receipt_slot",
