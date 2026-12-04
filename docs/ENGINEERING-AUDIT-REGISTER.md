@@ -423,3 +423,8 @@ This is the newest authoritative reconciliation. It supersedes earlier PR counts
 
 | [Public #520](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/520) | Head `5c442c6f6ed527405fb740d5a6b6324607082542`. Adds a negative test that malformed, invalid-format and overlong cancellation task IDs are rejected before active/pending/finished registries change; the receipt/policy CI checker requires the regression. | Exact-head checks were queued at refresh. Test-only hardening of Public #120/#70; runtime behavior unchanged. |
 | 2026-12-04 | Opened Public #520 for malformed cancellation-ID denial-before-registry-mutation coverage and a CI-required regression guard. |
+
+
+### 11.12 CI retry note — 4 December 2026
+
+Public #519's Android arm64 APK job failed during Gradle dependency resolution because Maven Central returned HTTP 429 for Kotlin Gradle plugin artifacts. The log does not show a Rust compile error or application source failure. The failed job was explicitly re-run (workflow run `47266068473`, attempt 2); the retry was queued at the latest refresh. Keep #519 unmerged until the retry and all other exact-head jobs complete. If the same rate-limit failure repeats, evaluate Gradle dependency caching/retry behavior in a separate CI-only change rather than weakening or skipping Android compatibility checks.
