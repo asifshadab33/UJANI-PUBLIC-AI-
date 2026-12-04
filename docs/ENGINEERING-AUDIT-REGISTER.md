@@ -678,3 +678,35 @@ Enterprise PRs:
 Merged dependency fixes remain: Public #530 and Enterprise #424 both update the relevant Cargo lockfiles to `pin-project-lite 0.2.19`; this does not resolve Enterprise's zbus 5.x unmaintained-package advisories (#414). The keyring 4.2.0 default Secret Service store still resolves zbus 5.19.0 in its published lock, so a blind keyring major-version bump is not a valid remediation. The safe migration depends on a zbus-6-compatible backend or a separately reviewed alternative with platform-specific integration evidence.
 
 The human-testing hold remains unchanged: no human testing or release-ready claim until both apps independently meet the evidence-based 7/10 threshold and all mandatory platform, privacy, authorization, integration and deployment gates are documented. Remote execution, consent mutation and Collective Defence remain disabled.
+
+
+## 18. 4 December 2026 — IPC handler correction, product independence and customer OIDC decisions
+
+### Repository heads and open implementation slices
+- Public main at start of this batch: `36936976fcc5f3f577247d9c52bb7c9f69d7dfd2`.
+- Enterprise main at start of this batch: `1102e2bd8ccfbce58f937ea80d16377decf90718`.
+- Public [#562](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/562), head `1aef5992dddd9d91f4d73450bf4af70202907984`: moves the document workflow Fortress/Smart-only check before task registration/probes and applies `require_local_operation` before planning, receipt creation and managed execution. Extends source-order regression checks. One handler correction only; #120 remains open.
+- Public [#566](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/566), head `69d030a132db32be104f05e06e6cb78bdc6eb16b`: product-independence boundary and optional explicit contract handoff.
+- Enterprise [#428](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/428), head `3ce78cc7560e0e9aaf00aec511bd163df62bfbed`: provider-neutral OIDC/customer trust decisions; Keycloak is a disposable CI reference IdP only, not a production mandate.
+- Enterprise [#429](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/429), head `e16a419c2aff77e5bfd9ed2837dc90d6861f5e4a`: mirrored product-independence boundary.
+
+All four PRs are draft/open. Their latest workflow snapshots are queued; unsigned Public preview installer jobs were skipped. No checks are claimed passed and no PR was merged in this batch.
+
+### Public #120 — current source finding
+The current native command security map contains 45 command entries. The main Tauri module has 24 command handlers; additional handlers live in modules such as history, folder import, search/cache and reminder storage. The global invoke gate validates the main window/origin and explicit command classification, but does not itself enforce each handler's capability, consent, path/data scope or receipt requirements. Existing source-order scripts are regression guards, not runtime authorization proof.
+
+A source review found `execute_document_workflow` checked Fortress/Smart mode inside the managed task closure and did not call `require_local_operation` before receipt/task execution. PR #562 corrects that specific gap. Remaining work: enumerate all registered handlers including module commands, inspect alternate entry points, add behavior-level negative tests proving denial before filesystem/database/network/process effects, verify receipt coverage and obtain independent security review. Do not close #120 until the full matrix is complete.
+
+### Public/Enterprise independence and integration sequence
+The two product boundary PRs state that each application must build, install, update and run without the other repository, runtime, service, database, identity provider or agent. Shared schemas are copied/versioned contract artefacts, not shared runtime libraries. Optional handoff must be explicit, version-negotiated, previewed, scoped and auditable. Public peer envelope v2 and Enterprise WorkloadManifest v1 remain distinct; no implicit adapter or remote execution is enabled.
+
+Sequence: schema parity/version negotiation → loss-aware mapping and negative tests → explicit export/import → authenticated Enterprise OIDC/tenant intake → separate owner and admin approval → atomic replay/idempotency + consent + lease → authenticated transport/receiver authorization → monotonic status/cancellation → signed worker/tenant receipt and output digest verification → deployment, isolation, recovery and independent security acceptance.
+
+### Enterprise OIDC and customer gates
+Recommended policy: use each customer's existing OIDC provider; do not mandate a vendor. Evaluate Entra ID, Okta, Keycloak, Ping and Google Cloud Identity against the same conformance suite where supported. Use a disposable Keycloak realm for CI only. Require Authorization Code + PKCE, strict issuer/audience/signature/JWKS/nonce/state/expiry checks, server-side tenant and role mapping, MFA/conditional access for privileged roles and separate device authentication. Customer inputs still required: issuer/client/audience, tenant claim, group-role mapping, MFA policy, lifecycle/SCIM, hosting platform, key custody, independent monotonic consent anchor, TLS/mTLS trust, data residency/retention, RPO/RTO, SIEM/audit, workload/OS isolation profile and independent assessor. No production IdP or trust provider is configured.
+
+### Coordinated dependency issue #414 / Public #73
+Fresh Enterprise main lock blob `6dcc6ea55036cb320be199f1d860b859386b7fa6` and Public desktop lock blob `4baa2b0a26cd7f836fac9a1d23c039ea6ff86cce` both show keyring 3.6.3 → secret-service 4.0.0 → zbus 4.4.0 → zbus_names 3.0.0 / zvariant 4.2.0 / zvariant_derive 4.2.0. pin-project-lite is 0.2.19 in both; the older yanked 0.2.18 evidence is stale. A blind keyring 4.2.0 bump is not sufficient: its published lock resolves zbus 5.19.0 and still includes standalone zbus_names/zvariant crates. A keyring-core + explicit native-store migration or DBus-backed Linux Secret Service backend is only a candidate spike; validate API compatibility, headless Linux, binary secrets, packaging and Windows/macOS store behavior before choosing. Do not manually edit lockfiles or weaken fail-closed/no-plaintext behavior.
+
+### Status discipline
+No issue is closed by this section. Remote execution, Collective Defence mutation, automated endpoint actions and production consent/lease authority remain disabled. Human testing remains on hold until both apps independently meet the agreed evidence-based 7/10 threshold and mandatory platform/security gates pass.
