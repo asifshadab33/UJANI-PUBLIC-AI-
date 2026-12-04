@@ -1022,3 +1022,14 @@ This is a fresh refresh against Public main `36936976fcc5f3f577247d9c52bb7c9f69d
 - Public #562 latest head `a34b063576eee05c45b812d5634e25350b86b2ca`: IPC policy/manifest parity and security-change watch passed; aggregate Public CI, CodeQL, SBOM, Android and installer-size workflows remain queued/in progress. Previous aggregate CI failed only at the stale receipt-order checker after 77 Python tests had passed; checker has now been corrected but awaits rerun.
 - Enterprise #425 latest head `39bf1cf410768975700e04f12cbb395d192d94e6`: new exact-head checks pending/in progress. Previous HTTP adapter attempt failed first at formatting and then at Rust parsing; both corrective commits are present, but no green exact-head run yet.
 - These PRs are not merge-ready. No product release gate or 7/10 human-testing gate has been met.
+
+
+## 19.25 — Public #564 integrated after exact-head review (4 December 2026)
+
+- Reviewed the complete #564 patch in `apps/desktop/src-tauri/src/task_engine.rs`: Linux retains the bounded PDF sidecar, resource limits and seccomp filter; Android remains explicitly unavailable; Windows/macOS now use the fail-closed unsupported-platform stub rather than the prior unverified worker sandbox paths.
+- Confirmed PR was open, non-draft, mergeable, 1 commit ahead / 0 behind main, and exact-head checks were green: aggregate CI, CodeQL, Android compatibility, SBOM, installer-size audit and security-change watch. Unsigned preview installers were skipped by repository policy.
+- Squash merged PR #564 with expected head `c2c8e609c18c80808bea958cf58f9e41b456d6cc`.
+- Merge commit / new Public main SHA: `4f5e7609bb117bc4dc8d1599f3093bcde7ad2fa8`.
+- The merge intentionally removes PDF extraction on Windows/macOS until equivalent filesystem-and-network isolation is independently verified. This is a capability reduction in favor of fail-closed behavior, not proof of OS-level isolation for the entire application.
+- After merge, open Public branches require reconciliation: #562 7 ahead / 1 behind; #563 7 ahead / 1 behind; #546 9 ahead / 5 behind; canonical register #568 15 ahead / 1 behind. No automatic rebase or further merge was attempted. #546 additionally overlaps #562 in the IPC checker and remains a sequencing risk.
+- Main-branch CI for the merge commit has no workflow-run record at latest poll; PR checks passed, but post-merge main validation is still to be observed.
