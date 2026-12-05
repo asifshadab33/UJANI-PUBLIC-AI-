@@ -1384,3 +1384,13 @@ The Android native Rust compile step completed successfully. APK assembly then f
 - Enterprise #442: SQL append boundary only; no Rust PostgreSQL-backed `OperatorAuditSink` or deployed production audit service.
 - Public #70: no physical installed-package PDF/cancellation/navigation/freeze/recovery test evidence. Hosted progress-event CI is not a device reliability pass.
 - Neither application is declared production/release ready by this register update.
+
+
+## 20.17 — Clean-main audit append successor after coordinator merge — 5 December 2026, 13:10 IST
+
+- Enterprise PR #447 is the clean-main successor to #442, based on Enterprise main `f008dbb45f2d0138cc64872cb883aac32b58fa71` after #445 merged. Latest head `fb5f6939ba6732668f37af07aca1462626cb1b64`. It carries migration 0022, PostgreSQL regression, validator, CI migration ordering and documentation. It removes obsolete branch-specific workflow filters from the earlier PR. Exact-head Enterprise CI, PostgreSQL 16/17, adapter, CodeQL, SBOM, RustSec and security-watch were queued at last poll. Draft/unmerged; do not merge until green and independent SQL privilege/RLS/idempotency review.
+- Old Enterprise PR #442 is now superseded by #447 and must not be merged. Keep it open only until #447's exact-head checks pass, then close as superseded.
+- The #442 SQL timestamp issue was addressed: the audit append now accepts only a ±30-second caller timestamp window and the PostgreSQL test rejects stale and future values. The migration validator now requires both bounds.
+- Enterprise #445 and #446 are merged, but the independent anchor provider, durable checkpoint store, OIDC/JWKS verifier and production PostgreSQL membership/audit adapters remain absent.
+- Public PR #587 remains the next narrow #120 input-hardening slice. At last poll native Windows/Linux/macOS tests, Rust core tests, Rust dependency audit, workflow lint, installer size and CodeQL were still running; IPC manifest parity, security watch, frontend build, frontend dependency audit and SBOM passed. No merge yet.
+- Public PR #586 register refresh remains open on current Public main; SBOM/security watch passed, CI/CodeQL/installer-size checks were still running. It includes #445/#446 merges and the #587 successor status. No register merge yet.
