@@ -1271,7 +1271,11 @@ pub async fn revoke_trusted_peer(app: AppHandle, peer_id: String) -> Result<bool
 /// Lists locally enrolled peer metadata without exposing private key material.
 #[tauri::command]
 pub fn list_trusted_peers(app: AppHandle) -> Result<Vec<TrustedPeer>, String> {
-    let db = open(&app)?;
+    // Listing is a read-only operation: a fresh install must not create the
+    // security database, initialise its schema, or reserve a write path.
+    let Some(db) = open_existing_read_only(&app)? else {
+        return Ok(Vec::new());
+    };
     let mut statement = db.prepare(
         "SELECT peer_id,public_key_hex,label,enrolled_at,revoked_at FROM trusted_peers ORDER BY enrolled_at DESC"
     ).map_err(|e| e.to_string())?;
