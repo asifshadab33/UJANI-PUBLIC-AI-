@@ -1302,7 +1302,7 @@ All seven Enterprise PRs above remain unmerged. Exact-head hosted CI success is 
 - #120 remains open: complete command-to-capability/scope/consent/cancellation/resource-limit/receipt matrix, plus behavioral negative tests across every sensitive command family.
 
 ### Enterprise #353
-- PR #448, head `e889174791063ff6a9e811c33345a99abeb1682e`, changes `OperatorMembershipRepository` to an asynchronous, cancellation-aware future and makes operator-session issuance await the authoritative membership lookup. This removes the synchronous-repository mismatch for future async PostgreSQL adapters.
+- PR #448, head `b1d859efdfb872746ea4110d8413117fa6426feb`, changes `OperatorMembershipRepository` to an asynchronous, cancellation-aware future and makes operator-session issuance await the authoritative membership lookup. This removes the synchronous-repository mismatch for future async PostgreSQL adapters.
 - Existing tests continue to require tenant and role to come from the authoritative membership result and reject unavailable, ambiguous, missing or mismatched membership. This is an adapter-contract improvement only.
 - No concrete PostgreSQL pool/repository, OIDC/JWKS verifier, HTTP listener, customer configuration or service transaction composition is added. #353 remains open.
 
@@ -1322,3 +1322,9 @@ All seven Enterprise PRs above remain unmerged. Exact-head hosted CI success is 
 ### Enterprise #353/#356
 - PR #448 exact-head head is `e889174791063ff6a9e811c33345a99abeb1682e` (corrected from the stale SHA previously recorded in this register). It passed Enterprise CI, PostgreSQL 16/17, customer-hosted HTTP adapter, CodeQL, SBOM, RustSec and security-watch checks. No independent review is recorded; keep unmerged pending review.
 - The #356 coordinator tests already model commit-time expiry and revocation rejection after the external anchor operation. They remain fake-store tests. There is still no production PostgreSQL `PendingConsentCheckpointStore`, external monotonic anchor provider, provider key lifecycle, or customer restore/recovery drill. Do not add a duplicate in-memory implementation or claim #356 complete.
+
+
+### Enterprise #353 follow-up — async identity expiry race
+- The current #448 head is now `b1d859efdfb872746ea4110d8413117fa6426feb`. A review pass found that the original async membership change still used the pre-I/O timestamp when minting a session; an assertion could expire while the membership future was pending.
+- Added an injected `IdentityClock`, a post-membership time sample, expiry/skew revalidation, and a regression that advances trusted time during the asynchronous lookup. The production host can inject `SystemIdentityClock`; tests use deterministic clocks.
+- New exact-head Enterprise CI, PostgreSQL 16/17, HTTP adapter, CodeQL, SBOM, RustSec and security-watch workflows are pending. PR #448 is draft and remains unmerged. The production OIDC/JWKS verifier and PostgreSQL membership repository remain unimplemented.
