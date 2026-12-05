@@ -1114,11 +1114,12 @@ This addendum supersedes conflicting 4 December status snapshots above. Exact re
 
 ### 20.2 New Public implementation — document/PDF progress
 
-Public PR [#582](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/582), branch `fix/document-pdf-progress-current-main-20261205`, latest head `12eaa8e57addadcaa89430f3618a7aa7aa5f199a`:
+Public PR [#582](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/582), branch `fix/document-pdf-progress-current-main-20261205`, latest head `7b124485ad9b087650d2371fbd00dca50202be58`:
 - Emits bounded progress during document validation, analysis, chunk summarisation, final synthesis and optional local translation.
 - Emits PDF extraction and summarisation progress, mapping PDF summary percentages so they do not move backwards after extraction.
 - Reuses the existing task ID and UI event; stage text contains no prompt, document body, local path or credentials.
 - Keeps folder-import per-file behavior intact with a no-op progress callback.
+- Adds pure regression tests for monotonic/bounded document-section and PDF-summary percentage mapping; PDF summarisation progress is mapped after extraction so it cannot move backwards.
 
 Exact-head workflow snapshot: native IPC parity and security-watch passed; Public CI, CodeQL, SBOM, Android compatibility, filesystem race tests and installer-size audit were queued/pending at the time of this addendum. Unsigned preview installer workflow was skipped by design. Do not merge until every required exact-head check completes successfully and code review resolves findings. Physical-device testing remains outstanding.
 
