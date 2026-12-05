@@ -1264,3 +1264,154 @@ All seven Enterprise PRs above remain unmerged. Exact-head hosted CI success is 
 - Public: exact-head checks for #580, #582 and register #583 passed as listed; unsigned preview installer jobs were skipped. Public #120 and #70 remain open. No installed-device PDF/freeze/recovery pass, complete IPC authorization pass, signing approval or release readiness is claimed.
 - Enterprise: exact-head checks for #435–#441 passed as listed, with #441 still draft and stacked on #437. #353/#356 remain open. No live customer OIDC/JWKS, production PostgreSQL service deployment, KMS/HSM, independent monotonic anchor, backup/restore drill, fleet/agent execution or customer-lab sign-off is claimed.
 - Register discipline: update this register after every meaningful code change, PR closure/merge/rebase, exact-head CI result, regression, dependency finding, decision or blocked external integration. Every entry must distinguish code present, automated checks, platform verification, human verification, integration verification and release readiness. A merged PR is not equivalent to a completed product capability.
+
+
+## 20.20 — Public IPC bounds merged; Enterprise audit append validated; duplicate branches reconciled — 5 December 2026
+
+### Public AI
+- PR #587 merged to `main` as `f300f2510810e1abfa34c1a5a4a7f59c4a72fe8c`.
+- Exact-head UJANI CI, CodeQL, SBOM, Android native compatibility, IPC policy manifest parity, security-sensitive change watch and installer-size audit passed. The installer-size run completed for Ubuntu, macOS and Windows. Unsigned preview installers were skipped by design.
+- Scope remains deliberately narrow: reject invalid/oversized text and image payloads before blocking-pool dispatch/parser entry. Tauri has already deserialized IPC values before handler entry, so this does not prevent initial IPC allocation and does not complete #120 authorization.
+- #120 remains open for command-by-command capability, scope, consent, receipt and denial-before-side-effect enforcement. #70 remains open for installed-package PDF cancellation/freeze/recovery evidence.
+
+### Enterprise AI
+- PR #447 latest head `d85c1a729e49fd720d96f4db6526bae382e48271` passed the refreshed PostgreSQL 16 and 17 tenant-isolation jobs, Linux/macOS/Windows policy tests, HTTP adapter tests, dependency audit, SBOM, CodeQL, RustSec and security-sensitive change watch.
+- Manual source review confirmed the SQL append function is SECURITY INVOKER, checks transaction-local tenant identity, fixes the event type, restricts role/outcome values, enforces a ±30,000 ms timestamp window, uses stable UUID idempotency, and narrows runtime table/sequence grants. The PostgreSQL regression exercises the function as `ujani_runtime`.
+- PR #447 remains draft pending independent review of SQL/RLS/idempotency and least-privilege semantics. Do not describe the SQL migration as a production Rust audit sink: the Rust PostgreSQL-backed `OperatorAuditSink`, service transaction composition and independent monotonic anchor are still missing.
+- PRs #441 and #442 were closed as superseded after confirming migration 0021 is present on Enterprise main and #447 is the clean-main successor for migration 0022. Their branches were not deleted.
+
+### Duplicate register reconciliation
+- Public PR #584 was closed as superseded. This fresh-main register successor is based on Public main after #587.
+- PR #586 is now stale-base because #587 merged after it was created. Do not merge #586; this section and the new branch supersede it. Preserve its branch for traceability.
+
+### Current implementation blockers (unchanged)
+- Public #120: full runtime authorization matrix and negative behavioral tests.
+- Public #70: PDF worker resource/cancellation/freeze recovery and installed-device validation.
+- Enterprise #353/#90: production customer OIDC/JWKS verifier, persistent membership repository and tenant-derived PostgreSQL transaction composition.
+- Enterprise #356: separately administered monotonic compare-and-append anchor, verifiable receipts and durable checkpoint/recovery store.
+- Enterprise audit: production Rust database adapter/sink and transaction commit-before-success.
+- Dependency remediation: Public #542 and Enterprise #414/#399 coordinated lockfile, RustSec and OS credential-store validation.
+- Human/device/customer-lab tests remain NOT RUN where no hardware/provider is available. Hosted CI does not establish installed-device or production deployment readiness.
+
+
+## 20.21 — Next Public IPC and Enterprise identity integration slices — 5 December 2026
+
+### Public #120
+- PR #589, head `ff624e51c5866d2dd0fc83906edcf6f2f2778cd7`, changes the peer-preview `list_trusted_peers` command to use the existing security database read-only opener. A fresh install now returns an empty list without creating app-data storage or initializing SQLite. A regression covers empty/missing-store behavior.
+- This is a narrow command-side-effect correction. Peer-preview remains excluded from the default build and gated behind the explicit debug feature. No peer transport or remote execution is enabled.
+- #120 remains open: complete command-to-capability/scope/consent/cancellation/resource-limit/receipt matrix, plus behavioral negative tests across every sensitive command family.
+
+### Enterprise #353
+- PR #448, head `5fe80750f319c314273d4f85f801acf81e0cd807`, changes `OperatorMembershipRepository` to an asynchronous, cancellation-aware future and makes operator-session issuance await the authoritative membership lookup. This removes the synchronous-repository mismatch for future async PostgreSQL adapters.
+- Existing tests continue to require tenant and role to come from the authoritative membership result and reject unavailable, ambiguous, missing or mismatched membership. This is an adapter-contract improvement only.
+- No concrete PostgreSQL pool/repository, OIDC/JWKS verifier, HTTP listener, customer configuration or service transaction composition is added. #353 remains open.
+
+### Enterprise audit append
+- PR #447 has been marked ready for review after all exact-head automated checks passed. No independent review submission is yet recorded. It remains unmerged until SQL/RLS/idempotency and least-privilege review is completed. The production Rust audit sink and external monotonic anchor remain separate blockers.
+
+
+## 20.22 — Public PDF capability truthfulness correction opened — 5 December 2026
+
+### Public #70
+- PR #590, head `f3534c3fa22530c4b5765d5b2eeae14631624a73`, changes the capability snapshot to report PDF extraction as Unavailable on Windows and macOS, matching the documented fail-closed platform policy. Android remains Unavailable; Linux remains Unknown pending device-level isolation probes.
+- This does not enable extraction or change worker execution. Exact-head Rust/native CI and security checks are pending.
+
+### Public #120
+- PR #589 exact-head CI jobs passed on `ff624e51c5866d2dd0fc83906edcf6f2f2778cd7`: Rust dependency audit, frontend dependency audit, TypeScript build, Rust core tests, Rust lint, GitHub Actions lint and Tauri native tests on Ubuntu, macOS and Windows. No merge is claimed; the PR remains draft pending review/merge gates.
+
+### Enterprise #353/#356
+- PR #448 exact-head head is `e889174791063ff6a9e811c33345a99abeb1682e` (corrected from the stale SHA previously recorded in this register). It passed Enterprise CI, PostgreSQL 16/17, customer-hosted HTTP adapter, CodeQL, SBOM, RustSec and security-watch checks. No independent review is recorded; keep unmerged pending review.
+- The #356 coordinator tests already model commit-time expiry and revocation rejection after the external anchor operation. They remain fake-store tests. There is still no production PostgreSQL `PendingConsentCheckpointStore`, external monotonic anchor provider, provider key lifecycle, or customer restore/recovery drill. Do not add a duplicate in-memory implementation or claim #356 complete.
+
+
+### Enterprise #353 follow-up — async identity expiry race
+- The current #448 head is now `121c47e926de330ad14abd3e836abb269c238554`. A review pass found that the original async membership change still used the pre-I/O timestamp when minting a session; an assertion could expire while the membership future was pending.
+- Added an injected `IdentityClock`, a post-membership time sample, expiry/skew revalidation, and a regression that advances trusted time during the asynchronous lookup. The production host can inject `SystemIdentityClock`; tests use deterministic clocks.
+- New exact-head Enterprise CI, PostgreSQL 16/17, HTTP adapter, CodeQL, SBOM, RustSec and security-watch workflows are pending. PR #448 is draft and remains unmerged. The production OIDC/JWKS verifier and PostgreSQL membership repository remain unimplemented.
+
+- Follow-up CI note: the first run on the post-lookup expiry regression failed only the control-plane `cargo fmt --check` step. Formatting was corrected in commit `5fe80750f319c314273d4f85f801acf81e0cd807`; all exact-head Enterprise workflows have been restarted and are pending. No functional test failure has been reported on the corrected head yet.
+
+
+## 20.23 — Additional parallel regression guards — 5 December 2026
+
+### Public #70 — bounded decoder cancellation/deadline release guard
+- PR #590 head is now `bf1afb4f6fa3a8d4031489bf4be593275132c7bc`.
+- Added `missing_pdf_decode_cancellation_guards` to `scripts/check_native_command_security_map.py` and a regression in `scripts/test_native_command_security_map.py`. CI now checks that `process_selected_pdf` awaits the off-thread base64 decoder through `await_task_with_limits`, with the active task token and 30-second decode deadline, rather than directly awaiting a detached blocking worker.
+- This protects the already-implemented cancellation/deadline wrapper against future regression; it does not prove that a blocking decode can be forcibly interrupted. Its permit remains held until the blocking worker actually exits.
+- The prior exact-head PR #590 run on `938c0567...` passed native Linux/macOS/Windows, Android ARM64 compile, Rust core/lint/dependency audit, TS build, CodeQL, SBOM, and all three installer-size jobs. New exact-head checks for the added static guard are pending.
+
+### Enterprise #353 — clock-source failure regression
+- PR #448 head is now `121c47e926de330ad14abd3e836abb269c238554`.
+- Added a test where the injected identity clock succeeds before membership lookup but becomes unavailable at the required post-lookup revalidation. Session issuance must return `ClockUnavailable`; it must not fall back to the earlier timestamp or mint a session.
+- Exact-head Enterprise CI, HTTP adapter, CodeQL, RustSec and SBOM checks all passed on `121c47e926de330ad14abd3e836abb269c238554`; PostgreSQL 16/17 and Linux/macOS/Windows policy tests also passed. No independent review is recorded; PR #448 remains draft and unmerged.
+
+- Checker follow-up: the first new Public #590 CI run caught a false-positive in the static guard because the command legitimately uses `&token` earlier for capability discovery. The guard was corrected to check for `&token` inside the decoder timeout wrapper, and its test fixture now includes the earlier capability-probe use. Latest PR #590 head: `c33a260ddd837d3c3f1982399e1e4df22fe7f3f0`; exact-head CI restarted. This was a test-guard defect, not a product-code failure.
+
+- Follow-up CI found the guard's negative-test expected diagnostic was too broad: when the wrapper was deliberately removed, the helper correctly reported the missing wrapper before checking token order. The diagnostic and test expectation are now separated and corrected. Latest PR #590 head: `f3534c3fa22530c4b5765d5b2eeae14631624a73`; exact-head workflows have been restarted. The prior head's static manifest check passed; the remaining test failure was confined to this newly added regression's expected error string.
+
+
+## 20.24 — Parallel security hardening and cross-repository regression audit — 5 December 2026
+
+### Enterprise #353 — runtime-role delegation hardening
+- Current Enterprise main at review start: `f008dbb45f2d0138cc64872cb883aac32b58fa71`.
+- Source review found migration 0020 verified exclusive membership for `ujani_service -> ujani_runtime` but did not explicitly reject an existing PostgreSQL membership `ADMIN OPTION`. That option can allow the service login to delegate runtime-role membership.
+- Opened draft PR [Enterprise #449](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/449), exact head `34c345ccbe1963270ff0b930fad242680d012565`. It adds forward-only migration 0022, extends the existing `test_runtime_role_login_boundary.sql` (no duplicate test harness), and extends the existing PostgreSQL 16/17 CI chain. CI deliberately seeds a legacy `ADMIN OPTION` after migration 0021, applies migration 0022, and reruns the existing boundary regression.
+- Exact-head security-sensitive change watch passed. Enterprise CI (including PostgreSQL 16/17), CodeQL, SBOM, RustSec and device-authority workflow were still pending/in progress at register update. No local PostgreSQL/docker runtime was available in the engineering environment; hosted database integration tests are the validation gate. PR remains draft and unmerged pending exact-head checks and independent SQL review.
+- This is a refinement of existing migrations 0020/0021 and issue #353, not a replacement role boundary. No production OIDC/JWKS, membership repository or service transaction composition is implied.
+
+### Public #120 / #70 — current-main and active-PR audit
+- Public main remains `f300f2510810e1abfa34c1a5a4a7f59c4a72fe8c`. Observed exact-main UJANI CI, CodeQL, parser-fuzz smoke, SBOM and native IPC policy-manifest parity workflows passed.
+- PR #589 remains draft at `ff624e51c5866d2dd0fc83906edcf6f2f2778cd7`; its read-only peer-preview store change is already separately tracked. PR #590 remains draft at `f3534c3fa22530c4b5765d5b2eeae14631624a73`; exact-head UJANI CI, CodeQL, SBOM, Android compatibility, IPC manifest parity, installer-size and security-watch checks passed; unsigned preview installer jobs were skipped by design.
+- Re-read #120 and #70. Public #580/#587 are already merged on main; #589/#590 are active, non-overlapping slices. The complete per-command capability/scope/consent/receipt and denial-before-side-effect matrix remains open under #120. Installed-package PDF isolation, freeze/recovery and physical-device evidence remain open under #70.
+- No duplicate Public code branch was opened in this run: the current high-priority handler/PDF files and regression guards are already owned by active PRs, while the remaining device-dependent checks cannot be honestly completed in hosted CI. This is an audit/reconciliation result, not a claim that Public #120 or #70 is complete.
+
+### Cross-repository execution discipline
+- Public and Enterprise remain independently buildable; no shared protocol/API change was made.
+- No PR was merged, no branch deleted, and no branch-protection or review gate bypassed.
+- Continue from Enterprise #449 only after exact-head PostgreSQL 16/17 and cross-platform policy checks finish; continue Public #120 with the next unowned handler only after reconciling the active IPC branches and their source-file ownership.
+
+
+## 20.25 — Fresh independent maturity re-score and migration-sequence integration hold — 5 December 2026
+
+### Comparison baseline and scoring method
+- The closest prior detailed static review is 4 December 2026: Public engineering maturity 6.4/10 and release readiness 3.5/10; Enterprise engineering maturity 6.1/10 and release readiness 2.8/10. A separate 4 Dec conversation repeated 7.0/6.3 as earlier audit scores, explicitly not a fresh re-score; those higher values are not used as today's baseline.
+- Today's scores are repository/source/architecture assessments. They are not performance benchmarks, installed-device test scores, customer-lab evidence or release approvals. Hosted CI is counted only as automated evidence for the exact tested commit.
+- Public current main: `f300f2510810e1abfa34c1a5a4a7f59c4a72fe8c`. Enterprise current main: `f008dbb45f2d0138cc64872cb883aac32b58fa71`.
+
+### 5 Dec self-audit scores
+| Dimension | Public | Enterprise |
+|---|---:|---:|
+| Architecture | 7.5/10 | 7.5/10 |
+| Core implementation | 7.1/10 | 7.1/10 |
+| Security foundations | 6.1/10 | 6.6/10 |
+| Integration completeness | 5.5/10 | 4.6/10 |
+| Performance engineering | 6.1/10 | 6.0/10 |
+| Maintainability | 6.5/10 | 6.5/10 |
+| Production readiness | 3.5/10 | 2.8/10 |
+| **Overall engineering maturity (self-assessed)** | **6.5/10** | **6.2/10** |
+| **Release readiness (separate score)** | **3.5/10** | **2.8/10** |
+
+- Public's small maturity improvement reflects the merged #587 native IPC preflight bounds and current exact-main automated checks. It does not close the full #120 authorization/receipt matrix. PR #590's PDF capability/cancellation changes and PR #589's read-only peer listing remain unmerged and are not counted as delivered main-branch functionality.
+- Enterprise's small maturity improvement reflects the main-branch fail-closed consent checkpoint coordinator and its policy/test coverage. It remains a provider-neutral coordinator with fake test stores, not a production PostgreSQL checkpoint store, real independently administered anchor, production OIDC/JWKS verifier, or deployed service composition. PR #448's async membership adapter contract and PR #447's SQL audit append are not merged and are not counted as production integration.
+- No score increase is assigned to release readiness: neither app has the required installed-device/customer environment validation or complete production integration.
+
+### Exact-head CI recheck
+- Enterprise PR #449 head `34c345ccbe1963270ff0b930fad242680d012565`: PostgreSQL 16 and 17, Ubuntu/macOS/Windows policy tests, CodeQL, SBOM, RustSec, security-sensitive change watch and device-authority lease regression all completed successfully. It remains draft and unmerged.
+- Public register PR #588 head `b6cd8314b8ce75b697e1264a37809b2cd124ca3e`: UJANI CI, CodeQL, SBOM, installer-size audit and security-sensitive change watch passed; unsigned preview installers were skipped by design. PR #588 remains draft/unmerged.
+- Public PR #590 head `f3534c3fa22530c4b5765d5b2eeae14631624a73`: UJANI CI, CodeQL, SBOM, Android compatibility, IPC manifest parity, installer-size audit and security watch passed; unsigned preview installers were skipped. This does not prove actual PDF isolation or freeze/recovery on installed devices.
+
+### Migration sequence collision — release-blocking integration defect
+- Enterprise PR #447 adds `migrations/0022_operator_overview_audit_append.sql`.
+- Enterprise PR #449 adds `migrations/0022_runtime_role_no_admin_option.sql`.
+- Both are based on Enterprise main `f008dbb45f2d0138cc64872cb883aac32b58fa71`; both claim migration number 0022. They cannot be merged as-is into one ordered migration chain.
+- Posted the finding on both PR conversations (#447 and #449). Both must remain unmerged until migration numbering/order and the combined PostgreSQL 16/17 migration sequence are reconciled and revalidated. Passing isolated PR #449 CI does not prove the combined chain.
+- Do not close either PR or silently renumber a migration without updating its dependent workflow, test comments and register. No merge or branch deletion was performed.
+
+### Remaining release blockers (unchanged)
+- Public: complete native IPC command-by-command authorization, capability/scope/consent/receipt and denial-before-side-effect matrix; installed-package PDF isolation/freeze/recovery; dependency remediation; signed release pipeline and supported-device validation.
+- Enterprise: production OIDC/JWKS identity verification, concrete tenant membership repository and transaction composition, production Rust audit sink with commit-before-success, durable PostgreSQL checkpoint store, separately administered monotonic anchor and key custody, customer-hosted deployment/backup/restore verification.
+- Remote worker execution and collective defence remain disabled pending their separate trust, consent, isolation, lease, replay and result-verification gates.
+- Human/device/customer-lab validation remains NOT RUN. Do not present these scores as release certification.
+
+
+- Register follow-up after the score/collision entry: PR #588 head advanced to `380644b720c8a1a62e1cb56ccd6aadec8fa410f3` to record this audit. Its new exact-head GitHub Actions checks were queued at the time of this note; the previously listed green results apply to prior head `b6cd8314b8ce75b697e1264a37809b2cd124ca3e`, not the new head. Recheck the new SHA before treating the register update as validated.
