@@ -1302,7 +1302,7 @@ All seven Enterprise PRs above remain unmerged. Exact-head hosted CI success is 
 - #120 remains open: complete command-to-capability/scope/consent/cancellation/resource-limit/receipt matrix, plus behavioral negative tests across every sensitive command family.
 
 ### Enterprise #353
-- PR #448, head `b1d859efdfb872746ea4110d8413117fa6426feb`, changes `OperatorMembershipRepository` to an asynchronous, cancellation-aware future and makes operator-session issuance await the authoritative membership lookup. This removes the synchronous-repository mismatch for future async PostgreSQL adapters.
+- PR #448, head `5fe80750f319c314273d4f85f801acf81e0cd807`, changes `OperatorMembershipRepository` to an asynchronous, cancellation-aware future and makes operator-session issuance await the authoritative membership lookup. This removes the synchronous-repository mismatch for future async PostgreSQL adapters.
 - Existing tests continue to require tenant and role to come from the authoritative membership result and reject unavailable, ambiguous, missing or mismatched membership. This is an adapter-contract improvement only.
 - No concrete PostgreSQL pool/repository, OIDC/JWKS verifier, HTTP listener, customer configuration or service transaction composition is added. #353 remains open.
 
@@ -1328,3 +1328,5 @@ All seven Enterprise PRs above remain unmerged. Exact-head hosted CI success is 
 - The current #448 head is now `b1d859efdfb872746ea4110d8413117fa6426feb`. A review pass found that the original async membership change still used the pre-I/O timestamp when minting a session; an assertion could expire while the membership future was pending.
 - Added an injected `IdentityClock`, a post-membership time sample, expiry/skew revalidation, and a regression that advances trusted time during the asynchronous lookup. The production host can inject `SystemIdentityClock`; tests use deterministic clocks.
 - New exact-head Enterprise CI, PostgreSQL 16/17, HTTP adapter, CodeQL, SBOM, RustSec and security-watch workflows are pending. PR #448 is draft and remains unmerged. The production OIDC/JWKS verifier and PostgreSQL membership repository remain unimplemented.
+
+- Follow-up CI note: the first run on the post-lookup expiry regression failed only the control-plane `cargo fmt --check` step. Formatting was corrected in commit `5fe80750f319c314273d4f85f801acf81e0cd807`; all exact-head Enterprise workflows have been restarted and are pending. No functional test failure has been reported on the corrected head yet.
