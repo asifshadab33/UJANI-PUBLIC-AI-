@@ -274,7 +274,11 @@ def missing_pdf_decode_cancellation_guards(source: str) -> list[str]:
         return ["process_selected_pdf"]
     token_registration = body.find("let token = registration.token.clone()")
     timeout_start = body.find("await_task_with_limits")
-    if token_registration < 0 or timeout_start < 0 or token_registration > timeout_start:
+    if token_registration < 0:
+        return ["process_selected_pdf task token registration is missing"]
+    if timeout_start < 0:
+        return ["process_selected_pdf decode must use the bounded cancellation/deadline wrapper"]
+    if token_registration > timeout_start:
         return ["process_selected_pdf task token must be registered before decoder wait"]
     # The command also uses &token for earlier capability probes. Check the
     # cancellation token specifically inside the bounded decoder wrapper.
