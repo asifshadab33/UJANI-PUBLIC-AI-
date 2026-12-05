@@ -1320,3 +1320,15 @@ All seven Enterprise PRs above remain unmerged. Exact-head hosted CI success is 
 
 ### Merge discipline
 Fresh-main branches are intentionally used instead of force-merging stale stacked branches. No PR in this section is to be merged until exact-head checks on its actual new head pass; dependent #444 follows #443. Hosted checks do not substitute for installed-device or customer-provider validation.
+
+
+## 20.14 — Coordinator and console fresh-main work; Android transient failure — 5 December 2026, 12:10 IST
+
+- Enterprise PR #445: clean-main recomposition of #438's pending-consent coordinator, head `6f8c2e455f48ff725d70a9f8106cde04b0617f3c`, base `a234a1e5243e104cb8230a7c7b6b6f74c578e7e5`. The coordinator module, tests, ADR and deployment contract are carried forward; the already-merged `getrandom` dependency from #437 is reused rather than duplicated. Exact-head Enterprise CI, adapter, CodeQL, SBOM, RustSec and security-watch are queued. Draft/unmerged. This still does not supply a production anchor provider or durable PostgreSQL checkpoint store.
+- Public PR #585 exact-head Android arm64 Rust native compile succeeded, but the subsequent unsigned APK Gradle assembly failed while resolving Kotlin Gradle artifacts because Maven Central returned HTTP 429 (Too Many Requests). This is an external dependency rate-limit failure, not a Rust compile failure. The single failed Android job was re-run; its retry result is pending. Do not count Android APK packaging as passed until the retry completes successfully.
+- At this poll, #585 UJANI CI and CodeQL remained queued, installer-size and filesystem handle-race jobs were in progress, Android compatibility had the transient Gradle dependency failure, SBOM/IPC policy parity/security watch passed, and unsigned preview installers were skipped by design.
+- Enterprise #442/#443/#444/#445 exact-head workflows were queued/in progress; no new Enterprise successor PR is merged. #444 remains dependent on #443.
+- PR #584 register refresh was updated to include #442–#445 and #585; its new exact-head CI/CodeQL/installer-size/SBOM workflows are queued, security watch passed, and unsigned preview installers were skipped. Not merged.
+
+### Android failure triage
+The Android native Rust compile step completed successfully. APK assembly then failed resolving `org.jetbrains.kotlin:kotlin-stdlib:2.3.21`, `kotlin-gradle-plugin-api:2.3.21`, `kotlin-gradle-plugin:2.3.21` and the Kotlin Gradle plugins BOM; Maven Central returned HTTP 429. Retry only the failed job first. If repeated, add a bounded retry/backoff or dependency-cache mitigation in the Android workflow rather than changing Kotlin/Gradle versions without evidence. Do not mask dependency-resolution failures or mark the APK built.
