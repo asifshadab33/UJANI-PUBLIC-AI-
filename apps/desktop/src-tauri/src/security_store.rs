@@ -1269,9 +1269,10 @@ pub async fn revoke_trusted_peer(app: AppHandle, peer_id: String) -> Result<bool
 
 /// List enrolled peer public keys and their local revocation state.
 /// Lists locally enrolled peer metadata without exposing private key material.
-#[tauri::command]
-pub fn list_trusted_peers(app: AppHandle) -> Result<Vec<TrustedPeer>, String> {
-    let db = open(&app)?;
+fn list_trusted_peers_from_db(db: Option<&Connection>) -> Result<Vec<TrustedPeer>, String> {
+    let Some(db) = db else {
+        return Ok(Vec::new());
+    };
     let mut statement = db.prepare(
         "SELECT peer_id,public_key_hex,label,enrolled_at,revoked_at FROM trusted_peers ORDER BY enrolled_at DESC"
     ).map_err(|e| e.to_string())?;
@@ -1280,6 +1281,14 @@ pub fn list_trusted_peers(app: AppHandle) -> Result<Vec<TrustedPeer>, String> {
         enrolled_at: row.get(3)?, revoked_at: row.get(4)?,
     })).map_err(|e| e.to_string())?;
     rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn list_trusted_peers(app: AppHandle) -> Result<Vec<TrustedPeer>, String> {
+    // Listing is read-only: a fresh install must not create the security database
+    // or initialise its schema merely to display an empty peer list.
+    let db = open_existing_read_only(&app)?;
+    list_trusted_peers_from_db(db.as_ref())
 }
 
 
@@ -1347,6 +1356,14 @@ mod tests {
     use ujani_core::{ReceiptExecutionLocation, ExecutionReceipt};
 
     fn db() -> Connection { let c = Connection::open_in_memory().unwrap(); initialize(&c).unwrap(); c }
+
+    #[test]
+    fn trusted_peer_listing_is_empty_without_creating_a_security_store() {
+        assert!(list_trusted_peers_from_db(None).unwrap().is_empty());
+        let db = db();
+        assert!(list_trusted_peers_from_db(Some(&db)).unwrap().is_empty());
+    }
+
     fn receipt(task_id: &str) -> ExecutionReceipt {
         ExecutionReceipt {
             schema_version: 1, task_id: task_id.into(), operation_id: "document.summarize".into(),
