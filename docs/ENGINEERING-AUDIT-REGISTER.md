@@ -1424,3 +1424,12 @@ All seven Enterprise PRs above remain unmerged. Exact-head hosted CI success is 
 - PR #449 is explicitly dependent on #447. Required order: independently review and merge #447 first; then validate the combined 0022→0023 PostgreSQL 16/17 chain on the resulting main history before considering #449. Both remain unmerged; no merge was attempted.
 - Exact-head CI/CodeQL/SBOM/RustSec/security-watch checks for corrected #449 head `d6a6e09002381395ced1df99b4f3bdf7c738180d` were queued/in progress at this update. Previous green checks on old head `34c345ccbe1963270ff0b930fad242680d012565` are stale for the corrected PR.
 - Public main remains `f300f2510810e1abfa34c1a5a4a7f59c4a72fe8c`; Enterprise main remains `f008dbb45f2d0138cc64872cb883aac32b58fa71`. No cross-product runtime dependency or remote execution was introduced.
+
+
+## 20.27 — Cross-repository schema and model-inventory compatibility verification — 5 December 2026
+
+- Compared the default-branch Git blob identities, not merely filenames, for the shared task-contract v1 schema (`566a0d72babd58636a3ef40e55b5c44168776522`), model/runtime inventory v2 schema (`6f1d5a6dd3b70a4b5e78203a20a67b71ed35a489`) and shared-contract manifest (`3115010d11953e6b8de4a454139070e475551da5`). Each blob is identical in Public main `f300f2510810e1abfa34c1a5a4a7f59c4a72fe8c` and Enterprise main `f008dbb45f2d0138cc64872cb883aac32b58fa71`.
+- The RFCs explicitly retain legacy Public peer protocol v2 and Enterprise WorkloadManifest v1 as non-wire-compatible. The shared task contract is a separate optional v1 boundary; schema parity is not transport, authenticated identity, atomic dual-consent/replay/lease admission, dispatch, execution or receipt interoperability.
+- Model/runtime inventory v2 remains metadata-only. Public reports personal-local observations and explicit owner model selection; Enterprise must accept only enrolled/authorised device metadata and expose privacy-minimised planning data. Unknown/stale/estimated facts cannot establish placement. No prompt, file or private content crosses this boundary.
+- Documentation drift remains: Public's RFC still labels the common v1 section as a proposal, while Enterprise's RFC records the shared schemas and native decoder/verifier status more explicitly. Sync wording without changing the identical schema or implying a live runtime bridge.
+- Exact-head validation for the register PR remains in progress on Public PR #588 head `4d365f444c0fe6ed8fc06e4ea3cdbbda24fd9c21`; this update does not claim those checks have passed.
