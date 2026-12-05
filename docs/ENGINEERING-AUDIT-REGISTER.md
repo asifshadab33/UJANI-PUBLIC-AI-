@@ -1348,3 +1348,24 @@ All seven Enterprise PRs above remain unmerged. Exact-head hosted CI success is 
 - Checker follow-up: the first new Public #590 CI run caught a false-positive in the static guard because the command legitimately uses `&token` earlier for capability discovery. The guard was corrected to check for `&token` inside the decoder timeout wrapper, and its test fixture now includes the earlier capability-probe use. Latest PR #590 head: `c33a260ddd837d3c3f1982399e1e4df22fe7f3f0`; exact-head CI restarted. This was a test-guard defect, not a product-code failure.
 
 - Follow-up CI found the guard's negative-test expected diagnostic was too broad: when the wrapper was deliberately removed, the helper correctly reported the missing wrapper before checking token order. The diagnostic and test expectation are now separated and corrected. Latest PR #590 head: `f3534c3fa22530c4b5765d5b2eeae14631624a73`; exact-head workflows have been restarted. The prior head's static manifest check passed; the remaining test failure was confined to this newly added regression's expected error string.
+
+
+## 20.24 — Parallel security hardening and cross-repository regression audit — 5 December 2026
+
+### Enterprise #353 — runtime-role delegation hardening
+- Current Enterprise main at review start: `f008dbb45f2d0138cc64872cb883aac32b58fa71`.
+- Source review found migration 0020 verified exclusive membership for `ujani_service -> ujani_runtime` but did not explicitly reject an existing PostgreSQL membership `ADMIN OPTION`. That option can allow the service login to delegate runtime-role membership.
+- Opened draft PR [Enterprise #449](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/449), exact head `34c345ccbe1963270ff0b930fad242680d012565`. It adds forward-only migration 0022, extends the existing `test_runtime_role_login_boundary.sql` (no duplicate test harness), and extends the existing PostgreSQL 16/17 CI chain. CI deliberately seeds a legacy `ADMIN OPTION` after migration 0021, applies migration 0022, and reruns the existing boundary regression.
+- Exact-head security-sensitive change watch passed. Enterprise CI (including PostgreSQL 16/17), CodeQL, SBOM, RustSec and device-authority workflow were still pending/in progress at register update. No local PostgreSQL/docker runtime was available in the engineering environment; hosted database integration tests are the validation gate. PR remains draft and unmerged pending exact-head checks and independent SQL review.
+- This is a refinement of existing migrations 0020/0021 and issue #353, not a replacement role boundary. No production OIDC/JWKS, membership repository or service transaction composition is implied.
+
+### Public #120 / #70 — current-main and active-PR audit
+- Public main remains `f300f2510810e1abfa34c1a5a4a7f59c4a72fe8c`. Observed exact-main UJANI CI, CodeQL, parser-fuzz smoke, SBOM and native IPC policy-manifest parity workflows passed.
+- PR #589 remains draft at `ff624e51c5866d2dd0fc83906edcf6f2f2778cd7`; its read-only peer-preview store change is already separately tracked. PR #590 remains draft at `f3534c3fa22530c4b5765d5b2eeae14631624a73`; exact-head UJANI CI, CodeQL, SBOM, Android compatibility, IPC manifest parity, installer-size and security-watch checks passed; unsigned preview installer jobs were skipped by design.
+- Re-read #120 and #70. Public #580/#587 are already merged on main; #589/#590 are active, non-overlapping slices. The complete per-command capability/scope/consent/receipt and denial-before-side-effect matrix remains open under #120. Installed-package PDF isolation, freeze/recovery and physical-device evidence remain open under #70.
+- No duplicate Public code branch was opened in this run: the current high-priority handler/PDF files and regression guards are already owned by active PRs, while the remaining device-dependent checks cannot be honestly completed in hosted CI. This is an audit/reconciliation result, not a claim that Public #120 or #70 is complete.
+
+### Cross-repository execution discipline
+- Public and Enterprise remain independently buildable; no shared protocol/API change was made.
+- No PR was merged, no branch deleted, and no branch-protection or review gate bypassed.
+- Continue from Enterprise #449 only after exact-head PostgreSQL 16/17 and cross-platform policy checks finish; continue Public #120 with the next unowned handler only after reconciling the active IPC branches and their source-file ownership.
