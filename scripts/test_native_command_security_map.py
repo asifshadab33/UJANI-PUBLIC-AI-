@@ -7,6 +7,7 @@ from check_native_command_security_map import (
     missing_demo_command_guards,
     missing_file_metadata_guards,
     missing_document_ipc_preflight_guards,
+    missing_pdf_decode_cancellation_guards,
     missing_history_receipt_guards,
     missing_history_listing_receipt_guards,
     missing_history_delete_input_guards,
@@ -963,6 +964,28 @@ class NativeCommandSecurityMapParserTests(unittest.TestCase):
             altered = source.replace(guarded, unguarded)
             self.assertNotEqual(altered, source, f"test fixture did not remove {name} guard")
             self.assertEqual(missing_demo_command_guards(altered), [name])
+
+    def test_pdf_decode_must_be_wrapped_in_cancellation_and_deadline(self):
+        source = """
+        async fn process_selected_pdf() {
+            let token = registration.token.clone();
+            let data = await_task_with_limits(
+                &token,
+                Duration::from_secs(30),
+                "PDF upload decoding exceeded its 30-second time budget.",
+                decode_pdf_upload_off_thread(app.clone(), task_id.clone(), data_base64),
+            ).await?;
+        }
+        """
+        self.assertEqual(missing_pdf_decode_cancellation_guards(source), [])
+        unbounded = source.replace(
+            "await_task_with_limits(\n                &token,\n                Duration::from_secs(30),\n                \"PDF upload decoding exceeded its 30-second time budget.\",\n                ",
+            "",
+        ).replace("            ).await?;", "            .await?;")
+        self.assertEqual(
+            missing_pdf_decode_cancellation_guards(unbounded),
+            ["process_selected_pdf decode cancellation/timeout order"],
+        )
 
     def test_selected_file_metadata_commands_must_use_the_core_validators(self):
         source = """
