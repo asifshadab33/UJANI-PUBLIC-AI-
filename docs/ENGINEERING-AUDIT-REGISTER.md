@@ -1093,3 +1093,58 @@ The original Enterprise #431 exact-head control-plane workflow exposed Rust E038
 ### 20.4 Safety and release status
 
 No manual/physical device testing was performed in this batch. CI workflow execution is reported separately and must not be described as human testing. Public #70's installed-package and platform probes remain NOT RUN / Unknown. No production OIDC provider, PostgreSQL transaction adapter, external monotonic anchor, remote execution, workload dispatch, or Collective Defence mutation has been enabled. Public and Enterprise remain independently operable product boundaries. The user’s hold remains: no human testing or release-ready claim until both applications independently reach the evidence-based 7/10 threshold and all mandatory platform/security/integration gates are satisfied.
+
+
+## 20. 5 December 2026 — closed-PR successor audit and current engineering pass
+
+This addendum supersedes conflicting 4 December status snapshots above. Exact repository main heads at inspection:
+- Public AI: `285b9b751615312f9771e20973de10b37bf97765`.
+- Enterprise AI: `af51b2e5bd23ffc4b83acc43f847fc47a51dc1fa`.
+
+### 20.1 Closed-but-unmerged PR reconciliation
+
+| Repository / PR | Why closed without merge | Successor / disposition | Current evidence |
+|---|---|---|---|
+| Public #129 (document/PDF progress) | Historical implementation PR was closed; its implementation was not present on current main. | Replaced by fresh-main Public #582. Historical #129 remains closed as duplicate. | Current main task engine had no progress callback. #582 adds document/PDF stage progress using existing `ujani-task-progress` events. Exact-head CI pending. |
+| Public #138 (model/runtime inventory plus progress) | Stacked branch included old inventory-v1 code, progress changes and folder-walker dependencies; it was closed without merging. | Do not revive wholesale. Current main has separate `model_inventory` and `model_inventory_v2` producers. Progress-only gap is handled by #582. | Main `lib.rs` registers both inventory modules and App.tsx presents inventory-v2. Runtime inventory is local/read-only; it does not authorize execution or transmit private data. |
+| Public #140 / #142 (shared filesystem walker) | Closed unmerged after security review identified path-based directory enumeration TOCTOU exposure; stale/stacked branch history was not safe to merge wholesale. | Keep the limitation in Public #70/#120 backlog; do not claim race-proof traversal. | Current folder-import source retains bounded direct-child traversal; broader descriptor-relative race-hardening remains outstanding. |
+| Enterprise #132 (durable device revocation restart test) | Stale branch would overwrite newer durable trust/worker-admission and migration changes. | Consolidated into Enterprise #142, which is merged. Do not reopen #132. | #142 merge commit `c9395194c9afc95866496e4219ce681af7af43a0`; includes durable trust registry, restart/revocation, tenant-scoped replay-protected telemetry, transaction rollback and concurrency coverage. Production device signature verification and external monotonic anchor remain absent. |
+| Enterprise #399 (AES-GCM migration) | Still open, draft and non-mergeable; stale branch has old `rand 0.8` lock graph while main uses `rand 0.10`. Its API patch is not a current-main migration. | Request Dependabot recreation; retain old PR until a fresh replacement exists. Do not manually transplant Cargo.lock. | Current main still uses aes-gcm 0.10 and `Nonce::from_slice`; migration must update API and regenerate the lockfile with Cargo. Exact-head key envelope, corruption, rotation/recovery, platform keyring and RustSec checks required. |
+| Enterprise #434 (integration contract integrity) | Not closed; remains open and mergeable. | Ready for substantive review; no merge made. | Exact head `73821df01f1a2d552bef7dc78928eb1330d8a834`: Enterprise CI, CodeQL, SBOM, RustSec and security-watch passed. This proves schema/document integrity only, not live runtime interoperability. |
+
+### 20.2 New Public implementation — document/PDF progress
+
+Public PR [#582](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/582), branch `fix/document-pdf-progress-current-main-20261205`, latest head `12eaa8e57addadcaa89430f3618a7aa7aa5f199a`:
+- Emits bounded progress during document validation, analysis, chunk summarisation, final synthesis and optional local translation.
+- Emits PDF extraction and summarisation progress, mapping PDF summary percentages so they do not move backwards after extraction.
+- Reuses the existing task ID and UI event; stage text contains no prompt, document body, local path or credentials.
+- Keeps folder-import per-file behavior intact with a no-op progress callback.
+
+Exact-head workflow snapshot: native IPC parity and security-watch passed; Public CI, CodeQL, SBOM, Android compatibility, filesystem race tests and installer-size audit were queued/pending at the time of this addendum. Unsigned preview installer workflow was skipped by design. Do not merge until every required exact-head check completes successfully and code review resolves findings. Physical-device testing remains outstanding.
+
+Historical Public #129 is closed as duplicate of #582. Public #138 is retained for history; its inventory-v1 portion is superseded by current v2 code and its progress portion by #582.
+
+### 20.3 Enterprise #399 and coordinated keyring remediation
+
+Enterprise #399 received a Dependabot recreate request, but no replacement PR/head had appeared at this inspection. The original branch remains draft/non-mergeable. Issue [Enterprise #414](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/issues/414) and [Public #542](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/issues/542) remain open for coordinated keyring/Secret Service RustSec remediation. Do not equate a successful audit workflow with a clean dependency graph: the audit can report allowed unmaintained-package warnings. No blanket advisory suppression is permitted. The keyring provider code exists, but actual platform credential-store behavior and external KMS/HSM custody remain deployment/device validation gates.
+
+### 20.4 Updated shared priority order
+
+1. **Public P0:** finish native IPC handler authorization with denial-before-side-effect behavior tests; retain #120 open.
+2. **Public P0:** harden filesystem traversal against directory replacement races; retain #70 open and distinguish Linux PDF worker isolation from Windows/macOS.
+3. **Public P0:** verify #582 exact-head CI and installed-device progress/cancellation behavior.
+4. **Public P0:** complete real Ollama model inventory → explicit user choice → selected-model inference, with stale/unknown/resource mismatch tests. Inventory v2 schema/producer is present; do not claim complete user workflow without device evidence.
+5. **Enterprise P0:** finish authenticated device-agent signature verification and server-derived tenant context; PR #142 is persistence/policy foundation only.
+6. **Enterprise P0:** implement dual-consent withdrawal/revocation as an atomic authenticated service lifecycle, including race and crash recovery.
+7. **Enterprise P0:** connect replay-protected telemetry and transactional leases to a real authenticated adapter; keep remote execution disabled.
+8. **Enterprise P0:** implement customer-controlled external monotonic anchor and validate protected key lifecycle; OS keyring adapter is not KMS/HSM.
+9. **Both P1:** resolve coordinated RustSec/keyring advisories and AES-GCM migration using current-main Cargo-generated lockfiles and cross-platform tests.
+10. **Both P1:** complete service-backed model inventory integration, platform packaging, recovery and device verification.
+
+### 20.5 Release and evidence gates
+
+Public main exact SHA `285b9b751615312f9771e20973de10b37bf97765`: CI, CodeQL and SBOM passed in recorded main runs. This does not satisfy installed-package, PDF/Ollama end-to-end, Windows/macOS PDF isolation, filesystem race or signing gates. Public remains not release-candidate ready.
+
+Enterprise main exact SHA `af51b2e5bd23ffc4b83acc43f847fc47a51dc1fa`: CodeQL, SBOM, RustSec and customer-hosted adapter audit passed; Enterprise CI failed because its macOS job was cancelled. PR #434 has a separate fully passing exact-head matrix. Enterprise remains not production-ready for remote worker execution.
+
+No physical-device, customer deployment, production IdP, KMS/HSM, rollback/restore or independent penetration-test result is claimed. No release is authorised. Remote execution remains disabled.
