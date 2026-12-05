@@ -253,6 +253,7 @@ pub async fn process_selected_folder(
                         mode.clone(),
                         model.clone(),
                         None,
+                        |_, _| {},
                     )
                     .await
                     {

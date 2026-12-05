@@ -269,26 +269,38 @@ impl LocalTaskEngine {
 
     /// One-step pipeline: analyse user-selected text, then summarise it with local Ollama.
     /// No filesystem paths or remote endpoints are accepted.
-    pub async fn process_document(
+    pub async fn process_document<F>(
         file_name: String,
         content: String,
         mode: String,
         model: String,
         translation_language: Option<String>,
-    ) -> Result<DocumentPipelineResult, String> {
+        mut on_progress: F,
+    ) -> Result<DocumentPipelineResult, String>
+    where
+        F: FnMut(&str, u8),
+    {
+        on_progress("Validating document", 5);
         validate_document_request(&file_name, &content, &mode)?;
         if let Some(language) = translation_language.as_deref() {
             validate_translation_target_language(language)?;
         }
+        on_progress("Checking local model readiness", 10);
         ensure_local_model_ready("document.summarize", &model).await?;
         if translation_language.is_some() {
             ensure_local_model_ready("translate.text", &model).await?;
         }
+        on_progress("Analysing document text", 20);
         let analysis = core_analyze_text(&file_name, &content)?;
         let (summary, chunks_processed, total_chunks) =
-            summarise_document_content(&file_name, &content, &model).await?;
+            summarise_document_content(&file_name, &content, &model, &mut on_progress).await?;
         let translated_summary = match translation_language.as_deref() {
-            Some(language) => Some(Self::translate_local(summary.clone(), language.to_string(), mode.clone(), model.clone()).await?),
+            Some(language) => {
+                on_progress("Translating completed summary locally", 92);
+                let translated = Self::translate_local(summary.clone(), language.to_string(), mode.clone(), model.clone()).await?;
+                on_progress("Translation completed", 98);
+                Some(translated)
+            }
             None => None,
         };
         Ok(DocumentPipelineResult {
@@ -305,33 +317,61 @@ impl LocalTaskEngine {
     }
 
     /// Extracts text from a user-selected PDF held in memory, then runs the local document pipeline.
-    pub async fn process_pdf(
+    pub async fn process_pdf<F>(
         file_name: String,
         data: Vec<u8>,
         mode: String,
         model: String,
         translation_language: Option<String>,
-    ) -> Result<DocumentPipelineResult, String> {
+        mut on_progress: F,
+    ) -> Result<DocumentPipelineResult, String>
+    where
+        F: FnMut(&str, u8),
+    {
+        on_progress("Validating PDF", 5);
         validate_pdf_input(&file_name, &data, &mode)?;
         if let Some(language) = translation_language.as_deref() {
             validate_translation_target_language(language)?;
         }
+        on_progress("Checking local model readiness", 10);
         ensure_local_model_ready("pdf.extract_and_summarize", &model).await?;
         if translation_language.is_some() {
             ensure_local_model_ready("translate.text", &model).await?;
         }
+        on_progress("Extracting PDF text in the isolated worker", 18);
         let extracted = extract_pdf_isolated(data).await?;
+        on_progress("PDF text extraction completed", 35);
         if extracted.trim().is_empty() {
             return Err("No selectable text was found. This may be a scanned PDF; OCR is not yet supported.".into());
         }
         if extracted.len() > MAX_DOCUMENT_PIPELINE_BYTES {
             return Err("Extracted PDF text exceeds the 256 KiB integrated pipeline limit. Split the PDF into smaller sections.".into());
         }
+        on_progress("Analysing extracted PDF text", 40);
         let analysis = core_analyze_text(&file_name, &extracted)?;
-        let (summary, chunks_processed, total_chunks) =
-            summarise_document_content(&file_name, &extracted, &model).await?;
+        let summary_result = {
+            // PDF extraction occupies the first 35% of the task. Map summarisation
+            // progress into the remaining pre-translation interval so it never moves
+            // backwards after extraction completes.
+            let mut report_summary_progress = |stage: &str, percent: u8| {
+                on_progress(stage, pdf_summary_progress(percent));
+            };
+            summarise_document_content(
+                &file_name,
+                &extracted,
+                &model,
+                &mut report_summary_progress,
+            )
+            .await?
+        };
+        let (summary, chunks_processed, total_chunks) = summary_result;
         let translated_summary = match translation_language.as_deref() {
-            Some(language) => Some(Self::translate_local(summary.clone(), language.to_string(), mode.clone(), model.clone()).await?),
+            Some(language) => {
+                on_progress("Translating completed PDF summary locally", 92);
+                let translated = Self::translate_local(summary.clone(), language.to_string(), mode.clone(), model.clone()).await?;
+                on_progress("Translation completed", 98);
+                Some(translated)
+            }
             None => None,
         };
         Ok(DocumentPipelineResult {
@@ -688,13 +728,31 @@ fn split_document_chunks(content: &str) -> Vec<&str> {
     chunks
 }
 
+/// Map completed document sections into a bounded, monotonic 20–80% interval.
+fn document_section_progress(completed: usize, total: usize) -> u8 {
+    if total == 0 {
+        return 20;
+    }
+    let completed = completed.min(total);
+    20u8.saturating_add(((completed * 60) / total) as u8).min(80)
+}
+
+/// Reserve the first 35% of PDF progress for validation and isolated extraction.
+fn pdf_summary_progress(summary_percent: u8) -> u8 {
+    35u8.saturating_add(summary_percent.min(100) / 2).min(90)
+}
+
 /// Summarise in bounded local stages. Intermediate summaries are capped so the
 /// final synthesis prompt remains inside the Ollama adapter's 32 KiB limit.
-async fn summarise_document_content(
+async fn summarise_document_content<F>(
     file_name: &str,
     content: &str,
     model: &str,
-) -> Result<(String, usize, usize), String> {
+    on_progress: &mut F,
+) -> Result<(String, usize, usize), String>
+where
+    F: FnMut(&str, u8),
+{
     let chunks = split_document_chunks(content);
     if chunks.is_empty() { return Err("The document contains no summarizable text.".into()); }
     if chunks.len() > MAX_DOCUMENT_CHUNKS {
@@ -702,8 +760,10 @@ async fn summarise_document_content(
     }
 
     if chunks.len() == 1 {
+        on_progress("Summarising document", 45);
         let prompt = format!("File: {file_name}\n\n{}", fence_document(chunks[0]));
         let summary = ollama::chat(model, Some(SUMMARY_SYSTEM), &[ollama::Turn { role: "user", content: &prompt }]).await?;
+        on_progress("Document summary completed", 82);
         return Ok((summary, 1, 1));
     }
 
@@ -713,11 +773,15 @@ async fn summarise_document_content(
         let partial = ollama::chat(model, Some(SUMMARY_SYSTEM), &[ollama::Turn { role: "user", content: &section }]).await?;
         let partial = clamp_utf8(&partial, MAX_PARTIAL_SUMMARY_BYTES).to_string();
         partials.push(format!("SECTION {} SUMMARY:\n{}", index + 1, partial));
+        let percent = document_section_progress(index + 1, chunks.len());
+        on_progress(&format!("Summarised section {} of {}", index + 1, chunks.len()), percent);
     }
 
+    on_progress("Combining document sections", 84);
     let combined = partials.join("\n\n");
     let final_prompt = format!("File: {file_name}\n\n<document>\n{}\n</document>", combined.replace("</document>", "</ document>"));
     let summary = ollama::chat(model, Some(SUMMARY_SYSTEM), &[ollama::Turn { role: "user", content: &final_prompt }]).await?;
+    on_progress("Document summary completed", 88);
     Ok((summary, chunks.len(), chunks.len()))
 }
 
@@ -1109,5 +1173,33 @@ mod local_model_evidence_tests {
             &metadata(&["chat"], Some(8192)),
             0,
         ).is_err());
+    }
+}
+
+
+#[cfg(test)]
+mod task_progress_tests {
+    use super::{document_section_progress, pdf_summary_progress, MAX_DOCUMENT_CHUNKS};
+
+    #[test]
+    fn document_section_progress_is_monotonic_and_bounded() {
+        let values: Vec<u8> = (1..=MAX_DOCUMENT_CHUNKS)
+            .map(|completed| document_section_progress(completed, MAX_DOCUMENT_CHUNKS))
+            .collect();
+        assert!(values.iter().all(|value| (20..=80).contains(value)));
+        assert!(values.windows(2).all(|pair| pair[0] <= pair[1]));
+        assert_eq!(document_section_progress(usize::MAX, 24), 80);
+        assert_eq!(document_section_progress(0, 0), 20);
+    }
+
+    #[test]
+    fn pdf_summary_progress_stays_after_extraction_and_before_translation() {
+        let values: Vec<u8> = [45, 82, 84, 88]
+            .into_iter()
+            .map(pdf_summary_progress)
+            .collect();
+        assert!(values.iter().all(|value| (35..=90).contains(value)));
+        assert!(values.windows(2).all(|pair| pair[0] <= pair[1]));
+        assert_eq!(pdf_summary_progress(u8::MAX), 85);
     }
 }

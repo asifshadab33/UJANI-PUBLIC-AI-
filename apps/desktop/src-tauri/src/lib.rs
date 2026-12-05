@@ -1090,6 +1090,8 @@ async fn execute_document_workflow(
   &model,
   &[file_name.as_bytes(), content.as_bytes(), mode.as_bytes(), language.as_bytes()],
  )?;
+ let progress_app = app.clone();
+ let progress_task_id = task_id.clone();
  run_managed_task_registered(
   app,
   task_id,
@@ -1098,7 +1100,10 @@ async fn execute_document_workflow(
   NetworkActivity::inferred(vec!["127.0.0.1:11434".into()]),
   async move {
    // Only the fixed validated sequence is executable; arbitrary graph data is never interpreted as code.
-   let result = LocalTaskEngine::process_document(file_name, content, mode, model, translation_language).await?;
+   let result = LocalTaskEngine::process_document(
+    file_name, content, mode, model, translation_language,
+    move |stage, percent| emit_task_progress(&progress_app, &progress_task_id, stage, stage, percent),
+   ).await?;
    Ok(WorkflowExecutionResult { plan, result })
   },
   registration,
@@ -3022,13 +3027,18 @@ async fn process_selected_document(
         &model,
         &[file_name.as_bytes(), content.as_bytes(), mode.as_bytes(), language.as_bytes()],
     )?;
+    let progress_app = app.clone();
+    let progress_task_id = task_id.clone();
     run_managed_task_registered(
         app,
         task_id,
         "Document pipeline",
         receipt,
         NetworkActivity::inferred(vec!["127.0.0.1:11434".into()]),
-        LocalTaskEngine::process_document(file_name, content, mode, model, translation_language),
+        LocalTaskEngine::process_document(
+            file_name, content, mode, model, translation_language,
+            move |stage, percent| emit_task_progress(&progress_app, &progress_task_id, stage, stage, percent),
+        ),
         registration,
     ).await
 }
@@ -3349,13 +3359,18 @@ async fn process_selected_pdf(
         &model,
         &[file_name.as_bytes(), data.as_slice(), mode.as_bytes(), language.as_bytes()],
     )?;
+    let progress_app = app.clone();
+    let progress_task_id = task_id.clone();
     run_managed_task_registered(
         app,
         task_id,
         "PDF extraction and summary",
         receipt,
         NetworkActivity::inferred(vec!["127.0.0.1:11434".into()]),
-        LocalTaskEngine::process_pdf(file_name, data, mode, model, translation_language),
+        LocalTaskEngine::process_pdf(
+            file_name, data, mode, model, translation_language,
+            move |stage, percent| emit_task_progress(&progress_app, &progress_task_id, stage, stage, percent),
+        ),
         registration,
     ).await
 }
