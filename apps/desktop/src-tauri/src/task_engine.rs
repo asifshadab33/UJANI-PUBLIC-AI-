@@ -347,8 +347,22 @@ impl LocalTaskEngine {
         }
         on_progress("Analysing extracted PDF text", 40);
         let analysis = core_analyze_text(&file_name, &extracted)?;
-        let (summary, chunks_processed, total_chunks) =
-            summarise_document_content(&file_name, &extracted, &model, &mut on_progress).await?;
+        let summary_result = {
+            // PDF extraction occupies the first 35% of the task. Map summarisation
+            // progress into the remaining pre-translation interval so it never moves
+            // backwards after extraction completes.
+            let mut report_summary_progress = |stage: &str, percent: u8| {
+                on_progress(stage, 35u8.saturating_add(percent.min(100) / 2));
+            };
+            summarise_document_content(
+                &file_name,
+                &extracted,
+                &model,
+                &mut report_summary_progress,
+            )
+            .await?
+        };
+        let (summary, chunks_processed, total_chunks) = summary_result;
         let translated_summary = match translation_language.as_deref() {
             Some(language) => {
                 on_progress("Translating completed PDF summary locally", 92);
