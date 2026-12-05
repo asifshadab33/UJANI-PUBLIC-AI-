@@ -1313,7 +1313,7 @@ All seven Enterprise PRs above remain unmerged. Exact-head hosted CI success is 
 ## 20.22 — Public PDF capability truthfulness correction opened — 5 December 2026
 
 ### Public #70
-- PR #590, head `c33a260ddd837d3c3f1982399e1e4df22fe7f3f0`, changes the capability snapshot to report PDF extraction as Unavailable on Windows and macOS, matching the documented fail-closed platform policy. Android remains Unavailable; Linux remains Unknown pending device-level isolation probes.
+- PR #590, head `f3534c3fa22530c4b5765d5b2eeae14631624a73`, changes the capability snapshot to report PDF extraction as Unavailable on Windows and macOS, matching the documented fail-closed platform policy. Android remains Unavailable; Linux remains Unknown pending device-level isolation probes.
 - This does not enable extraction or change worker execution. Exact-head Rust/native CI and security checks are pending.
 
 ### Public #120
@@ -1346,3 +1346,5 @@ All seven Enterprise PRs above remain unmerged. Exact-head hosted CI success is 
 - Exact-head Enterprise CI, HTTP adapter, CodeQL, RustSec and SBOM checks all passed on `121c47e926de330ad14abd3e836abb269c238554`; PostgreSQL 16/17 and Linux/macOS/Windows policy tests also passed. No independent review is recorded; PR #448 remains draft and unmerged.
 
 - Checker follow-up: the first new Public #590 CI run caught a false-positive in the static guard because the command legitimately uses `&token` earlier for capability discovery. The guard was corrected to check for `&token` inside the decoder timeout wrapper, and its test fixture now includes the earlier capability-probe use. Latest PR #590 head: `c33a260ddd837d3c3f1982399e1e4df22fe7f3f0`; exact-head CI restarted. This was a test-guard defect, not a product-code failure.
+
+- Follow-up CI found the guard's negative-test expected diagnostic was too broad: when the wrapper was deliberately removed, the helper correctly reported the missing wrapper before checking token order. The diagnostic and test expectation are now separated and corrected. Latest PR #590 head: `f3534c3fa22530c4b5765d5b2eeae14631624a73`; exact-head workflows have been restarted. The prior head's static manifest check passed; the remaining test failure was confined to this newly added regression's expected error string.
