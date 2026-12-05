@@ -2,8 +2,8 @@
 use crate::file_processor::valid_display_file_name;
 use serde::{Deserialize, Serialize};
 
-const MAX_IMAGE_BYTES: usize = 64 * 1024;
-const MAX_ORIGINAL_IMAGE_BYTES: u64 = 20 * 1024 * 1024;
+pub const MAX_IMAGE_BYTES: usize = 64 * 1024;
+pub const MAX_ORIGINAL_IMAGE_BYTES: u64 = 20 * 1024 * 1024;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct ImageInfo {
