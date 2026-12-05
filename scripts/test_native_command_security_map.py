@@ -518,6 +518,14 @@ class NativeCommandSideEffectOrderingTests(unittest.TestCase):
             run_folder_read_preflight();
             collect_selected_folder();
         }
+        async fn folder_import_capability_snapshot() {
+            if folder_import_needs_model_runtime() {
+                get_capability_snapshot_for_task().await;
+            } else {
+                get_selected_folder_capability_snapshot_for_task().await;
+            }
+        }
+        fn folder_import_needs_model_runtime() -> bool { true }
         fn run_folder_read_preflight() {
             ensure_task_not_cancelled();
             require_local_operation();
@@ -546,6 +554,14 @@ class NativeCommandSideEffectOrderingTests(unittest.TestCase):
             run_folder_read_preflight();
             collect_selected_folder();
         }
+        async fn folder_import_capability_snapshot() {
+            if folder_import_needs_model_runtime() {
+                get_capability_snapshot_for_task().await;
+            } else {
+                get_selected_folder_capability_snapshot_for_task().await;
+            }
+        }
+        fn folder_import_needs_model_runtime() -> bool { true }
         fn run_folder_read_preflight() {
             ensure_task_not_cancelled();
             require_local_operation();
