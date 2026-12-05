@@ -1402,3 +1402,11 @@ The Android native Rust compile step completed successfully. APK assembly then f
 - PR #447 now explicitly revokes all privileges on `ujani_control.audit_events` from PUBLIC and `ujani_runtime`, then grants only SELECT and INSERT required by the SECURITY INVOKER idempotent append function. It also revokes all access to the generated audit sequence and grants only USAGE. This preserves tenant-RLS read access for exact retry while denying UPDATE/DELETE/TRUNCATE and sequence SELECT/UPDATE.
 - Added PostgreSQL regression checks for table privileges and sequence privileges, plus static migration-validator requirements. Latest PR #447 head `f6bc0a5f50fd8b524ca9ba2c0865ddaa11d2a5aa`; exact-head Enterprise CI/PostgreSQL 16/17/adapter/CodeQL/SBOM/RustSec/security-watch are still running or queued. Draft/unmerged. This was caught and corrected before merge.
 - This migration still does not create the Rust PostgreSQL-backed `OperatorAuditSink`, production service composition or independent monotonic anchor. #356 remains open.
+
+
+## 20.19 — PostgreSQL 16 caught timestamp-fixture boundary error; corrected — 5 December 2026, 13:50 IST
+
+- Enterprise PR #447 PostgreSQL 16 run applied migration 0022 and reached the append/idempotency/tenant tests, then failed only the future timestamp regression. The production function's ±30,000 ms skew check was correct; the test supplied `v_now + 30001`, but the function sampled `clock_timestamp()` a few milliseconds later, so the request fell within the allowed window.
+- Corrected the test fixtures to `v_now - 60001` and `v_now + 60001`, retaining the production ±30-second bound. Latest PR #447 head `d85c1a729e49fd720d96f4db6526bae382e48271`; fresh exact-head workflows are pending. Do not count PostgreSQL 16/17 as passed until this rerun completes.
+- PR #447 remains draft/unmerged. The audit migration's table privileges are now narrowed to SELECT/INSERT and its serial sequence to USAGE only; regression checks reject UPDATE/DELETE/TRUNCATE and sequence SELECT/UPDATE.
+- Public PR #587 exact-head UJANI CI, CodeQL, SBOM, Android native compatibility, IPC policy parity, security watch, Rust lint, core tests and Windows/macOS/Linux Tauri native tests passed. Installer-size audit is still running on Windows; unsigned preview installers are skipped by design. Not merged yet.
