@@ -1292,3 +1292,19 @@ All seven Enterprise PRs above remain unmerged. Exact-head hosted CI success is 
 - Enterprise audit: production Rust database adapter/sink and transaction commit-before-success.
 - Dependency remediation: Public #542 and Enterprise #414/#399 coordinated lockfile, RustSec and OS credential-store validation.
 - Human/device/customer-lab tests remain NOT RUN where no hardware/provider is available. Hosted CI does not establish installed-device or production deployment readiness.
+
+
+## 20.21 — Next Public IPC and Enterprise identity integration slices — 5 December 2026
+
+### Public #120
+- PR #589, head `ff624e51c5866d2dd0fc83906edcf6f2f2778cd7`, changes the peer-preview `list_trusted_peers` command to use the existing security database read-only opener. A fresh install now returns an empty list without creating app-data storage or initializing SQLite. A regression covers empty/missing-store behavior.
+- This is a narrow command-side-effect correction. Peer-preview remains excluded from the default build and gated behind the explicit debug feature. No peer transport or remote execution is enabled.
+- #120 remains open: complete command-to-capability/scope/consent/cancellation/resource-limit/receipt matrix, plus behavioral negative tests across every sensitive command family.
+
+### Enterprise #353
+- PR #448, head `69260206038a3a1043e0b6e0515bf168b023b622`, changes `OperatorMembershipRepository` to an asynchronous, cancellation-aware future and makes operator-session issuance await the authoritative membership lookup. This removes the synchronous-repository mismatch for future async PostgreSQL adapters.
+- Existing tests continue to require tenant and role to come from the authoritative membership result and reject unavailable, ambiguous, missing or mismatched membership. This is an adapter-contract improvement only.
+- No concrete PostgreSQL pool/repository, OIDC/JWKS verifier, HTTP listener, customer configuration or service transaction composition is added. #353 remains open.
+
+### Enterprise audit append
+- PR #447 has been marked ready for review after all exact-head automated checks passed. No independent review submission is yet recorded. It remains unmerged until SQL/RLS/idempotency and least-privilege review is completed. The production Rust audit sink and external monotonic anchor remain separate blockers.
