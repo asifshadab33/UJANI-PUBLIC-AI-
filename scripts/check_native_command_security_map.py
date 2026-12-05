@@ -272,15 +272,18 @@ def missing_pdf_decode_cancellation_guards(source: str) -> list[str]:
         body = rust_function_body(source, "process_selected_pdf")
     except ValueError:
         return ["process_selected_pdf"]
-    ordered = (
-        "let token = registration.token.clone()",
-        "await_task_with_limits",
-        "&token",
-        "Duration::from_secs(30)",
-        "decode_pdf_upload_off_thread",
-    )
-    positions = [body.find(token) for token in ordered]
-    if any(position < 0 for position in positions) or positions != sorted(positions):
+    token_registration = body.find("let token = registration.token.clone()")
+    timeout_start = body.find("await_task_with_limits")
+    if token_registration < 0 or timeout_start < 0 or token_registration > timeout_start:
+        return ["process_selected_pdf task token must be registered before decoder wait"]
+    # The command also uses &token for earlier capability probes. Check the
+    # cancellation token specifically inside the bounded decoder wrapper.
+    deadline = body.find("Duration::from_secs(30)", timeout_start)
+    decoder_token = body.find("&token", timeout_start)
+    decoder = body.find("decode_pdf_upload_off_thread", timeout_start)
+    if min(deadline, decoder_token, decoder) < 0 or not (
+        timeout_start < decoder_token < deadline < decoder
+    ):
         return ["process_selected_pdf decode cancellation/timeout order"]
     return []
 
