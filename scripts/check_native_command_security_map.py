@@ -266,6 +266,25 @@ def missing_document_ipc_preflight_guards(source: str) -> list[str]:
     return missing
 
 
+def missing_pdf_decode_cancellation_guards(source: str) -> list[str]:
+    """Require bounded, cancellation-aware waiting around the off-thread PDF decoder."""
+    try:
+        body = rust_function_body(source, "process_selected_pdf")
+    except ValueError:
+        return ["process_selected_pdf"]
+    ordered = (
+        "let token = registration.token.clone()",
+        "await_task_with_limits",
+        "&token",
+        "Duration::from_secs(30)",
+        "decode_pdf_upload_off_thread",
+    )
+    positions = [body.find(token) for token in ordered]
+    if any(position < 0 for position in positions) or positions != sorted(positions):
+        return ["process_selected_pdf decode cancellation/timeout order"]
+    return []
+
+
 def missing_defender_status_guards(source: str, adapter_source: str) -> list[str]:
     """Require native consent to fail closed before either bounded OS provider query."""
     missing = []
@@ -1075,6 +1094,16 @@ def main() -> int:
         errors.append("model download: fail-closed preflight must remain false until artifact/store verification is implemented")
     if "evaluate_registered_external_transfer" not in source or '"cloud.ai.generate"' not in source:
         errors.append("cloud dispatch: registered external-transfer policy must remain on the native dispatch path")
+
+    # PDF base64 decoding is bounded blocking work. The command must await it
+    # through the shared cancellation/deadline wrapper, not await the JoinHandle
+    # directly or allow an unbounded decoder wait.
+    missing_pdf_decode_guards = missing_pdf_decode_cancellation_guards(source)
+    if missing_pdf_decode_guards:
+        errors.append(
+            "PDF decode: cancellation and 30-second deadline must wrap the bounded decoder in "
+            + ", ".join(missing_pdf_decode_guards)
+        )
 
     # Document IPC validates caller-controlled metadata and size before task/runtime work.
     missing_document_preflight = missing_document_ipc_preflight_guards(source)
