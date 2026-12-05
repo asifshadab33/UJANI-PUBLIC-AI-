@@ -1264,3 +1264,97 @@ All seven Enterprise PRs above remain unmerged. Exact-head hosted CI success is 
 - Public: exact-head checks for #580, #582 and register #583 passed as listed; unsigned preview installer jobs were skipped. Public #120 and #70 remain open. No installed-device PDF/freeze/recovery pass, complete IPC authorization pass, signing approval or release readiness is claimed.
 - Enterprise: exact-head checks for #435–#441 passed as listed, with #441 still draft and stacked on #437. #353/#356 remain open. No live customer OIDC/JWKS, production PostgreSQL service deployment, KMS/HSM, independent monotonic anchor, backup/restore drill, fleet/agent execution or customer-lab sign-off is claimed.
 - Register discipline: update this register after every meaningful code change, PR closure/merge/rebase, exact-head CI result, regression, dependency finding, decision or blocked external integration. Every entry must distinguish code present, automated checks, platform verification, human verification, integration verification and release readiness. A merged PR is not equivalent to a completed product capability.
+
+
+## 20.12 — Integration and blocker reconciliation — 5 December 2026, 11:15 IST
+
+### Verified integrations completed in this pass
+- Public PR #583 (canonical register refresh) merged to `main` at `e37693244046d706f602dbbce5d997aba93e1ad1`. Its exact-head documentation CI, CodeQL, SBOM, security-watch and installer-size checks were green; unsigned preview installers were skipped by design.
+- Enterprise PR #437 (verified IdP-subject membership/session contracts and protected session-key bridge) merged to `main` at `a234a1e5243e104cb8230a7c7b6b6f74c578e7e5`. Exact-head Enterprise CI, PostgreSQL 16/17, control-plane HTTP adapter, lease-revocation regression, CodeQL, SBOM, RustSec and security-watch checks were green before merge. Merge-commit push workflows are still running; do not infer post-merge validation until they finish.
+- Public PR #580 (native document workflow exact local-mode/capability preflight before receipt reservation and dispatch) merged to `main` at `489f3b8d16c875f607d35a74b56c28fef554c0ef`. Exact-head UJANI CI, CodeQL, SBOM, installer-size audit and security-watch passed before merge. Post-merge UJANI CI, CodeQL and SBOM are pending; policy-manifest parity passed. #120 remains open because this is one command-level slice, not the complete IPC matrix.
+- No product release or production deployment is claimed by these merges.
+
+### Integration blockers found after base movement
+- Public PR #582 remains open/unmerged and is now non-mergeable against the new main because it changes the same `apps/desktop/src-tauri/src/lib.rs` document workflow as merged #580. Its progress callback changes also touch `task_engine.rs` and `folder_import.rs`. Rebase/recompose the progress work on current main, rerun full exact-head CI and installed-package validation; do not force-merge or close the remaining PDF reliability work. #70 stays open.
+- Enterprise #435 (opt-in read-only task-match HTTP route) is mergeable against current main after #437, but its green checks were run against the pre-#437 base. Require a refreshed combined-base exact-head CI run before merge. #436 remains stacked on #435 and must follow only after #435 is integrated and its UI checks are rerun against the new base.
+- Enterprise #441 was retargeted to current main after #437, but is now non-mergeable because its branch contains the old stacked ancestry. Rebase/recompose only migration 0022, its SQL regression, validator and CI wiring on current main; then rerun PostgreSQL 16/17, full CI, CodeQL, SBOM and RustSec. The SQL append boundary still is not the Rust PostgreSQL-backed OperatorAuditSink composition.
+- Enterprise #439 and #440 are currently non-mergeable against current main after #437. Rebase their evidence-manifest and operational-readiness changes onto the new base; do not merge stale-base green checks. #438 has no exact-head workflow runs in the last status poll and remains draft/non-mergeable; keep the pending-consent coordinator fail-closed until persistence and independent anchor providers exist.
+- Enterprise #353 is materially advanced by merged #437, but still lacks a deployed customer OIDC/JWKS verifier, authoritative production membership repository, service-owned transaction composition and real-provider adversarial deployment tests.
+- Enterprise #356 remains blocked on a separately administered monotonic compare-and-append trust service, durable pending/anchored checkpoint persistence, receipt verification, key rotation/revocation and restore/rollback drills. KMS/HSM custody alone is not an independent monotonic anchor.
+- Enterprise #414 and Public #542 dependency remediation remain open; no yanked lockfile edit, advisory suppression or unverified major-version migration is accepted. Enterprise #399 remains a stale draft candidate, not evidence of an applied AES-GCM migration.
+
+### Required next integration sequence
+1. Recompose Public #582 on current Public main (now including #580), keeping progress callbacks monotonic, cancellation-safe and free of document content/path leakage; run exact-head CI and keep #70 open pending installed-package evidence.
+2. Refresh Enterprise #435 against current main and rerun the complete matrix; integrate only after the new exact-head results pass, then rebase and validate #436.
+3. Recompose Enterprise #441 on current main without duplicated #437 ancestry; verify migration ordering, SQL grants/RLS, idempotent append, cross-tenant denial and PostgreSQL 16/17 before merging.
+4. Rebase #439/#440 and #438 independently, then compose the Rust DB-backed audit sink and production service only behind verified identity, key custody, durable consent and independent anchor ports.
+5. Continue the Public #120 handler-by-handler command authorization and receipt audit; the merged document-workflow guard is not blanket IPC authorization.
+
+### Evidence discipline
+- The three merges above are real repository changes. Their post-merge workflows are not yet all complete at this reconciliation timestamp.
+- #582/#435/#436/#438/#439/#440/#441 are not reported as integrated.
+- Hosted CI does not replace physical Windows/macOS/Linux installed-package, OS credential-store, customer OIDC/KMS/HSM, or external anchor validation. Mark those NOT RUN/BLOCKED until evidence is attached.
+
+
+## 20.13 — Fresh-main recompositions for stacked integration blockers — 5 December 2026, 11:55 IST
+
+### Fresh-main successor work created
+- Public PR #585: `feat/reconcile-document-progress-after-local-gate-20261205`, head `7a555e98ab549e978d1c9a3a81f1ab89e46c11c4`, based directly on merged Public main `489f3b8d16c875f607d35a74b56c28fef554c0ef`. It reapplies #582's three-file progress delta after #580, retaining the new exact local-mode/capability preflight before receipt reservation. Diff: folder_import.rs, lib.rs and task_engine.rs only. Exact-head CI/CodeQL/installer-size/filesystem regression/Android checks are queued or in progress; SBOM and IPC policy-manifest parity passed at last poll. Not merged.
+- Enterprise PR #442: `feat/rebase-operator-audit-sql-on-current-main-20261205`, head `d9ba88a0c7246a91ace8331bdcf7f6d19f32b2b1`, based directly on Enterprise main `a234a1e5243e104cb8230a7c7b6b6f74c578e7e5`. It carries only the remaining #441 delta: migration 0022, SQL append regression, migration validator, CI ordering and docs; already-merged #437 identity files were excluded. Exact-head CI, PostgreSQL tenant regression, adapter, CodeQL, SBOM, RustSec and security watch are queued/in progress. Draft/unmerged.
+- Enterprise PR #443: `feat/recompose-model-task-match-route-after-identity-merge-20261205`, head `b43c3338933b02f637a1c1c3ff529f35ff35bdd4`, based directly on current Enterprise main. It reapplies #435's bounded opt-in read-only task-match HTTP route over the merged #437 identity/session bridge; the stale base ancestry and redundant identity changes are excluded. Exact-head full CI, adapter, CodeQL, SBOM, RustSec and security watch are queued. Draft/unmerged.
+- Enterprise PR #444: `feat/recompose-operator-console-task-match-after-identity-merge-20261205`, head `2cd4f666a16aae4079c04fb065b1afd616d5d68c`, based directly on current Enterprise main. It reapplies #436's UI and test changes, but functionally depends on #443. Do not merge before #443 and combined-base validation. Exact-head CI/CodeQL/SBOM/RustSec/security-watch are queued. Draft/unmerged.
+- Public PR #584 updates this canonical register after the three actual merges and current blocker refresh. At last poll its UJANI CI, CodeQL and installer-size checks were in progress; SBOM and security-watch passed; unsigned preview installers were skipped by design. Not merged at this update.
+
+### Superseded branches / duplicate-control
+- Public #582 is stale/non-mergeable after #580; #585 is its clean-main successor. Keep #582 open only until #585's exact-head checks pass, then close #582 as superseded and retain its history.
+- Enterprise #441 is stale/non-mergeable after #437; #442 is the clean-main successor. Keep #441 open until #442 checks pass, then close #441 as superseded.
+- Enterprise #435 is stale-base work; #443 is the clean-main successor. #436 is superseded by #444, which must remain dependent on #443. Close old #435/#436 only after their successors are validated and linked.
+- #439/#440 still require clean-main recomposition; #438 remains draft with no exact-head workflow runs in the last poll. Do not merge stale-base checks.
+
+### Remaining production blockers unchanged
+- Public #120 remains open: #580 only hardens `execute_document_workflow`; every other sensitive IPC handler still needs its capability/scope/consent/receipt enforcement audit and denial-before-side-effect tests.
+- Public #70 remains open: #585 adds observable progress only. Installed-package PDF upload/cancellation, navigation/freeze/recovery and supported-platform isolation still need physical-device evidence; no such pass is claimed.
+- Enterprise #353 remains open after #437: verified IdP-subject/session contracts are merged, but customer OIDC/JWKS verification, persistent production membership lookup, service-owned PostgreSQL transaction composition and real-provider adversarial deployment tests are absent.
+- Enterprise #356 remains open: #442 is only a tenant-bound SQL append boundary. A separately administered monotonic anchor, independently verifiable receipts, durable pending/anchored checkpoint state and rollback/restore/revocation drills remain absent.
+- Production Rust PostgreSQL OperatorAuditSink composition, live service composition root, customer KMS/HSM/OS keyring integration, durable audit/consent stores, deployment/TLS/monitoring/backup/incident runbooks and independent customer-lab signoff remain unverified or unimplemented.
+
+### Merge discipline
+Fresh-main branches are intentionally used instead of force-merging stale stacked branches. No PR in this section is to be merged until exact-head checks on its actual new head pass; dependent #444 follows #443. Hosted checks do not substitute for installed-device or customer-provider validation.
+
+
+## 20.14 — Coordinator and console fresh-main work; Android transient failure — 5 December 2026, 12:10 IST
+
+- Enterprise PR #445: clean-main recomposition of #438's pending-consent coordinator, head `6f8c2e455f48ff725d70a9f8106cde04b0617f3c`, base `a234a1e5243e104cb8230a7c7b6b6f74c578e7e5`. The coordinator module, tests, ADR and deployment contract are carried forward; the already-merged `getrandom` dependency from #437 is reused rather than duplicated. Exact-head Enterprise CI, adapter, CodeQL, SBOM, RustSec and security-watch are queued. Draft/unmerged. This still does not supply a production anchor provider or durable PostgreSQL checkpoint store.
+- Public PR #585 exact-head Android arm64 Rust native compile succeeded, but the subsequent unsigned APK Gradle assembly failed while resolving Kotlin Gradle artifacts because Maven Central returned HTTP 429 (Too Many Requests). This is an external dependency rate-limit failure, not a Rust compile failure. The single failed Android job was re-run; its retry result is pending. Do not count Android APK packaging as passed until the retry completes successfully.
+- At this poll, #585 UJANI CI and CodeQL remained queued, installer-size and filesystem handle-race jobs were in progress, Android compatibility had the transient Gradle dependency failure, SBOM/IPC policy parity/security watch passed, and unsigned preview installers were skipped by design.
+- Enterprise #442/#443/#444/#445 exact-head workflows were queued/in progress; no new Enterprise successor PR is merged. #444 remains dependent on #443.
+- PR #584 register refresh was updated to include #442–#445 and #585; its new exact-head CI/CodeQL/installer-size/SBOM workflows are queued, security watch passed, and unsigned preview installers were skipped. Not merged.
+
+### Android failure triage
+The Android native Rust compile step completed successfully. APK assembly then failed resolving `org.jetbrains.kotlin:kotlin-stdlib:2.3.21`, `kotlin-gradle-plugin-api:2.3.21`, `kotlin-gradle-plugin:2.3.21` and the Kotlin Gradle plugins BOM; Maven Central returned HTTP 429. Retry only the failed job first. If repeated, add a bounded retry/backoff or dependency-cache mitigation in the Android workflow rather than changing Kotlin/Gradle versions without evidence. Do not mask dependency-resolution failures or mark the APK built.
+
+
+## 20.15 — Public progress and Enterprise task-match route integrated — 5 December 2026, 12:35 IST
+
+### Actual merges
+- Public PR #585 merged to Public main at `622ca37ce58bf8f528cf72313ef040171f2c1d7b`. The bounded document/PDF progress callback changes now sit on top of #580's merged local-mode/capability preflight. Exact-head checks all passed: UJANI CI, CodeQL, SBOM, installer-size, Android native compatibility, IPC manifest parity, filesystem handle-race regression and security watch. Unsigned preview installers were skipped by design. This is hosted validation, not installed-device PDF reliability proof.
+- Enterprise PR #443 merged to Enterprise main at `28ee4572aa5130a3873297ed9e2ab2435ce8a8a7`. It adds the opt-in, bounded, read-only model/task-match HTTP route over merged #437 identity/session contracts. Exact-head Enterprise CI, adapter, CodeQL, SBOM, RustSec and security watch passed. The route is not in the default router and does not install/start models, reserve capacity, create leases, admit workloads or dispatch execution.
+
+### Fresh follow-on work
+- Enterprise PR #446: fresh-main successor to #444 after #443 merged. Branch `feat/rebase-operator-console-after-task-match-route-20261205`, head `710a9459599271dbb46e9d676c7fb715455cf639`, based on current Enterprise main `28ee4572aa5130a3873297ed9e2ab2435ce8a8a7`. Reapplies console task-match UI, strict response evidence/freshness checks, cancellation/invalidation, tests and docs. Exact-head Rust dependency audit and SBOM were in progress; Enterprise CI, CodeQL and security watch queued at last poll. Draft/unmerged. Do not merge until all checks pass and independent review is complete.
+- Enterprise PR #442 remains draft/unmerged; its exact-head Enterprise CI, PostgreSQL 16/17 adapter, CodeQL, SBOM, RustSec and security watch all passed. It is a tenant-bound SQL append boundary only, not a production Rust audit sink. Keep it in review pending independent scrutiny of SQL privileges, RLS, event uniqueness and append-only semantics.
+- Enterprise PR #445 remains draft/unmerged; exact-head CI, adapter, CodeQL, SBOM, RustSec and security watch passed. It provides coordinator contracts/fail-closed orchestration, not the separately administered monotonic anchor service or durable checkpoint repository. Keep draft pending production provider design and security review.
+- Public PR #584 is superseded by this register successor. The current Public main contains the #585 merge; this new register PR is based on current main and carries the updated record.
+
+### IPC authorization audit — next vertical slices
+- Current source inspection confirms #580's guard applies only to `execute_document_workflow`. `summarize_selected_text`, `process_selected_document`, `process_selected_pdf` and `translate_text_local` each independently perform model/input validation, task registration/cancellation checks, capability snapshot and `require_local_operation` before receipt/dispatch. `execute_local_ai_task` checks bounded prompt/model, local capability plan, installed-model inventory and memory queue before inference. `execute_cloud_ai_task` has data-class policy, exact-task native confirmation, cloud budget reservation and a dispatch callback; `get_security_provider_status` and `get_defender_status` have separate native confirmation gates. These source-order observations are not a complete behavioral authorization proof.
+- `analyze_text_file` and `inspect_image_file` process caller-supplied bounded bytes/text in memory and do not open paths or invoke network/model providers; their low-risk contract still needs explicit size/format tests at the command boundary. `cancel_active_task` mutates only the bounded in-memory cancellation registry and must continue validating task IDs before state changes.
+- The static policy map remains an inventory/allowlist. `LocalMutation`, `ScopedLocalRead`, `NativeConsent` and `ExternalTransfer` labels are not, by themselves, capability enforcement or authorization. Each command must preserve its own handler-level scope, consent, capability, receipt and denial-before-side-effect contract. #120 remains open.
+
+### Outstanding issues
+- Public #120 remains open until a complete command-by-command behavioral matrix, alternate invocation-surface review, negative tests and receipts are complete.
+- Public #70 remains open; no physical installed-package PDF cancellation/freeze/recovery evidence is available.
+- Enterprise #353 remains open: #437's identity contract is not a customer OIDC/JWKS verifier or persistent production membership/transaction service.
+- Enterprise #356 remains open: #442's SQL append and #445's coordinator are not an independent monotonic anchor, durable checkpoint store or anti-rollback recovery service.
+- #446 depends on #443, now merged, but remains draft until exact-head checks and review pass. The prior #444 branch is superseded and must not be merged.
+- No release-ready, production deployment or physical-device test status is claimed.
