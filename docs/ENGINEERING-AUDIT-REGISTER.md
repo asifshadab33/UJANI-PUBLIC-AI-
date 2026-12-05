@@ -1358,3 +1358,29 @@ The Android native Rust compile step completed successfully. APK assembly then f
 - Enterprise #356 remains open: #442's SQL append and #445's coordinator are not an independent monotonic anchor, durable checkpoint store or anti-rollback recovery service.
 - #446 depends on #443, now merged, but remains draft until exact-head checks and review pass. The prior #444 branch is superseded and must not be merged.
 - No release-ready, production deployment or physical-device test status is claimed.
+
+
+## 20.16 — Enterprise console and consent coordinator merged; next IPC hardening slice — 5 December 2026, 12:55 IST
+
+### Actual Enterprise merges
+- PR #446 merged to Enterprise main at `22bfa24b07df559db77287a2f60d529387102d5e`. The evidence-qualified operator-console task-match workflow is integrated on top of #443. Exact-head Enterprise CI, CodeQL, SBOM, RustSec and security-sensitive change watch passed. The interface remains read-only and does not install/start models, reserve resources, create leases, admit or dispatch work.
+- PR #445 merged to Enterprise main at `f008dbb45f2d0138cc64872cb883aac32b58fa71`. It adds the fail-closed pending-consent checkpoint coordinator, session/role/revocation checks, receipt verification before local confirmation and idempotent retry contracts. Exact-head Enterprise CI, HTTP adapter, CodeQL, SBOM, RustSec and security watch passed. Its store and anchor are interfaces/fakes; no production provider or durable database implementation was merged.
+- Old PR #444 and #436 closed as superseded by #446. Old #438 closed as superseded by #445. These closures do not close Enterprise issues #353/#356.
+
+### Enterprise #442 SQL audit append hardening
+- Added two-sided 30-second timestamp skew validation to migration 0022 and PostgreSQL regressions for stale and future event timestamps. Latest head `4c43df593787bd83f27dee408b58563d7ffad789` on PR #442.
+- Exact-head CodeQL, SBOM, RustSec and security watch passed; Enterprise CI and customer-hosted HTTP adapter/PostgreSQL integration were still running at last poll. Do not merge until all finish green. PR remains draft pending independent review of database grants/RLS/idempotency and append-only semantics.
+
+### Public #120 next hardening slice
+- Created Public PR #587, branch `fix/early-bound-native-inmemory-ipc-payloads-20261205`, latest head `9931153e54ca50341f37dd3cc11311162fd8393e`. It validates text-analysis filename/1 MiB limit before blocking-pool dispatch and image filename/64 KiB header/20 MiB original-size bounds before parser invocation; the core repeats validation. Rust tests and a source-order guard were added. Tauri deserializes IPC values before handler entry, so this does not prevent initial allocation of an oversized incoming payload; it prevents unnecessary worker scheduling and parser entry. Exact-head IPC parity/security watch passed; CI, CodeQL, installer size and Android checks were queued/in progress at last poll. Not merged.
+- This is a bounded-input/worker-resource hardening slice, not full command authorization. #120 remains open pending the command-by-command capability/scope/consent/receipt matrix, alternate invocation surface review and behavioral denial-before-side-effect tests.
+
+### Register status
+- This PR #586 is the current register successor, based on Public main `622ca37ce58bf8f528cf72313ef040171f2c1d7b` after #585 merged. Its register content includes #585/#443 merges and #446 successor status. This section records subsequent #445/#446 Enterprise merges and #587/#442 current validation state. Exact-head checks for #586 are still pending; not merged.
+
+### Remaining production blockers
+- Enterprise #353: customer OIDC/JWKS verifier, authoritative persistent membership repository and production PostgreSQL transaction composition remain absent.
+- Enterprise #356: no separately administered monotonic compare-and-append anchor service, independently verifiable receipt trust root/rotation, durable pending/anchored PostgreSQL store or restore/rollback drill. #445 is a coordinator contract only.
+- Enterprise #442: SQL append boundary only; no Rust PostgreSQL-backed `OperatorAuditSink` or deployed production audit service.
+- Public #70: no physical installed-package PDF/cancellation/navigation/freeze/recovery test evidence. Hosted progress-event CI is not a device reliability pass.
+- Neither application is declared production/release ready by this register update.
