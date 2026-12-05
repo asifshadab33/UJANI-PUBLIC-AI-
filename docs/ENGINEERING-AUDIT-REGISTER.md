@@ -1159,3 +1159,8 @@ The historical Public #140/#142 shared-walker branches were closed unmerged, but
 ### 20.7 Canonical register PR ancestry cleanup — 5 December 2026
 
 The earlier register PR [#568](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/568) was based on Public main `36936976fcc5f3f577247d9c52bb7c9f69d7dfd2`, which is stale relative to current main `285b9b751615312f9771e20973de10b37bf97765`. Its useful sections 18–20 have been ported onto a single fresh-main branch in PR [#583](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/583), based directly on current main. PR #568 is closed as superseded; do not merge its stale branch. PR #583 remains documentation-only and requires its own exact-head CI/review before merge.
+
+
+### 20.8 Enterprise main macOS CI retry completed — 5 December 2026
+
+Enterprise main `af51b2e5bd23ffc4b83acc43f847fc47a51dc1fa` initially had a cancelled macOS job in CI run `47357894441`. The specific cancelled job `145127230227` (Enterprise policy tests, macos-latest) was rerun successfully. The original run now reports completed/success; Ubuntu, Windows, PostgreSQL 16/17 and the rerun macOS policy tests all passed. Enterprise main CodeQL `47357894437`, SBOM `47357894459`, Rust dependency audit `47357894552`, and customer-hosted control-plane adapter audit `47357894446` also passed. This removes the earlier macOS-cancelled CI blocker for this exact main SHA, but does not establish physical-device, production OIDC/KMS/HSM, remote execution, or deployment readiness.
