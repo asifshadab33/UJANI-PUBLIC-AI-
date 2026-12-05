@@ -266,6 +266,32 @@ def missing_document_ipc_preflight_guards(source: str) -> list[str]:
     return missing
 
 
+def missing_pdf_decode_cancellation_guards(source: str) -> list[str]:
+    """Require bounded, cancellation-aware waiting around the off-thread PDF decoder."""
+    try:
+        body = rust_function_body(source, "process_selected_pdf")
+    except ValueError:
+        return ["process_selected_pdf"]
+    token_registration = body.find("let token = registration.token.clone()")
+    timeout_start = body.find("await_task_with_limits")
+    if token_registration < 0:
+        return ["process_selected_pdf task token registration is missing"]
+    if timeout_start < 0:
+        return ["process_selected_pdf decode must use the bounded cancellation/deadline wrapper"]
+    if token_registration > timeout_start:
+        return ["process_selected_pdf task token must be registered before decoder wait"]
+    # The command also uses &token for earlier capability probes. Check the
+    # cancellation token specifically inside the bounded decoder wrapper.
+    deadline = body.find("Duration::from_secs(30)", timeout_start)
+    decoder_token = body.find("&token", timeout_start)
+    decoder = body.find("decode_pdf_upload_off_thread", timeout_start)
+    if min(deadline, decoder_token, decoder) < 0 or not (
+        timeout_start < decoder_token < deadline < decoder
+    ):
+        return ["process_selected_pdf decode cancellation/timeout order"]
+    return []
+
+
 def missing_defender_status_guards(source: str, adapter_source: str) -> list[str]:
     """Require native consent to fail closed before either bounded OS provider query."""
     missing = []
@@ -1075,6 +1101,16 @@ def main() -> int:
         errors.append("model download: fail-closed preflight must remain false until artifact/store verification is implemented")
     if "evaluate_registered_external_transfer" not in source or '"cloud.ai.generate"' not in source:
         errors.append("cloud dispatch: registered external-transfer policy must remain on the native dispatch path")
+
+    # PDF base64 decoding is bounded blocking work. The command must await it
+    # through the shared cancellation/deadline wrapper, not await the JoinHandle
+    # directly or allow an unbounded decoder wait.
+    missing_pdf_decode_guards = missing_pdf_decode_cancellation_guards(source)
+    if missing_pdf_decode_guards:
+        errors.append(
+            "PDF decode: cancellation and 30-second deadline must wrap the bounded decoder in "
+            + ", ".join(missing_pdf_decode_guards)
+        )
 
     # Document IPC validates caller-controlled metadata and size before task/runtime work.
     missing_document_preflight = missing_document_ipc_preflight_guards(source)
