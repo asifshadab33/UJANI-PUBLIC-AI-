@@ -1415,3 +1415,12 @@ All seven Enterprise PRs above remain unmerged. Exact-head hosted CI success is 
 
 
 - Register follow-up after the score/collision entry: PR #588 head advanced to `380644b720c8a1a62e1cb56ccd6aadec8fa410f3` to record this audit. Its new exact-head GitHub Actions checks were queued at the time of this note; the previously listed green results apply to prior head `b6cd8314b8ce75b697e1264a37809b2cd124ca3e`, not the new head. Recheck the new SHA before treating the register update as validated.
+
+
+## 20.26 — Corrected Enterprise migration order after PR #449 renumbering — 5 December 2026
+
+- Integration review confirmed the collision recorded in §20.25: Enterprise PR #447 owns migration 0022 (`0022_operator_overview_audit_append.sql`).
+- Corrected Enterprise PR #449 on branch `fix/runtime-role-admin-option-boundary-20261205`: renamed its migration to `0023_runtime_role_no_admin_option.sql`, updated the PostgreSQL CI reference, and removed the colliding 0022 file. The corrected PR head is `d6a6e09002381395ced1df99b4f3bdf7c738180d`.
+- PR #449 is explicitly dependent on #447. Required order: independently review and merge #447 first; then validate the combined 0022→0023 PostgreSQL 16/17 chain on the resulting main history before considering #449. Both remain unmerged; no merge was attempted.
+- Exact-head CI/CodeQL/SBOM/RustSec/security-watch checks for corrected #449 head `d6a6e09002381395ced1df99b4f3bdf7c738180d` were queued/in progress at this update. Previous green checks on old head `34c345ccbe1963270ff0b930fad242680d012565` are stale for the corrected PR.
+- Public main remains `f300f2510810e1abfa34c1a5a4a7f59c4a72fe8c`; Enterprise main remains `f008dbb45f2d0138cc64872cb883aac32b58fa71`. No cross-product runtime dependency or remote execution was introduced.
