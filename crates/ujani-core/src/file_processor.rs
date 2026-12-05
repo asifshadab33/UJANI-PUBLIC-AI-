@@ -1,7 +1,7 @@
 //! Pure, bounded text-file analysis. This module never opens filesystem paths.
 use serde::{Deserialize, Serialize};
 
-const MAX_TEXT_BYTES: usize = 1_048_576;
+pub const MAX_TEXT_BYTES: usize = 1_048_576;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct FileAnalysis {

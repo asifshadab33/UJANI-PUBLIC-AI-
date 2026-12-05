@@ -26,6 +26,17 @@ def command_body(source: str, name: str) -> str:
     return source[start:end]
 
 
+def sync_command_body(source: str, name: str) -> str:
+    marker = f"fn {name}("
+    start = source.find(marker)
+    if start < 0:
+        raise ValueError(f"native command {name} is missing")
+    end = source.find("\n#[tauri::command]", start)
+    if end < 0:
+        end = len(source)
+    return source[start:end]
+
+
 def module_command_body(source: str, name: str) -> str:
     """Extract a command body from a secondary native module for source-order checks."""
     markers = (f"async fn {name}(", f"fn {name}(")
@@ -126,6 +137,20 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
             "pull_ollama_model: managed downloads must remain disabled until "
             "artifact provenance and daemon storage verification are implemented"
         )
+
+    text_analysis = command_body(source, "analyze_text_file")
+    require_order(
+        "analyze_text_file",
+        text_analysis,
+        ("validate_text_analysis_ipc(", "spawn_blocking("),
+    )
+
+    image_inspection = sync_command_body(source, "inspect_image_file")
+    require_order(
+        "inspect_image_file",
+        image_inspection,
+        ("validate_image_inspection_ipc(", "LocalTaskEngine::inspect_image("),
+    )
 
     document = command_body(source, "execute_document_workflow")
     require_order(
