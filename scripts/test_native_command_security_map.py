@@ -969,6 +969,7 @@ class NativeCommandSecurityMapParserTests(unittest.TestCase):
         source = """
         async fn process_selected_pdf() {
             let token = registration.token.clone();
+            get_capability_snapshot_for_task(&token).await?;
             let data = await_task_with_limits(
                 &token,
                 Duration::from_secs(30),
