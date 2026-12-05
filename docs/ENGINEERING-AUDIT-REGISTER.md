@@ -1412,3 +1412,6 @@ All seven Enterprise PRs above remain unmerged. Exact-head hosted CI success is 
 - Enterprise: production OIDC/JWKS identity verification, concrete tenant membership repository and transaction composition, production Rust audit sink with commit-before-success, durable PostgreSQL checkpoint store, separately administered monotonic anchor and key custody, customer-hosted deployment/backup/restore verification.
 - Remote worker execution and collective defence remain disabled pending their separate trust, consent, isolation, lease, replay and result-verification gates.
 - Human/device/customer-lab validation remains NOT RUN. Do not present these scores as release certification.
+
+
+- Register follow-up after the score/collision entry: PR #588 head advanced to `380644b720c8a1a62e1cb56ccd6aadec8fa410f3` to record this audit. Its new exact-head GitHub Actions checks were queued at the time of this note; the previously listed green results apply to prior head `b6cd8314b8ce75b697e1264a37809b2cd124ca3e`, not the new head. Recheck the new SHA before treating the register update as validated.
