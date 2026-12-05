@@ -1313,7 +1313,7 @@ All seven Enterprise PRs above remain unmerged. Exact-head hosted CI success is 
 ## 20.22 — Public PDF capability truthfulness correction opened — 5 December 2026
 
 ### Public #70
-- PR #590, head `938c0567ca5daf15213db24bca7adf750e2f2b50`, changes the capability snapshot to report PDF extraction as Unavailable on Windows and macOS, matching the documented fail-closed platform policy. Android remains Unavailable; Linux remains Unknown pending device-level isolation probes.
+- PR #590, head `bf1afb4f6fa3a8d4031489bf4be593275132c7bc`, changes the capability snapshot to report PDF extraction as Unavailable on Windows and macOS, matching the documented fail-closed platform policy. Android remains Unavailable; Linux remains Unknown pending device-level isolation probes.
 - This does not enable extraction or change worker execution. Exact-head Rust/native CI and security checks are pending.
 
 ### Public #120
@@ -1325,8 +1325,22 @@ All seven Enterprise PRs above remain unmerged. Exact-head hosted CI success is 
 
 
 ### Enterprise #353 follow-up — async identity expiry race
-- The current #448 head is now `b1d859efdfb872746ea4110d8413117fa6426feb`. A review pass found that the original async membership change still used the pre-I/O timestamp when minting a session; an assertion could expire while the membership future was pending.
+- The current #448 head is now `121c47e926de330ad14abd3e836abb269c238554`. A review pass found that the original async membership change still used the pre-I/O timestamp when minting a session; an assertion could expire while the membership future was pending.
 - Added an injected `IdentityClock`, a post-membership time sample, expiry/skew revalidation, and a regression that advances trusted time during the asynchronous lookup. The production host can inject `SystemIdentityClock`; tests use deterministic clocks.
 - New exact-head Enterprise CI, PostgreSQL 16/17, HTTP adapter, CodeQL, SBOM, RustSec and security-watch workflows are pending. PR #448 is draft and remains unmerged. The production OIDC/JWKS verifier and PostgreSQL membership repository remain unimplemented.
 
 - Follow-up CI note: the first run on the post-lookup expiry regression failed only the control-plane `cargo fmt --check` step. Formatting was corrected in commit `5fe80750f319c314273d4f85f801acf81e0cd807`; all exact-head Enterprise workflows have been restarted and are pending. No functional test failure has been reported on the corrected head yet.
+
+
+## 20.23 — Additional parallel regression guards — 5 December 2026
+
+### Public #70 — bounded decoder cancellation/deadline release guard
+- PR #590 head is now `bf1afb4f6fa3a8d4031489bf4be593275132c7bc`.
+- Added `missing_pdf_decode_cancellation_guards` to `scripts/check_native_command_security_map.py` and a regression in `scripts/test_native_command_security_map.py`. CI now checks that `process_selected_pdf` awaits the off-thread base64 decoder through `await_task_with_limits`, with the active task token and 30-second decode deadline, rather than directly awaiting a detached blocking worker.
+- This protects the already-implemented cancellation/deadline wrapper against future regression; it does not prove that a blocking decode can be forcibly interrupted. Its permit remains held until the blocking worker actually exits.
+- The prior exact-head PR #590 run on `938c0567...` passed native Linux/macOS/Windows, Android ARM64 compile, Rust core/lint/dependency audit, TS build, CodeQL, SBOM, and all three installer-size jobs. New exact-head checks for the added static guard are pending.
+
+### Enterprise #353 — clock-source failure regression
+- PR #448 head is now `121c47e926de330ad14abd3e836abb269c238554`.
+- Added a test where the injected identity clock succeeds before membership lookup but becomes unavailable at the required post-lookup revalidation. Session issuance must return `ClockUnavailable`; it must not fall back to the earlier timestamp or mint a session.
+- Exact-head Enterprise CI, HTTP adapter, CodeQL, RustSec and SBOM checks are pending. The previous head `5fe80750...` had passed the reported Enterprise policy/platform, PostgreSQL 16/17, HTTP adapter, CodeQL, SBOM and RustSec checks.
