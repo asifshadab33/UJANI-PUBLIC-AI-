@@ -285,6 +285,7 @@ impl LocalTaskEngine {
         if let Some(language) = translation_language.as_deref() {
             validate_translation_target_language(language)?;
         }
+        on_progress("Checking local model readiness", 10);
         ensure_local_model_ready("document.summarize", &model).await?;
         if translation_language.is_some() {
             ensure_local_model_ready("translate.text", &model).await?;
@@ -332,6 +333,7 @@ impl LocalTaskEngine {
         if let Some(language) = translation_language.as_deref() {
             validate_translation_target_language(language)?;
         }
+        on_progress("Checking local model readiness", 10);
         ensure_local_model_ready("pdf.extract_and_summarize", &model).await?;
         if translation_language.is_some() {
             ensure_local_model_ready("translate.text", &model).await?;
@@ -352,7 +354,7 @@ impl LocalTaskEngine {
             // progress into the remaining pre-translation interval so it never moves
             // backwards after extraction completes.
             let mut report_summary_progress = |stage: &str, percent: u8| {
-                on_progress(stage, 35u8.saturating_add(percent.min(100) / 2));
+                on_progress(stage, pdf_summary_progress(percent));
             };
             summarise_document_content(
                 &file_name,
@@ -726,6 +728,20 @@ fn split_document_chunks(content: &str) -> Vec<&str> {
     chunks
 }
 
+/// Map completed document sections into a bounded, monotonic 20–80% interval.
+fn document_section_progress(completed: usize, total: usize) -> u8 {
+    if total == 0 {
+        return 20;
+    }
+    let completed = completed.min(total);
+    20u8.saturating_add(((completed * 60) / total) as u8).min(80)
+}
+
+/// Reserve the first 35% of PDF progress for validation and isolated extraction.
+fn pdf_summary_progress(summary_percent: u8) -> u8 {
+    35u8.saturating_add(summary_percent.min(100) / 2).min(90)
+}
+
 /// Summarise in bounded local stages. Intermediate summaries are capped so the
 /// final synthesis prompt remains inside the Ollama adapter's 32 KiB limit.
 async fn summarise_document_content<F>(
@@ -757,8 +773,8 @@ where
         let partial = ollama::chat(model, Some(SUMMARY_SYSTEM), &[ollama::Turn { role: "user", content: &section }]).await?;
         let partial = clamp_utf8(&partial, MAX_PARTIAL_SUMMARY_BYTES).to_string();
         partials.push(format!("SECTION {} SUMMARY:\n{}", index + 1, partial));
-        let percent = 20u8.saturating_add((((index + 1) * 60) / chunks.len()) as u8);
-        on_progress(&format!("Summarised section {} of {}", index + 1, chunks.len()), percent.min(80));
+        let percent = document_section_progress(index + 1, chunks.len());
+        on_progress(&format!("Summarised section {} of {}", index + 1, chunks.len()), percent);
     }
 
     on_progress("Combining document sections", 84);
@@ -1157,5 +1173,33 @@ mod local_model_evidence_tests {
             &metadata(&["chat"], Some(8192)),
             0,
         ).is_err());
+    }
+}
+
+
+#[cfg(test)]
+mod task_progress_tests {
+    use super::{document_section_progress, pdf_summary_progress, MAX_DOCUMENT_CHUNKS};
+
+    #[test]
+    fn document_section_progress_is_monotonic_and_bounded() {
+        let values: Vec<u8> = (1..=MAX_DOCUMENT_CHUNKS)
+            .map(|completed| document_section_progress(completed, MAX_DOCUMENT_CHUNKS))
+            .collect();
+        assert!(values.iter().all(|value| (20..=80).contains(value)));
+        assert!(values.windows(2).all(|pair| pair[0] <= pair[1]));
+        assert_eq!(document_section_progress(usize::MAX, 24), 80);
+        assert_eq!(document_section_progress(0, 0), 20);
+    }
+
+    #[test]
+    fn pdf_summary_progress_stays_after_extraction_and_before_translation() {
+        let values: Vec<u8> = [45, 82, 84, 88]
+            .into_iter()
+            .map(pdf_summary_progress)
+            .collect();
+        assert!(values.iter().all(|value| (35..=90).contains(value)));
+        assert!(values.windows(2).all(|pair| pair[0] <= pair[1]));
+        assert_eq!(pdf_summary_progress(u8::MAX), 85);
     }
 }
