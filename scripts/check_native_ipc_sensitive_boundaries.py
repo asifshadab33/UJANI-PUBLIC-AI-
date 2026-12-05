@@ -31,7 +31,7 @@ def sync_command_body(source: str, name: str) -> str:
     start = source.find(marker)
     if start < 0:
         raise ValueError(f"native command {name} is missing")
-    end = source.find("\\n#[tauri::command]", start)
+    end = source.find("\n#[tauri::command]", start)
     if end < 0:
         end = len(source)
     return source[start:end]
