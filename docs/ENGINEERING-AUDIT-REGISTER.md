@@ -1264,3 +1264,31 @@ All seven Enterprise PRs above remain unmerged. Exact-head hosted CI success is 
 - Public: exact-head checks for #580, #582 and register #583 passed as listed; unsigned preview installer jobs were skipped. Public #120 and #70 remain open. No installed-device PDF/freeze/recovery pass, complete IPC authorization pass, signing approval or release readiness is claimed.
 - Enterprise: exact-head checks for #435–#441 passed as listed, with #441 still draft and stacked on #437. #353/#356 remain open. No live customer OIDC/JWKS, production PostgreSQL service deployment, KMS/HSM, independent monotonic anchor, backup/restore drill, fleet/agent execution or customer-lab sign-off is claimed.
 - Register discipline: update this register after every meaningful code change, PR closure/merge/rebase, exact-head CI result, regression, dependency finding, decision or blocked external integration. Every entry must distinguish code present, automated checks, platform verification, human verification, integration verification and release readiness. A merged PR is not equivalent to a completed product capability.
+
+
+## 20.20 — Public IPC bounds merged; Enterprise audit append validated; duplicate branches reconciled — 5 December 2026
+
+### Public AI
+- PR #587 merged to `main` as `f300f2510810e1abfa34c1a5a4a7f59c4a72fe8c`.
+- Exact-head UJANI CI, CodeQL, SBOM, Android native compatibility, IPC policy manifest parity, security-sensitive change watch and installer-size audit passed. The installer-size run completed for Ubuntu, macOS and Windows. Unsigned preview installers were skipped by design.
+- Scope remains deliberately narrow: reject invalid/oversized text and image payloads before blocking-pool dispatch/parser entry. Tauri has already deserialized IPC values before handler entry, so this does not prevent initial IPC allocation and does not complete #120 authorization.
+- #120 remains open for command-by-command capability, scope, consent, receipt and denial-before-side-effect enforcement. #70 remains open for installed-package PDF cancellation/freeze/recovery evidence.
+
+### Enterprise AI
+- PR #447 latest head `d85c1a729e49fd720d96f4db6526bae382e48271` passed the refreshed PostgreSQL 16 and 17 tenant-isolation jobs, Linux/macOS/Windows policy tests, HTTP adapter tests, dependency audit, SBOM, CodeQL, RustSec and security-sensitive change watch.
+- Manual source review confirmed the SQL append function is SECURITY INVOKER, checks transaction-local tenant identity, fixes the event type, restricts role/outcome values, enforces a ±30,000 ms timestamp window, uses stable UUID idempotency, and narrows runtime table/sequence grants. The PostgreSQL regression exercises the function as `ujani_runtime`.
+- PR #447 remains draft pending independent review of SQL/RLS/idempotency and least-privilege semantics. Do not describe the SQL migration as a production Rust audit sink: the Rust PostgreSQL-backed `OperatorAuditSink`, service transaction composition and independent monotonic anchor are still missing.
+- PRs #441 and #442 were closed as superseded after confirming migration 0021 is present on Enterprise main and #447 is the clean-main successor for migration 0022. Their branches were not deleted.
+
+### Duplicate register reconciliation
+- Public PR #584 was closed as superseded. This fresh-main register successor is based on Public main after #587.
+- PR #586 is now stale-base because #587 merged after it was created. Do not merge #586; this section and the new branch supersede it. Preserve its branch for traceability.
+
+### Current implementation blockers (unchanged)
+- Public #120: full runtime authorization matrix and negative behavioral tests.
+- Public #70: PDF worker resource/cancellation/freeze recovery and installed-device validation.
+- Enterprise #353/#90: production customer OIDC/JWKS verifier, persistent membership repository and tenant-derived PostgreSQL transaction composition.
+- Enterprise #356: separately administered monotonic compare-and-append anchor, verifiable receipts and durable checkpoint/recovery store.
+- Enterprise audit: production Rust database adapter/sink and transaction commit-before-success.
+- Dependency remediation: Public #542 and Enterprise #414/#399 coordinated lockfile, RustSec and OS credential-store validation.
+- Human/device/customer-lab tests remain NOT RUN where no hardware/provider is available. Hosted CI does not establish installed-device or production deployment readiness.
