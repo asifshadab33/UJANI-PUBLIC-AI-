@@ -1343,6 +1343,6 @@ All seven Enterprise PRs above remain unmerged. Exact-head hosted CI success is 
 ### Enterprise #353 — clock-source failure regression
 - PR #448 head is now `121c47e926de330ad14abd3e836abb269c238554`.
 - Added a test where the injected identity clock succeeds before membership lookup but becomes unavailable at the required post-lookup revalidation. Session issuance must return `ClockUnavailable`; it must not fall back to the earlier timestamp or mint a session.
-- Exact-head Enterprise CI, HTTP adapter, CodeQL, RustSec and SBOM checks are pending. The previous head `5fe80750...` had passed the reported Enterprise policy/platform, PostgreSQL 16/17, HTTP adapter, CodeQL, SBOM and RustSec checks.
+- Exact-head Enterprise CI, HTTP adapter, CodeQL, RustSec and SBOM checks all passed on `121c47e926de330ad14abd3e836abb269c238554`; PostgreSQL 16/17 and Linux/macOS/Windows policy tests also passed. No independent review is recorded; PR #448 remains draft and unmerged.
 
 - Checker follow-up: the first new Public #590 CI run caught a false-positive in the static guard because the command legitimately uses `&token` earlier for capability discovery. The guard was corrected to check for `&token` inside the decoder timeout wrapper, and its test fixture now includes the earlier capability-probe use. Latest PR #590 head: `c33a260ddd837d3c3f1982399e1e4df22fe7f3f0`; exact-head CI restarted. This was a test-guard defect, not a product-code failure.
