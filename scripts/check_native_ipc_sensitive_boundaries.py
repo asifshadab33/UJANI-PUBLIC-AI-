@@ -132,11 +132,15 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
         "execute_document_workflow",
         document,
         (
+            "require_local_document_workflow_mode(&mode)?",
             "task_engine::validate_document_request(",
             "validate_document_workflow_content(",
             "register_active_task(",
             "get_capability_snapshot_for_task(",
+            "require_local_operation(&snapshot, \"document.summarize\", &mode)?",
             "plan_task_graph(",
+            "local_receipt_context(",
+            "run_managed_task_registered(",
             "LocalTaskEngine::process_document(",
         ),
     )
