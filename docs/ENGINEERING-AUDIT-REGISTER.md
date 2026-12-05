@@ -1369,3 +1369,46 @@ All seven Enterprise PRs above remain unmerged. Exact-head hosted CI success is 
 - Public and Enterprise remain independently buildable; no shared protocol/API change was made.
 - No PR was merged, no branch deleted, and no branch-protection or review gate bypassed.
 - Continue from Enterprise #449 only after exact-head PostgreSQL 16/17 and cross-platform policy checks finish; continue Public #120 with the next unowned handler only after reconciling the active IPC branches and their source-file ownership.
+
+
+## 20.25 — Fresh independent maturity re-score and migration-sequence integration hold — 5 December 2026
+
+### Comparison baseline and scoring method
+- The closest prior detailed static review is 4 December 2026: Public engineering maturity 6.4/10 and release readiness 3.5/10; Enterprise engineering maturity 6.1/10 and release readiness 2.8/10. A separate 4 Dec conversation repeated 7.0/6.3 as earlier audit scores, explicitly not a fresh re-score; those higher values are not used as today's baseline.
+- Today's scores are repository/source/architecture assessments. They are not performance benchmarks, installed-device test scores, customer-lab evidence or release approvals. Hosted CI is counted only as automated evidence for the exact tested commit.
+- Public current main: `f300f2510810e1abfa34c1a5a4a7f59c4a72fe8c`. Enterprise current main: `f008dbb45f2d0138cc64872cb883aac32b58fa71`.
+
+### 5 Dec self-audit scores
+| Dimension | Public | Enterprise |
+|---|---:|---:|
+| Architecture | 7.5/10 | 7.5/10 |
+| Core implementation | 7.1/10 | 7.1/10 |
+| Security foundations | 6.1/10 | 6.6/10 |
+| Integration completeness | 5.5/10 | 4.6/10 |
+| Performance engineering | 6.1/10 | 6.0/10 |
+| Maintainability | 6.5/10 | 6.5/10 |
+| Production readiness | 3.5/10 | 2.8/10 |
+| **Overall engineering maturity (self-assessed)** | **6.5/10** | **6.2/10** |
+| **Release readiness (separate score)** | **3.5/10** | **2.8/10** |
+
+- Public's small maturity improvement reflects the merged #587 native IPC preflight bounds and current exact-main automated checks. It does not close the full #120 authorization/receipt matrix. PR #590's PDF capability/cancellation changes and PR #589's read-only peer listing remain unmerged and are not counted as delivered main-branch functionality.
+- Enterprise's small maturity improvement reflects the main-branch fail-closed consent checkpoint coordinator and its policy/test coverage. It remains a provider-neutral coordinator with fake test stores, not a production PostgreSQL checkpoint store, real independently administered anchor, production OIDC/JWKS verifier, or deployed service composition. PR #448's async membership adapter contract and PR #447's SQL audit append are not merged and are not counted as production integration.
+- No score increase is assigned to release readiness: neither app has the required installed-device/customer environment validation or complete production integration.
+
+### Exact-head CI recheck
+- Enterprise PR #449 head `34c345ccbe1963270ff0b930fad242680d012565`: PostgreSQL 16 and 17, Ubuntu/macOS/Windows policy tests, CodeQL, SBOM, RustSec, security-sensitive change watch and device-authority lease regression all completed successfully. It remains draft and unmerged.
+- Public register PR #588 head `b6cd8314b8ce75b697e1264a37809b2cd124ca3e`: UJANI CI, CodeQL, SBOM, installer-size audit and security-sensitive change watch passed; unsigned preview installers were skipped by design. PR #588 remains draft/unmerged.
+- Public PR #590 head `f3534c3fa22530c4b5765d5b2eeae14631624a73`: UJANI CI, CodeQL, SBOM, Android compatibility, IPC manifest parity, installer-size audit and security watch passed; unsigned preview installers were skipped. This does not prove actual PDF isolation or freeze/recovery on installed devices.
+
+### Migration sequence collision — release-blocking integration defect
+- Enterprise PR #447 adds `migrations/0022_operator_overview_audit_append.sql`.
+- Enterprise PR #449 adds `migrations/0022_runtime_role_no_admin_option.sql`.
+- Both are based on Enterprise main `f008dbb45f2d0138cc64872cb883aac32b58fa71`; both claim migration number 0022. They cannot be merged as-is into one ordered migration chain.
+- Posted the finding on both PR conversations (#447 and #449). Both must remain unmerged until migration numbering/order and the combined PostgreSQL 16/17 migration sequence are reconciled and revalidated. Passing isolated PR #449 CI does not prove the combined chain.
+- Do not close either PR or silently renumber a migration without updating its dependent workflow, test comments and register. No merge or branch deletion was performed.
+
+### Remaining release blockers (unchanged)
+- Public: complete native IPC command-by-command authorization, capability/scope/consent/receipt and denial-before-side-effect matrix; installed-package PDF isolation/freeze/recovery; dependency remediation; signed release pipeline and supported-device validation.
+- Enterprise: production OIDC/JWKS identity verification, concrete tenant membership repository and transaction composition, production Rust audit sink with commit-before-success, durable PostgreSQL checkpoint store, separately administered monotonic anchor and key custody, customer-hosted deployment/backup/restore verification.
+- Remote worker execution and collective defence remain disabled pending their separate trust, consent, isolation, lease, replay and result-verification gates.
+- Human/device/customer-lab validation remains NOT RUN. Do not present these scores as release certification.
