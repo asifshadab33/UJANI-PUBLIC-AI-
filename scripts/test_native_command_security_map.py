@@ -985,7 +985,7 @@ class NativeCommandSecurityMapParserTests(unittest.TestCase):
         ).replace("            ).await?;", "            .await?;")
         self.assertEqual(
             missing_pdf_decode_cancellation_guards(unbounded),
-            ["process_selected_pdf decode cancellation/timeout order"],
+            ["process_selected_pdf decode must use the bounded cancellation/deadline wrapper"],
         )
 
     def test_selected_file_metadata_commands_must_use_the_core_validators(self):
