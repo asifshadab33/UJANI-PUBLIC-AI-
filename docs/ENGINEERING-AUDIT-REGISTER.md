@@ -1394,3 +1394,11 @@ The Android native Rust compile step completed successfully. APK assembly then f
 - Enterprise #445 and #446 are merged, but the independent anchor provider, durable checkpoint store, OIDC/JWKS verifier and production PostgreSQL membership/audit adapters remain absent.
 - Public PR #587 remains the next narrow #120 input-hardening slice. At last poll native Windows/Linux/macOS tests, Rust core tests, Rust dependency audit, workflow lint, installer size and CodeQL were still running; IPC manifest parity, security watch, frontend build, frontend dependency audit and SBOM passed. No merge yet.
 - Public PR #586 register refresh remains open on current Public main; SBOM/security watch passed, CI/CodeQL/installer-size checks were still running. It includes #445/#446 merges and the #587 successor status. No register merge yet.
+
+
+## 20.18 — Audit append least-privilege correction discovered during CI review — 5 December 2026, 13:35 IST
+
+- During review of Enterprise PR #447, found that the earlier broad PostgreSQL integration-test fixture grants SELECT/INSERT/UPDATE/DELETE on all tables to `ujani_runtime`. The audit append test correctly expected no UPDATE/DELETE, so the migration needed to actively narrow those broad fixture grants rather than rely on the append-only trigger alone.
+- PR #447 now explicitly revokes all privileges on `ujani_control.audit_events` from PUBLIC and `ujani_runtime`, then grants only SELECT and INSERT required by the SECURITY INVOKER idempotent append function. It also revokes all access to the generated audit sequence and grants only USAGE. This preserves tenant-RLS read access for exact retry while denying UPDATE/DELETE/TRUNCATE and sequence SELECT/UPDATE.
+- Added PostgreSQL regression checks for table privileges and sequence privileges, plus static migration-validator requirements. Latest PR #447 head `f6bc0a5f50fd8b524ca9ba2c0865ddaa11d2a5aa`; exact-head Enterprise CI/PostgreSQL 16/17/adapter/CodeQL/SBOM/RustSec/security-watch are still running or queued. Draft/unmerged. This was caught and corrected before merge.
+- This migration still does not create the Rust PostgreSQL-backed `OperatorAuditSink`, production service composition or independent monotonic anchor. #356 remains open.
