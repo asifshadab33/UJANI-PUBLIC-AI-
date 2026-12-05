@@ -1302,9 +1302,23 @@ All seven Enterprise PRs above remain unmerged. Exact-head hosted CI success is 
 - #120 remains open: complete command-to-capability/scope/consent/cancellation/resource-limit/receipt matrix, plus behavioral negative tests across every sensitive command family.
 
 ### Enterprise #353
-- PR #448, head `69260206038a3a1043e0b6e0515bf168b023b622`, changes `OperatorMembershipRepository` to an asynchronous, cancellation-aware future and makes operator-session issuance await the authoritative membership lookup. This removes the synchronous-repository mismatch for future async PostgreSQL adapters.
+- PR #448, head `e889174791063ff6a9e811c33345a99abeb1682e`, changes `OperatorMembershipRepository` to an asynchronous, cancellation-aware future and makes operator-session issuance await the authoritative membership lookup. This removes the synchronous-repository mismatch for future async PostgreSQL adapters.
 - Existing tests continue to require tenant and role to come from the authoritative membership result and reject unavailable, ambiguous, missing or mismatched membership. This is an adapter-contract improvement only.
 - No concrete PostgreSQL pool/repository, OIDC/JWKS verifier, HTTP listener, customer configuration or service transaction composition is added. #353 remains open.
 
 ### Enterprise audit append
 - PR #447 has been marked ready for review after all exact-head automated checks passed. No independent review submission is yet recorded. It remains unmerged until SQL/RLS/idempotency and least-privilege review is completed. The production Rust audit sink and external monotonic anchor remain separate blockers.
+
+
+## 20.22 — Public PDF capability truthfulness correction opened — 5 December 2026
+
+### Public #70
+- PR #590, head `938c0567ca5daf15213db24bca7adf750e2f2b50`, changes the capability snapshot to report PDF extraction as Unavailable on Windows and macOS, matching the documented fail-closed platform policy. Android remains Unavailable; Linux remains Unknown pending device-level isolation probes.
+- This does not enable extraction or change worker execution. Exact-head Rust/native CI and security checks are pending.
+
+### Public #120
+- PR #589 exact-head CI jobs passed on `ff624e51c5866d2dd0fc83906edcf6f2f2778cd7`: Rust dependency audit, frontend dependency audit, TypeScript build, Rust core tests, Rust lint, GitHub Actions lint and Tauri native tests on Ubuntu, macOS and Windows. No merge is claimed; the PR remains draft pending review/merge gates.
+
+### Enterprise #353/#356
+- PR #448 exact-head head is `e889174791063ff6a9e811c33345a99abeb1682e` (corrected from the stale SHA previously recorded in this register). It passed Enterprise CI, PostgreSQL 16/17, customer-hosted HTTP adapter, CodeQL, SBOM, RustSec and security-watch checks. No independent review is recorded; keep unmerged pending review.
+- The #356 coordinator tests already model commit-time expiry and revocation rejection after the external anchor operation. They remain fake-store tests. There is still no production PostgreSQL `PendingConsentCheckpointStore`, external monotonic anchor provider, provider key lifecycle, or customer restore/recovery drill. Do not add a duplicate in-memory implementation or claim #356 complete.
