@@ -2938,11 +2938,23 @@ fn cancel_active_task(app: AppHandle, control: State<'_, TaskControlState>, task
 }
 
 
+fn validate_text_analysis_ipc(file_name: &str, content: &str) -> Result<(), String> {
+    if !ujani_core::valid_display_file_name(file_name) {
+        return Err("A valid file name without path separators or control characters is required.".into());
+    }
+    if content.len() > ujani_core::file_processor::MAX_TEXT_BYTES {
+        return Err("Text file exceeds the 1 MiB processing limit.".into());
+    }
+    Ok(())
+}
+
 /// Processes bounded user-supplied text on a blocking worker; never opens a path.
 #[tauri::command]
 async fn analyze_text_file(file_name: String, content: String) -> Result<FileAnalysis, String> {
-    // Text analysis is bounded to 1 MiB, but tokenisation and keyword extraction
-    // are still synchronous CPU work. Keep that work off the async command executor.
+    // Reject oversized/malformed IPC values before they consume a blocking-pool
+    // slot. The core repeats validation before processing; this does not change
+    // the fact that Tauri has already deserialized the IPC payload into memory.
+    validate_text_analysis_ipc(&file_name, &content)?;
     tauri::async_runtime::spawn_blocking(move || {
         LocalTaskEngine::analyze_text(&file_name, &content)
     })
@@ -3416,10 +3428,49 @@ async fn translate_text_local(
     ).await
 }
 
+fn validate_image_inspection_ipc(file_name: &str, data: &[u8], original_size_bytes: u64) -> Result<(), String> {
+    if !ujani_core::valid_display_file_name(file_name) {
+        return Err("A valid image file name without path separators or control characters is required.".into());
+    }
+    if data.is_empty()
+        || data.len() > ujani_core::image_processor::MAX_IMAGE_BYTES
+        || original_size_bytes == 0
+        || original_size_bytes > ujani_core::image_processor::MAX_ORIGINAL_IMAGE_BYTES
+        || data.len() as u64 > original_size_bytes
+    {
+        return Err("Image must be 1 byte–20 MiB; only its first 64 KiB header is processed.".into());
+    }
+    Ok(())
+}
+
 /// Inspects image bytes supplied by the user through the UI; never opens a path.
 #[tauri::command]
 fn inspect_image_file(file_name: String, data: Vec<u8>, file_size_bytes: u64) -> Result<ImageInfo, String> {
+    // Reject invalid sizes and path-like metadata at the IPC boundary before
+    // invoking the image parser. The core repeats these checks.
+    validate_image_inspection_ipc(&file_name, &data, file_size_bytes)?;
     LocalTaskEngine::inspect_image(&file_name, &data, file_size_bytes)
+}
+
+#[cfg(test)]
+mod bounded_in_memory_ipc_tests {
+    use super::{validate_image_inspection_ipc, validate_text_analysis_ipc};
+
+    #[test]
+    fn text_analysis_rejects_oversized_or_path_like_values_before_worker_dispatch() {
+        assert!(validate_text_analysis_ipc("notes.txt", "hello").is_ok());
+        assert!(validate_text_analysis_ipc("../notes.txt", "hello").is_err());
+        assert!(validate_text_analysis_ipc("notes.txt", &"x".repeat(ujani_core::file_processor::MAX_TEXT_BYTES + 1)).is_err());
+    }
+
+    #[test]
+    fn image_inspection_rejects_oversized_or_inconsistent_headers_before_parse() {
+        assert!(validate_image_inspection_ipc("photo.jpg", &[0xff, 0xd8, 0xff], 3).is_ok());
+        assert!(validate_image_inspection_ipc("../photo.jpg", &[0xff, 0xd8, 0xff], 3).is_err());
+        assert!(validate_image_inspection_ipc("photo.jpg", &vec![0; ujani_core::image_processor::MAX_IMAGE_BYTES + 1], (ujani_core::image_processor::MAX_IMAGE_BYTES + 1) as u64).is_err());
+        assert!(validate_image_inspection_ipc("photo.jpg", &[0xff, 0xd8, 0xff], 2).is_err());
+        assert!(validate_image_inspection_ipc("photo.jpg", &[0xff, 0xd8, 0xff], ujani_core::image_processor::MAX_ORIGINAL_IMAGE_BYTES + 1).is_err());
+    }
 }
 
 #[derive(Serialize)]
