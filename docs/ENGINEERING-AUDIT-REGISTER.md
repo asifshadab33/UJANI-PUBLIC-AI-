@@ -1294,3 +1294,29 @@ All seven Enterprise PRs above remain unmerged. Exact-head hosted CI success is 
 - The three merges above are real repository changes. Their post-merge workflows are not yet all complete at this reconciliation timestamp.
 - #582/#435/#436/#438/#439/#440/#441 are not reported as integrated.
 - Hosted CI does not replace physical Windows/macOS/Linux installed-package, OS credential-store, customer OIDC/KMS/HSM, or external anchor validation. Mark those NOT RUN/BLOCKED until evidence is attached.
+
+
+## 20.13 — Fresh-main recompositions for stacked integration blockers — 5 December 2026, 11:55 IST
+
+### Fresh-main successor work created
+- Public PR #585: `feat/reconcile-document-progress-after-local-gate-20261205`, head `7a555e98ab549e978d1c9a3a81f1ab89e46c11c4`, based directly on merged Public main `489f3b8d16c875f607d35a74b56c28fef554c0ef`. It reapplies #582's three-file progress delta after #580, retaining the new exact local-mode/capability preflight before receipt reservation. Diff: folder_import.rs, lib.rs and task_engine.rs only. Exact-head CI/CodeQL/installer-size/filesystem regression/Android checks are queued or in progress; SBOM and IPC policy-manifest parity passed at last poll. Not merged.
+- Enterprise PR #442: `feat/rebase-operator-audit-sql-on-current-main-20261205`, head `d9ba88a0c7246a91ace8331bdcf7f6d19f32b2b1`, based directly on Enterprise main `a234a1e5243e104cb8230a7c7b6b6f74c578e7e5`. It carries only the remaining #441 delta: migration 0022, SQL append regression, migration validator, CI ordering and docs; already-merged #437 identity files were excluded. Exact-head CI, PostgreSQL tenant regression, adapter, CodeQL, SBOM, RustSec and security watch are queued/in progress. Draft/unmerged.
+- Enterprise PR #443: `feat/recompose-model-task-match-route-after-identity-merge-20261205`, head `b43c3338933b02f637a1c1c3ff529f35ff35bdd4`, based directly on current Enterprise main. It reapplies #435's bounded opt-in read-only task-match HTTP route over the merged #437 identity/session bridge; the stale base ancestry and redundant identity changes are excluded. Exact-head full CI, adapter, CodeQL, SBOM, RustSec and security watch are queued. Draft/unmerged.
+- Enterprise PR #444: `feat/recompose-operator-console-task-match-after-identity-merge-20261205`, head `2cd4f666a16aae4079c04fb065b1afd616d5d68c`, based directly on current Enterprise main. It reapplies #436's UI and test changes, but functionally depends on #443. Do not merge before #443 and combined-base validation. Exact-head CI/CodeQL/SBOM/RustSec/security-watch are queued. Draft/unmerged.
+- Public PR #584 updates this canonical register after the three actual merges and current blocker refresh. At last poll its UJANI CI, CodeQL and installer-size checks were in progress; SBOM and security-watch passed; unsigned preview installers were skipped by design. Not merged at this update.
+
+### Superseded branches / duplicate-control
+- Public #582 is stale/non-mergeable after #580; #585 is its clean-main successor. Keep #582 open only until #585's exact-head checks pass, then close #582 as superseded and retain its history.
+- Enterprise #441 is stale/non-mergeable after #437; #442 is the clean-main successor. Keep #441 open until #442 checks pass, then close #441 as superseded.
+- Enterprise #435 is stale-base work; #443 is the clean-main successor. #436 is superseded by #444, which must remain dependent on #443. Close old #435/#436 only after their successors are validated and linked.
+- #439/#440 still require clean-main recomposition; #438 remains draft with no exact-head workflow runs in the last poll. Do not merge stale-base checks.
+
+### Remaining production blockers unchanged
+- Public #120 remains open: #580 only hardens `execute_document_workflow`; every other sensitive IPC handler still needs its capability/scope/consent/receipt enforcement audit and denial-before-side-effect tests.
+- Public #70 remains open: #585 adds observable progress only. Installed-package PDF upload/cancellation, navigation/freeze/recovery and supported-platform isolation still need physical-device evidence; no such pass is claimed.
+- Enterprise #353 remains open after #437: verified IdP-subject/session contracts are merged, but customer OIDC/JWKS verification, persistent production membership lookup, service-owned PostgreSQL transaction composition and real-provider adversarial deployment tests are absent.
+- Enterprise #356 remains open: #442 is only a tenant-bound SQL append boundary. A separately administered monotonic anchor, independently verifiable receipts, durable pending/anchored checkpoint state and rollback/restore/revocation drills remain absent.
+- Production Rust PostgreSQL OperatorAuditSink composition, live service composition root, customer KMS/HSM/OS keyring integration, durable audit/consent stores, deployment/TLS/monitoring/backup/incident runbooks and independent customer-lab signoff remain unverified or unimplemented.
+
+### Merge discipline
+Fresh-main branches are intentionally used instead of force-merging stale stacked branches. No PR in this section is to be merged until exact-head checks on its actual new head pass; dependent #444 follows #443. Hosted checks do not substitute for installed-device or customer-provider validation.
