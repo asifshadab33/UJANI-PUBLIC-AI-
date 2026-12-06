@@ -1578,3 +1578,49 @@ No schedule assumes unattended work between sessions. A completed code change, g
 - Exact-head evidence: all six workflows passed on `9109cfd74fefacd57f25b80687bac56df42b7aa2`: Enterprise policy tests on Ubuntu/macOS/Windows; PostgreSQL 16 and 17 jobs; customer-hosted adapter formatting, tests and Clippy; Enterprise CI; Rust dependency audit; CodeQL; SBOM; and security watch. The PR remains unmerged and has no independent review submission.
 - PR #451 remains draft/unmerged with no independent review submission. It is a contract/reference flow only: no PostgreSQL driver, pool, listener, production DB adapter or runtime wiring was added; the existing synchronous `OperatorControlPlane` and router path remain unchanged. Do not mark the production transaction boundary complete.
 - The next code-owned step after this contract is a customer-configured async PostgreSQL adapter with transaction-local tenant context, rollback-on-cancellation/connection-reuse guarantees, commit ambiguity/idempotency handling and adversarial pool/rollback tests. Production identity, key custody and independent anchor remain separate blockers.
+
+
+## 20.29 — Cross-repository integration and exact-head release-gate review — 6 December 2026, 19:16 Qatar
+
+### Current default branches
+- Public `main`: `f300f2510810e1abfa34c1a5a4a7f59c4a72fe8c`.
+- Enterprise `main`: `f008dbb45f2d0138cc64872cb883aac32b58fa71`.
+- No default-branch commit or merge was made in this integration pass.
+
+### Earlier 6 December workstreams reconciled — do not duplicate
+- Public main already contains the 6 Dec baseline. Earlier Public work added native IPC policy classification assertions on PR #591 (later updated by the Public stream), with the broader issue #120 handler matrix still incomplete.
+- Public PR #592 adds metadata-minimised selected-folder and document receipts. Exact head `8ff121fc918e770dbc9fcd76bc84354525d767cf`: UJANI CI, CodeQL, SBOM, Android native compatibility, installer-size, IPC parity, filesystem handle-race and security-watch all passed; unsigned preview installers skipped by design. Draft/unmerged, no review submission.
+- Public PR #591 exact current head `44a832bc3719ae1d044013a0c7f7fe7ec1dd51c4`: UJANI CI, CodeQL, Android compatibility, SBOM, IPC parity, installer-size and security-watch passed; unsigned preview installers skipped. Draft/unmerged, no review submission.
+- Public PR #588 exact current head at review `3de44b4496b225a50234073ba498b0599c333b5f`: CI, CodeQL, SBOM, installer-size and security-watch passed; unsigned preview installers skipped. Draft/unmerged. This register entry is being added to its existing branch; re-run checks for the new head before treating it as validated.
+- Enterprise PR #450 exact head `14c15868893d3506ea16233b9b83bfe2de40751a`: Enterprise CI, customer-hosted HTTP adapter, CodeQL, SBOM, Rust dependency audit and security watch passed. It adds a five-second fail-closed anti-rollback provider wait and drops the timed-out future. This is caller-side cancellation only, not proof that an external provider cancelled its server-side operation or that a production anchor exists. Draft/unmerged.
+- Enterprise PR #451 exact head `9109cfd74fefacd57f25b80687bac56df42b7aa2`: Enterprise CI, customer-hosted HTTP adapter, CodeQL, SBOM, Rust dependency audit and security watch passed. It adds a provider-neutral async tenant transaction contract with overview/audit/commit ordering and fake-backed rollback tests. It explicitly does not implement a PostgreSQL driver/pool or production composition root. Draft/unmerged.
+- Enterprise #448 exact head `6d81c39d8a59a364c985dda5b730a5ce327f3f84`: CI, HTTP adapter, CodeQL, SBOM, RustSec and security-watch passed; async membership interface is not a production membership repository.
+- Enterprise #447 exact head `d85c1a729e49fd720d96f4db6526bae382e48271`: Enterprise CI, HTTP adapter, CodeQL, SBOM, RustSec, security-watch and device-authority revocation checks passed. No review submission is recorded; independent SQL/RLS/idempotency review remains a hold.
+- Enterprise #449 exact head `252435e627ea1dc8654d9fdda1539f82bf28e709`: CI, CodeQL, SBOM, RustSec, security-watch and device-authority revocation checks passed. Migration 0023 remains dependent on #447; branch-local CI is not combined migration-chain evidence.
+- No PR reviewed in this pass has an approving review submission. All implementation PRs above remain draft/unmerged. Passing checks alone are insufficient to merge.
+
+### Integration contract finding
+- The common task-contract v1 and model/runtime inventory v2 are the existing narrow cross-product boundaries; preserve their identical schema blobs rather than creating a third abstraction or coupling the applications.
+- Compatibility is currently schema-level, not end-to-end protocol interoperability. The legacy Public peer protocol v2 and Enterprise WorkloadManifest v1 remain separate wire formats.
+- Remaining semantic integration gates: authenticated device and tenant identity binding; consent from the device owner and organisation bound to the same task digest; explicit data classification and allowed data flow; capability names/version negotiation; CPU/memory/wall-time limits with units and hard maxima; expiry and durable replay admission; monotonic task state; cancellation acknowledgement; signed receipt verification and output digest/result binding.
+- Model/runtime inventory v2 remains metadata-only: Public discovers locally installed runtimes/models and leaves selection to the device owner; Enterprise accepts only enrolled/authorised device metadata and exposes minimised capability/resource evidence. Distinguish observed/runtime-reported/catalogue/estimated evidence, confidence and freshness. Never send prompts, files, model contents or private activity. Unknown fields must be safely ignored or rejected per schema policy; stale or unknown evidence cannot authorise placement.
+
+### Ordered master backlog — deduplicated status
+1. **P0 — Public IPC command-by-command authorization and denial-before-side-effect:** partial; #591 covers a dispatch path only. Issue #120 remains open.
+2. **P0 — Public receipt privacy and integrity:** metadata-minimisation implementation in #592; exact-head CI passed, but review and broader receipt/history integrity audit remain.
+3. **P0 — Public filesystem/PDF/Ollama cancellation and platform isolation:** partial. #590 remains unmerged; physical-device, OS isolation and recovery evidence absent.
+4. **P0 — Enterprise authenticated production identity and tenant membership persistence:** interface foundations in #448; production OIDC/JWKS and concrete PostgreSQL repository/HTTP composition absent.
+5. **P0 — Enterprise transaction/audit integration:** provider-neutral boundary in #451; production database transaction, durable audit append and rollback-on-connection-reuse proof absent.
+6. **P0 — Enterprise anti-rollback and key custody:** timeout boundary in #450; real independently administered anchor, verified receipts, protected key provisioning/rotation and recovery absent.
+7. **P0 — Enterprise ordered SQL migration chain:** #447 then #449/0023; independent review and combined PostgreSQL 16/17 validation required.
+8. **P0 — Enterprise device trust, dual consent, replay-resistant telemetry, transactional lease/revocation, OS isolation and verified execution receipts:** foundations exist but end-to-end production proof is absent; remote execution remains disabled.
+9. **P1 — Model intelligence:** shared v2 schema parity exists; Public real installed-model discovery/explicit selection and Enterprise authenticated durable inventory plus service-backed operator projection remain incomplete.
+10. **P1 — Public first-use everyday workflow, low-memory fit and signed installers:** implementation/CI partial; installed-device and supported-platform validation outstanding.
+11. **P1 — Enterprise operational readiness:** customer deployment, backup/restore, KMS/HSM or OS key custody, crash recovery and independent security review outstanding.
+
+### Release decision and external evidence
+- Public is **not release-candidate ready**: complete IPC matrix, PDF isolation/freeze/recovery, Ollama cancellation, filesystem race/permission coverage, privacy/history integrity, supported Linux/Windows/macOS builds and installer execution, signed release pipeline and physical-device regression remain gates.
+- Enterprise is **not production-ready** for remote execution: production identity, transactional persistence, dual consent, replay-safe leases, protected key custody, independent anti-rollback, OS isolation, signed/verifiable receipts, failure recovery and independent review remain gates. Remote execution remains disabled.
+- Manual/external evidence not supplied by hosted CI: physical Windows/macOS/Linux device tests, installed package execution, OS isolation validation, real Ollama runtime/model discovery, power/thermal/resource behaviour, customer IdP/JWKS and PostgreSQL deployment, KMS/HSM or protected OS key custody, independent anchor provider, backup/restore and incident recovery drills, production signing credentials and independent security review.
+- No release was published, no signing credentials were accessed, no branch was deleted, and no unmerged PR was merged.
+- Next integration owner: verify new #588 head checks; then exercise task-contract and inventory-v2 positive/negative vectors across both repositories without changing the schema unless a reproducible mismatch is found. Coordinate Public #120 and Enterprise #451/#447/#449 work rather than opening duplicate PRs.
