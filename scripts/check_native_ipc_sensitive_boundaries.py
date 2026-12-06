@@ -153,7 +153,7 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
     )
 
     document_receipt = source.find("fn local_document_receipt_context(")
-    document_receipt_end = source.find("\\n}\\n", document_receipt)
+    document_receipt_end = source.find("\n}\n", document_receipt)
     if document_receipt < 0 or document_receipt_end < 0:
         raise ValueError("document receipt: metadata-only helper is missing or unbounded")
     document_receipt_body = source[document_receipt:document_receipt_end]
