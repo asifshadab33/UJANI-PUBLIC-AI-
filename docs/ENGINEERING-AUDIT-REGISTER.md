@@ -1456,3 +1456,33 @@ All seven Enterprise PRs above remain unmerged. Exact-head hosted CI success is 
 - Next Enterprise P0/P1: specify and test the customer-hosted async membership repository transaction contract, including pre-tenant lookup privilege, cancellation/connection return, transaction-local tenant context, RLS under the non-owner runtime role and pooled-session reuse; then compose the tenant-bound Rust audit sink only after the migration and DB adapter boundaries are concrete.
 - Production key custody, independently administered anti-rollback anchoring, device isolation, physical-device/customer-lab checks and remote execution remain external or blocked gates. Do not mark these complete based on mock tests or hosted CI.
 - No PR was merged, no branch was deleted, and no remote execution capability was enabled in this batch.
+
+
+## 20.21 — Receipt metadata privacy, exact-head compile regressions and anchor timeout evidence — 6 December 2026
+
+### Public AI — PR #592
+- PR #592 (`fix/folder-import-receipt-metadata-20261206`) removes filenames, paths and raw document/text/PDF content from selected-folder and document-processing receipt digest inputs. Receipt context is now limited to operation/model/mode, file count and byte-length/language metadata as appropriate. This prevents content-derived digest equality/linkability and low-entropy dictionary guessing; it intentionally does not preserve content-level deduplication.
+- Added regression tests for folder receipt independence from private names and same-sized content, and document receipt dependence only on approved operational metadata.
+- Exact-head build failures exposed a missing test-module import for `local_document_receipt_context`. Corrected in commit `5221b03569654f674b8193fc5415f3149cdf3f4b`.
+- A subsequent existing source-wiring guard still required the old `local_receipt_context` marker in `execute_document_workflow`. Updated the guard to require `local_document_receipt_context` in both policy and ordered-marker checks. Current PR head: `8ff121fc918e770dbc9fcd76bc84354525d767cf`.
+- At register update time, current-head UJANI CI, filesystem handle-race, CodeQL, SBOM and platform checks were queued/in progress; IPC policy parity and security-sensitive change watch had passed. No current-head Rust test or cross-platform pass is claimed yet. The preceding head's Rust compile failures are superseded by the import correction, but the latest run must prove it.
+- PR #592 remains draft/unmerged. It does not complete Public issue #120 or establish receipt/SQLite crash atomicity or OS filesystem isolation.
+
+### Enterprise AI — PR #450 and integration status
+- PR #450 adds a five-second customer-operated consent-anchor provider deadline, maps timeout to fail-closed `AnchorError::Unavailable`, drops the timed-out future, and tests cancellation. A timeout remains an ambiguous remote outcome; retries must use the same tenant/idempotency key and identical checkpoint.
+- Code-bearing head `27403039b2fb6b81ab2ae4cd4e880a6b9c1cb818` passed Enterprise CI, Rust dependency audit, CodeQL, customer-hosted HTTP adapter, SBOM and security watch. A subsequent documentation-only register update created current PR head `d34e35728799ca75276faa4df0bd5d18b3725acc`; its exact-head workflow rerun was still in progress at this register update.
+- PR #450 remains draft/unmerged. This is caller-side timeout hardening, not a production monotonic anchor provider. Cancellation safety of each provider implementation remains an adapter obligation.
+- PR #447's SQL append migration is a tested SQL call target, not a production Rust `OperatorAuditSink`. A Rust PostgreSQL adapter and a transaction boundary that commits the audit/consent/lease state before returning success remain absent.
+- The shared task-contract v1, model/runtime inventory v2 and shared manifest are still byte-identical across both main branches: blobs `566a0d72babd58636a3ef40e55b5c44168776522`, `6f1d5a6dd3b70a4b5e78203a20a67b71ed35a489`, and `3115010d11953e6b8de4a454139070e475551da5`. This proves schema parity only, not live data exchange or authenticated end-to-end integration.
+
+### Updated next-action order
+1. Public: verify PR #592 exact-head Rust compile, receipt regressions, filesystem tests and all required CI; fix only failures reproduced from logs.
+2. Public: continue command-by-command IPC authorization and denial-before-side-effect audit without duplicating PR #591.
+3. Enterprise: implement/test the customer-hosted Rust PostgreSQL `OperatorAuditSink` and explicit commit-before-success transaction boundary, only after inspecting the current database pool/transaction architecture; otherwise document the missing customer driver/runtime as an external blocker.
+4. Enterprise: preserve fail-closed anchor semantics until an independently administered provider and its deployment/key custody/recovery evidence exist.
+5. Cross-repository: add end-to-end contract consumer tests only when authenticated, tenant-bound persistence and consent boundaries are present. Do not enable dispatch or prompt/content sharing.
+
+### Evidence labels
+- PR #592 receipt metadata changes: Implemented on branch; Unit-tested status pending exact-head CI; Integration/device verification not established.
+- PR #450 timeout/cancellation: Implemented on branch; Unit-tested and CI-verified on code-bearing head `27403039b2fb6b81ab2ae4cd4e880a6b9c1cb818`; latest documentation-only head rerun pending; production-provider integration not established.
+- Cross-repository schemas: byte-level parity verified on both main branches; runtime integration not verified.
