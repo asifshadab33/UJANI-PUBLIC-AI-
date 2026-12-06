@@ -66,7 +66,7 @@ REQUIRED_POLICY_MARKERS = {
         "get_capability_snapshot_for_task(&token).await?",
         'require_local_operation(&snapshot, "document.summarize", &mode)?;',
         "plan_task_graph(&graph, &mode, snapshot.available_memory_mb, &snapshot.capabilities)",
-        "local_receipt_context(",
+        "local_document_receipt_context(",
         "run_managed_task_registered(",
     ),
     ("lib.rs", "execute_cloud_ai_task"): (
@@ -225,7 +225,7 @@ REQUIRED_ORDERED_MARKERS = {
         "get_capability_snapshot_for_task(&token).await?",
         'require_local_operation(&snapshot, "document.summarize", &mode)?;',
         "plan_task_graph(&graph, &mode, snapshot.available_memory_mb, &snapshot.capabilities)",
-        "local_receipt_context(",
+        "local_document_receipt_context(",
         "run_managed_task_registered(",
         "LocalTaskEngine::process_document(",
     ),
