@@ -486,8 +486,8 @@ mod tests {
         // private filename/content, preventing content-derived equality leakage.
         assert_eq!(fields, changed_private_content);
         assert_eq!(fields.len(), 5);
-        assert_eq!(fields[0], b"smart");
-        assert_eq!(fields[1], b"analysis-only");
+        assert_eq!(fields[0].as_slice(), b"smart");
+        assert_eq!(fields[1].as_slice(), b"analysis-only");
         assert_eq!(fields[2], 1_u64.to_be_bytes().to_vec());
         assert_eq!(fields[3], 2_u64.to_be_bytes().to_vec());
         assert_eq!(fields[4], 8_u64.to_be_bytes().to_vec());
