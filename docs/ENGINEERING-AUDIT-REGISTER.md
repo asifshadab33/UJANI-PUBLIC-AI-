@@ -1,7 +1,7 @@
 # UJANI Engineering Audit & Implementation Register
 
 **Canonical cross-project register**  
-**Last reconciled:** 5 December 2026  
+**Last reconciled:** 6 December 2026  
 **Canonical location:** `UJANI-PUBLIC-AI-/docs/ENGINEERING-AUDIT-REGISTER.md`  
 **Companion:** UJANI Enterprise AI `docs/ENGINEERING-AUDIT-REGISTER.md` points here and records Enterprise-specific evidence locally.
 
@@ -1486,3 +1486,62 @@ All seven Enterprise PRs above remain unmerged. Exact-head hosted CI success is 
 - PR #592 receipt metadata changes: Implemented on branch; Unit-tested status pending exact-head CI; Integration/device verification not established.
 - PR #450 timeout/cancellation: Implemented on branch; Unit-tested and CI-verified on code-bearing head `27403039b2fb6b81ab2ae4cd4e880a6b9c1cb818`; latest documentation-only head rerun pending; production-provider integration not established.
 - Cross-repository schemas: byte-level parity verified on both main branches; runtime integration not verified.
+
+
+## 20.29 — Daily comparison, capability inventory and delivery estimate — 6 December 2026
+
+### Reconciliation of the latest exact-head evidence
+- Public main remains `f300f2510810e1abfa34c1a5a4a7f59c4a72fe8c`; Enterprise main remains `f008dbb45f2d0138cc64872cb883aac32b58fa71`. No main-branch code was changed in this sequence.
+- Public PR #592 current head is `8ff121fc918e770dbc9fcd76bc84354525d767cf`. The latest workflow set has eight successful workflow categories (Android compatibility, CodeQL, IPC policy parity, SBOM, filesystem handle-race, security watch and installer-size plus the associated checks); the main UJANI CI run is still in progress because its Windows native test job is running. Linux and macOS native tests, Rust core tests, Rust lint, Rust and frontend dependency audits, TypeScript build and workflow lint passed. No merge or device verification.
+- Public register PR #588 current head before this reconciliation was `4f2cd15c65c70b704043b953bd5e8dfdc486af52`; its CI and installer-size workflows are still running, with the Windows native test job outstanding. CodeQL, SBOM and security watch passed. This register update will itself trigger new exact-head checks.
+- Enterprise PR #450 current head `d34e35728799ca75276faa4df0bd5d18b3725acc` has six successful workflow categories. PR #448 head `6d81c39d8a59a364c985dda5b730a5ce327f3f84` has six successful workflow categories. PR #449 head `252435e627ea1dc8654d9fdda1539f82bf28e709` has six successful workflow categories. PR #447 head `d85c1a729e49fd720d96f4db6526bae382e48271` has eight successful workflow entries; independent SQL/RLS/idempotency review remains required. These PRs remain unmerged; green CI does not itself authorise merging.
+- The earlier 20.21 note that PR #592 exact-head Rust/native tests were pending is historical and superseded by the evidence above. Windows native CI is still in progress; do not mark the PR fully validated until it completes.
+
+### Comparable self-assessment — 5 December versus 6 December
+Scores use the same subjective 10-point engineering-maturity rubric and include reviewed open-branch implementation evidence, but do not treat unmerged code as released product capability.
+
+| Measure | 5 Dec | 6 Dec | Change |
+|---|---:|---:|---:|
+| Public engineering maturity | 6.5 | 6.6 | +0.1 |
+| Enterprise engineering maturity | 6.2 | 6.3 | +0.1 |
+| Public release readiness | 3.5 | 3.5 | No change |
+| Enterprise production readiness | 2.8 | 2.8 | No change |
+
+- The small maturity increases reflect concrete privacy minimisation and regression work in Public #592, bounded fail-closed anchor timeout/cancellation in Enterprise #450, and completion of exact-head CI for the latest Enterprise #448/#449 candidates. These are narrow hardening increments, not a broad product leap.
+- Release/production readiness does not increase: the new work is unmerged, Public's latest Windows CI job is not yet complete, and real identity, persistence, key custody, independent anchor, OS isolation, installed-device and customer deployment evidence remain absent.
+- These are engineering judgement scores, not independent certification or a statistical measurement. Testing evidence is described separately and does not inflate the maturity score.
+
+### Counted capability inventory (feature-family level, not PR or issue count)
+The 29 feature families in sections 3 and 4 have been classified consistently. A family marked implemented may still have a limited scope or a separate deployment gate.
+
+| Status | Public | Enterprise | Total |
+|---|---:|---:|---:|
+| Implemented within the stated bounded scope | 6 | 2 | 8 |
+| Partial / foundations only; work remains | 7 | 8 | 15 |
+| In progress | 1 | 0 | 1 |
+| Not implemented / blocked | 1 | 3 | 4 |
+| Intentionally not a built-in feature | 1 | 0 | 1 |
+| **Total feature families** | **16** | **13** | **29** |
+
+- Therefore, 8 of 29 are implemented within their explicitly bounded scope; 20 still need work (15 partial, 1 in progress, 4 not implemented); and one Public family (bundled antivirus/firewall) is intentionally out of scope because UJANI should use OS/customer-selected protection and warn rather than duplicate it.
+- This is not a claim that only 20 engineering tasks remain. Each partial family contains multiple acceptance criteria; the issue/PR register also contains individual regressions, dependency fixes, platform tests and external integrations. Historical closed PRs, proposals and superseded PRs are not counted as new capabilities.
+- Public implemented-family count includes the desktop shell, loopback Ollama inference adapter, bounded local file/folder search, bounded duplicate/large/recent previews, curated external handoff links, and updater trust guard. Public partial families include model selection, execution modes, PDF, writing-only email, reminders, encrypted history caveats and Security Watch. IPC authorization is in progress; OCR is not implemented.
+- Enterprise implemented-family count means policy/persistence foundations for signed device lifecycle and bounded telemetry/admission, not a deployed fleet service. Eight other families remain partial foundations; independent rollback anchoring, OS workload isolation and remote execution are not implemented/blocked.
+
+### Approximate delivery forecast — engineering estimates, not commitments
+Assuming focused parallel work on both repositories, no new critical vulnerability, and timely CI:
+1. **Next 3–5 engineering days:** finish the current Public #592 and register checks; continue the highest-risk IPC command matrix and receipt audit; close reproducible static/native regressions; complete safe dependency remediations that have verified upstream fixes.
+2. **Following 5–8 engineering days:** implement the remaining code-owned P0 slices for Public PDF resource/cancellation and model/runtime selection boundaries; implement the Enterprise async PostgreSQL repository/audit transaction boundary and adversarial tests where the existing schema supports it; reconcile the shared-contract consumer tests.
+3. **Following 5–10 working days, partly parallel:** complete integration hardening, recovery/concurrency tests, cross-platform CI and independent review. External OIDC/JWKS configuration, production key custody and the independently administered monotonic anchor require customer/provider decisions and cannot be honestly time-boxed by code changes alone.
+4. **Release-candidate estimate:** approximately 3–5 calendar weeks for a candidate-level engineering package if external dependencies and CI access are available. This is not a promise of production release. Customer-hosted Enterprise production readiness may take 4–8+ weeks or longer because provider provisioning, OS isolation, customer deployment, recovery drills and independent human/device validation are not under repository-only control.
+
+No schedule assumes unattended work between sessions. A completed code change, green hosted CI, independent review, integration verification and physical-device/customer validation remain separate gates.
+
+### Updated priority order
+1. Complete current Public #592 exact-head Windows CI and review receipt helper call sites for any remaining content-derived digest inputs.
+2. Continue Public #120 handler-by-handler capability/scope/consent/receipt matrix and denial-before-side-effect tests, excluding commands already owned by #589–#591.
+3. Resolve Public #73/#542 dependency findings with evidence-backed version changes; do not suppress advisories or hand-edit lockfiles.
+4. Complete Public #70 PDF limits/cancellation and platform isolation/recovery gates; do not claim Windows/macOS/Android extraction isolation where unsupported.
+5. Enterprise: independent review of #447 SQL/RLS/idempotency and #449 migration chain; then implement the concrete async PostgreSQL membership/audit/transaction adapter and pool-safe tenant context.
+6. Enterprise: retain fail-closed anchor semantics until an independent provider, production identity, protected keys and restore/rollback evidence are available.
+7. Cross-project: keep schemas identical but do not enable task dispatch, prompt sharing or a runtime dependency between Public and Enterprise until tenant-bound identity, consent, persistence and receipts pass end-to-end tests.
