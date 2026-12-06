@@ -1085,10 +1085,8 @@ async fn execute_document_workflow(
   return Err(format!("Workflow preflight rejected execution: {}", plan.reason));
  }
  let language = translation_language.as_deref().unwrap_or("");
- let receipt = local_receipt_context(
-  "document.workflow",
-  &model,
-  &[file_name.as_bytes(), content.as_bytes(), mode.as_bytes(), language.as_bytes()],
+ let receipt = local_document_receipt_context(
+  "document.workflow", &model, &mode, content.len(), language,
  )?;
  let progress_app = app.clone();
  let progress_task_id = task_id.clone();
@@ -2318,6 +2316,24 @@ fn local_receipt_context(
     })
 }
 
+/// Build a document-operation receipt from non-content metadata only.
+/// Content bytes and filenames are intentionally excluded: hashing private or
+/// low-entropy documents can reveal equality/linkability even when bytes are not stored.
+fn local_document_receipt_context(
+    operation_id: &'static str,
+    model_id: &str,
+    mode: &str,
+    content_bytes: usize,
+    language: &str,
+) -> Result<LocalReceiptContext, String> {
+    let content_length = (content_bytes as u64).to_be_bytes();
+    local_receipt_context(
+        operation_id,
+        model_id,
+        &[mode.as_bytes(), &content_length, language.as_bytes()],
+    )
+}
+
 /// Runs a native task with cancellation, a hard wall-clock budget and a
 /// reserved provenance slot. The ledger stores digests and metadata, never content.
 async fn await_task_with_limits<T, F>(
@@ -2723,6 +2739,26 @@ mod local_receipt_context_tests {
     }
 
     #[test]
+    fn document_receipts_do_not_hash_private_content_or_filenames() {
+        let first = local_document_receipt_context(
+            "document.summarize", "llama3.2", "smart", 64, "",
+        ).unwrap();
+        let same_shape_different_content = local_document_receipt_context(
+            "document.summarize", "llama3.2", "smart", 64, "",
+        ).unwrap();
+        let different_size = local_document_receipt_context(
+            "document.summarize", "llama3.2", "smart", 65, "",
+        ).unwrap();
+        let different_language = local_document_receipt_context(
+            "document.summarize", "llama3.2", "smart", 64, "hi",
+        ).unwrap();
+
+        assert_eq!(first.input_sha256, same_shape_different_content.input_sha256);
+        assert_ne!(first.input_sha256, different_size.input_sha256);
+        assert_ne!(first.input_sha256, different_language.input_sha256);
+    }
+
+    #[test]
     fn input_digest_is_deterministic_and_bound_to_operation_model_and_fields() {
         let first = local_receipt_context(
             "document.summarize",
@@ -2988,10 +3024,8 @@ async fn summarize_selected_text(
     ensure_task_not_cancelled(&token)?;
     require_local_operation(&snapshot, "document.summarize", &mode)?;
 
-    let receipt = local_receipt_context(
-        "document.summarize",
-        &model,
-        &[file_name.as_bytes(), content.as_bytes(), mode.as_bytes()],
+    let receipt = local_document_receipt_context(
+        "document.summarize", &model, &mode, content.len(), "",
     )?;
     run_managed_task_registered(
         app,
@@ -3034,10 +3068,8 @@ async fn process_selected_document(
     require_local_operation(&snapshot, "document.summarize", &mode)?;
 
     let language = translation_language.as_deref().unwrap_or("");
-    let receipt = local_receipt_context(
-        "document.summarize",
-        &model,
-        &[file_name.as_bytes(), content.as_bytes(), mode.as_bytes(), language.as_bytes()],
+    let receipt = local_document_receipt_context(
+        "document.summarize", &model, &mode, content.len(), language,
     )?;
     let progress_app = app.clone();
     let progress_task_id = task_id.clone();
@@ -3366,10 +3398,8 @@ async fn process_selected_pdf(
     ).await?;
 
     let language = translation_language.as_deref().unwrap_or("");
-    let receipt = local_receipt_context(
-        "pdf.extract_and_summarize",
-        &model,
-        &[file_name.as_bytes(), data.as_slice(), mode.as_bytes(), language.as_bytes()],
+    let receipt = local_document_receipt_context(
+        "pdf.extract_and_summarize", &model, &mode, data.len(), language,
     )?;
     let progress_app = app.clone();
     let progress_task_id = task_id.clone();
@@ -3412,10 +3442,8 @@ async fn translate_text_local(
     ensure_task_not_cancelled(&token)?;
     require_local_operation(&snapshot, "translate.text", &mode)?;
 
-    let receipt = local_receipt_context(
-        "translate.text",
-        &model,
-        &[text.as_bytes(), target_language.as_bytes(), mode.as_bytes()],
+    let receipt = local_document_receipt_context(
+        "translate.text", &model, &mode, text.len(), &target_language,
     )?;
     run_managed_task_registered(
         app,
