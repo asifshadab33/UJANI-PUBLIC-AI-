@@ -157,7 +157,7 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
     if document_receipt < 0 or document_receipt_end < 0:
         raise ValueError("document receipt: metadata-only helper is missing or unbounded")
     document_receipt_body = source[document_receipt:document_receipt_end]
-    if "content_bytes.to_be_bytes()" not in document_receipt_body:
+    if "(content_bytes as u64).to_be_bytes()" not in document_receipt_body:
         raise ValueError("document receipt: content length must be recorded as bounded metadata")
     if any(marker in document_receipt_body for marker in ("file_name", "content.as_bytes()", "data.as_slice()")):
         raise ValueError("document receipt: raw document identifiers or content must not enter the digest")
