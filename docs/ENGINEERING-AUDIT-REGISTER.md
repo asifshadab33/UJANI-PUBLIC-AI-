@@ -1433,3 +1433,26 @@ All seven Enterprise PRs above remain unmerged. Exact-head hosted CI success is 
 - Model/runtime inventory v2 remains metadata-only. Public reports personal-local observations and explicit owner model selection; Enterprise must accept only enrolled/authorised device metadata and expose privacy-minimised planning data. Unknown/stale/estimated facts cannot establish placement. No prompt, file or private content crosses this boundary.
 - Documentation drift remains: Public's RFC still labels the common v1 section as a proposal, while Enterprise's RFC records the shared schemas and native decoder/verifier status more explicitly. Sync wording without changing the identical schema or implying a live runtime bridge.
 - Exact-head validation for the register PR remains in progress on Public PR #588 head `4d365f444c0fe6ed8fc06e4ea3cdbbda24fd9c21`; this update does not claim those checks have passed.
+
+
+## 20.28 — P0/P1 dispatch and identity boundary follow-up — 6 December 2026
+
+### Public AI — native IPC dispatch denial regression
+- Opened draft PR #591 at head `29c549a8c98da699db9d8cb0ba1881a028368e3f` from `fix/ipc-denial-before-dispatch-20261206`.
+- The peer-preview policy is now evaluated through a lazy dispatch helper. A denied policy returns without invoking the handler; the denied invoke remains available for explicit rejection. Unit regressions cover denied handler non-invocation and exactly-once permitted dispatch.
+- Exact-head checks completed successfully: UJANI CI, CodeQL, SBOM, Android native compatibility, installer-size audit, native IPC policy manifest parity and security-sensitive change watch. Unsigned preview installers were skipped by design.
+- This is one narrow dispatch-gate regression, not completion of Public issue #120. Per-command authorization, trusted capability/scope enforcement, consent and receipt coverage, alternate invocation surfaces and installed-device validation remain open. PR #591 remains draft/unmerged pending review and broader audit.
+
+### Enterprise AI — bounded async authoritative membership lookup
+- Continued draft PR #448 at corrected head `6d81c39d8a59a364c985dda5b730a5ce327f3f84` on `feat/async-identity-membership-boundary-20261205`.
+- The asynchronous authoritative membership lookup has a bounded five-second deadline and distinct fail-closed timeout outcome. The branch also revalidates assertion expiry after membership I/O and retains authoritative tenant/role resolution; a formatting defect reported by the customer-hosted adapter workflow was corrected.
+- Exact-head checks completed successfully: Enterprise CI, customer-hosted control-plane HTTP adapter, CodeQL, SBOM, Rust dependency audit and security-sensitive change watch.
+- This does not supply a production PostgreSQL membership repository, OIDC/JWKS verifier, deployed HTTP service, production credentials or key custody. Dropping a pending Rust future does not alone prove server-side query cancellation or pooled-connection cleanup; the eventual adapter must demonstrate both.
+
+### Cross-repository controls and next P0/P1 sequence
+- No shared runtime dependency was introduced. Public and Enterprise remain independently buildable and independently authorised.
+- Enterprise #447 remains held for independent SQL/RLS/idempotency review; its earlier exact-head checks do not replace that review. Enterprise #449 remains dependent on #447 and requires exact-head revalidation of its corrected 0023 migration before the ordered 0022→0023 chain can be accepted.
+- Next Public P0: continue the handler-by-handler IPC authorization/denial-before-side-effect matrix, starting with commands not already owned by #589–#591; preserve receipt and consent ordering.
+- Next Enterprise P0/P1: specify and test the customer-hosted async membership repository transaction contract, including pre-tenant lookup privilege, cancellation/connection return, transaction-local tenant context, RLS under the non-owner runtime role and pooled-session reuse; then compose the tenant-bound Rust audit sink only after the migration and DB adapter boundaries are concrete.
+- Production key custody, independently administered anti-rollback anchoring, device isolation, physical-device/customer-lab checks and remote execution remain external or blocked gates. Do not mark these complete based on mock tests or hosted CI.
+- No PR was merged, no branch was deleted, and no remote execution capability was enabled in this batch.
