@@ -272,6 +272,43 @@ mod ipc_origin_gate_tests {
         assert_eq!(ipc_command_policy("process_selected_pdf"), Some(IpcCommandPolicy::LocalMutation));
         assert_eq!(ipc_command_policy("list_task_history"), Some(IpcCommandPolicy::LocalMutation));
         assert_eq!(ipc_command_policy("get_task_history_settings"), Some(IpcCommandPolicy::ReadOnly));
+        // Prevent security-sensitive commands from being silently downgraded to read-only.
+        // This is a classification regression guard, not a substitute for handler-level gates.
+        for command in [
+            "pull_ollama_model",
+            "execute_cloud_ai_task",
+        ] {
+            assert_eq!(
+                ipc_command_policy(command),
+                Some(IpcCommandPolicy::ExternalTransfer),
+                "external side-effect command lost its transfer classification: {command}",
+            );
+        }
+        for command in [
+            "run_local_model_task", "run_local_task", "execute_document_workflow",
+            "execute_local_ai_task", "cancel_active_task", "analyze_text_file",
+            "summarize_selected_text", "process_selected_document", "process_selected_pdf",
+            "translate_text_local", "inspect_image_file", "process_selected_folder",
+            "set_local_search_cache_settings", "clear_local_search_cache",
+            "set_task_history_enabled", "save_task_history", "list_task_history",
+            "delete_task_history", "clear_task_history", "manage_local_reminders",
+            "set_cloud_budget_limit",
+        ] {
+            assert_eq!(
+                ipc_command_policy(command),
+                Some(IpcCommandPolicy::LocalMutation),
+                "state-changing command lost its mutation classification: {command}",
+            );
+        }
+        for command in [
+            "find_local_files", "find_duplicate_files", "find_large_files", "find_recent_files",
+        ] {
+            assert_eq!(
+                ipc_command_policy(command),
+                Some(IpcCommandPolicy::ScopedLocalRead),
+                "filesystem-scoped command lost its scoped-read classification: {command}",
+            );
+        }
     }
 
     #[test]
