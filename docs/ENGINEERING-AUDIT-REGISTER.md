@@ -1568,3 +1568,13 @@ No schedule assumes unattended work between sessions. A completed code change, g
 ### Current decision
 - Keep #592, #588, #591, #447, #448, #449 and #450 unmerged pending their respective independent review and exact-head gates. Do not treat a green workflow as merge approval.
 - The previous 29-family inventory remains the capability count; this section updates evidence and records a concrete Enterprise architecture blocker, not a new feature count.
+
+
+## 20.31 — Enterprise async tenant transaction contract — 6 December 2026
+
+- Draft Enterprise PR [#451](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/451), branch `feat/async-tenant-transaction-boundary-20261206`, current head `9109cfd74fefacd57f25b80687bac56df42b7aa2` (base Enterprise main `f008dbb45f2d0138cc64872cb883aac32b58fa71`).
+- Adds a provider-neutral async transaction interface for tenant-scoped operator overview reads and audit writes. The factory receives a server-verified `VerifiedPrincipal`; the transaction's tenant must match before any query. The read and audit append share one transaction; success is returned only after commit. Repository failure is audited before its error is returned; audit failure, invalid tenant and commit failure fail closed.
+- Adds fake-backed tests for commit-before-return, audited repository failure, audit-failure rollback, cancellation-triggered rollback and tenant-context mismatch. Exposes the policy crate's existing bounded overview validator for reuse.
+- Exact-head evidence at the latest check: Enterprise policy tests on Ubuntu/macOS/Windows passed; PostgreSQL 16 and 17 jobs passed; customer-hosted adapter formatting, tests and Clippy passed; Enterprise CI, SBOM and security watch passed. Rust dependency audit and CodeQL were still running. Recheck those on this exact head before calling CI complete.
+- PR #451 remains draft/unmerged with no independent review submission. It is a contract/reference flow only: no PostgreSQL driver, pool, listener, production DB adapter or runtime wiring was added; the existing synchronous `OperatorControlPlane` and router path remain unchanged. Do not mark the production transaction boundary complete.
+- The next code-owned step after this contract is a customer-configured async PostgreSQL adapter with transaction-local tenant context, rollback-on-cancellation/connection-reuse guarantees, commit ambiguity/idempotency handling and adversarial pool/rollback tests. Production identity, key custody and independent anchor remain separate blockers.
