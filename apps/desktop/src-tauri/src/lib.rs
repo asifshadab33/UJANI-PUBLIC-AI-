@@ -2722,7 +2722,7 @@ mod managed_task_liveness_tests {
 
 #[cfg(test)]
 mod local_receipt_context_tests {
-    use super::local_receipt_context;
+    use super::{local_document_receipt_context, local_receipt_context};
 
     #[test]
     fn active_task_guard_cleans_registry_on_scope_exit() {
