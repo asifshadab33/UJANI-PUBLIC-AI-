@@ -184,15 +184,19 @@ fn guard_ipc_invoke<R: tauri::Runtime>(
         invoke.resolver.reject("UJANI blocked native IPC from an untrusted window or origin.");
         return true;
     }
+    let mut pending_invoke = Some(invoke);
     match dispatch_with_ipc_policy(
         command_policy,
         cfg!(feature = "peer-preview"),
         cfg!(debug_assertions),
-        || handler(invoke),
+        || handler(pending_invoke.take().expect("permitted IPC dispatch owns its invoke")),
     ) {
         Some(result) => result,
         None => {
-            invoke.resolver.reject("UJANI peer-preview IPC is available only in explicitly enabled debug builds.");
+            pending_invoke
+                .expect("denied IPC must retain its invoke for rejection")
+                .resolver
+                .reject("UJANI peer-preview IPC is available only in explicitly enabled debug builds.");
             true
         }
     }
