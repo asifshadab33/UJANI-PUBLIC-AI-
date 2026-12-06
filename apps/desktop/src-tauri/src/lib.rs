@@ -96,15 +96,29 @@ fn ipc_policy_allowed(policy: IpcCommandPolicy, peer_feature_enabled: bool, debu
     !matches!(policy, IpcCommandPolicy::PeerPreview) || (peer_feature_enabled && debug_build)
 }
 
-/// Invoke the handler only after the command's feature policy has passed.
-/// Returning `None` guarantees that a denied command cannot reach handler side effects.
-fn dispatch_with_ipc_policy<T>(
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum IpcDispatchDenial {
+    UntrustedWindowOrOrigin,
+    PeerPreviewDisabled,
+}
+
+/// Run a native handler only after all global IPC trust and feature gates pass.
+/// The closure is never evaluated for an untrusted renderer or disabled peer feature.
+fn dispatch_if_ipc_trusted<T>(
+    trusted_window: bool,
+    trusted_origin: bool,
     policy: IpcCommandPolicy,
     peer_feature_enabled: bool,
     debug_build: bool,
     dispatch: impl FnOnce() -> T,
-) -> Option<T> {
-    ipc_policy_allowed(policy, peer_feature_enabled, debug_build).then(dispatch)
+) -> Result<T, IpcDispatchDenial> {
+    if !trusted_window || !trusted_origin {
+        return Err(IpcDispatchDenial::UntrustedWindowOrOrigin);
+    }
+    if !ipc_policy_allowed(policy, peer_feature_enabled, debug_build) {
+        return Err(IpcDispatchDenial::PeerPreviewDisabled);
+    }
+    Ok(dispatch())
 }
 
 /// Only the packaged application origin (or the exact Vite dev origin in debug builds)
@@ -180,23 +194,27 @@ fn guard_ipc_invoke<R: tauri::Runtime>(
         invoke.resolver.reject("UJANI blocked native IPC: command has no explicit policy classification.");
         return true;
     };
-    if !trusted_window || !trusted_origin {
-        invoke.resolver.reject("UJANI blocked native IPC from an untrusted window or origin.");
-        return true;
-    }
     let mut pending_invoke = Some(invoke);
-    match dispatch_with_ipc_policy(
+    match dispatch_if_ipc_trusted(
+        trusted_window,
+        trusted_origin,
         command_policy,
         cfg!(feature = "peer-preview"),
         cfg!(debug_assertions),
         || handler(pending_invoke.take().expect("permitted IPC dispatch owns its invoke")),
     ) {
-        Some(result) => result,
-        None => {
+        Ok(result) => result,
+        Err(denial) => {
+            let message = match denial {
+                IpcDispatchDenial::UntrustedWindowOrOrigin =>
+                    "UJANI blocked native IPC from an untrusted window or origin.",
+                IpcDispatchDenial::PeerPreviewDisabled =>
+                    "UJANI peer-preview IPC is available only in explicitly enabled debug builds.",
+            };
             pending_invoke
                 .expect("denied IPC must retain its invoke for rejection")
                 .resolver
-                .reject("UJANI peer-preview IPC is available only in explicitly enabled debug builds.");
+                .reject(message);
             true
         }
     }
@@ -215,28 +233,52 @@ mod ipc_origin_gate_tests {
     }
 
     #[test]
+    fn untrusted_window_or_origin_never_dispatches_handler() {
+        for (trusted_window, trusted_origin) in [(false, true), (true, false), (false, false)] {
+            let mut handler_invoked = false;
+            let result = super::dispatch_if_ipc_trusted(
+                trusted_window,
+                trusted_origin,
+                IpcCommandPolicy::ReadOnly,
+                false,
+                false,
+                || handler_invoked = true,
+            );
+            assert_eq!(
+                result,
+                Err(super::IpcDispatchDenial::UntrustedWindowOrOrigin),
+            );
+            assert!(!handler_invoked, "untrusted IPC must be denied before handler side effects");
+        }
+    }
+
+    #[test]
     fn denied_peer_preview_command_never_dispatches_its_handler() {
         let mut handler_invoked = false;
-        let result = super::dispatch_with_ipc_policy(
+        let result = super::dispatch_if_ipc_trusted(
+            true,
+            true,
             IpcCommandPolicy::PeerPreview,
             false,
             true,
             || handler_invoked = true,
         );
-        assert_eq!(result, None);
+        assert_eq!(result, Err(super::IpcDispatchDenial::PeerPreviewDisabled));
         assert!(!handler_invoked, "denied IPC must not reach handler side effects");
     }
 
     #[test]
-    fn permitted_command_dispatches_exactly_once() {
+    fn trusted_command_dispatches_exactly_once() {
         let mut dispatch_count = 0;
-        let result = super::dispatch_with_ipc_policy(
+        let result = super::dispatch_if_ipc_trusted(
+            true,
+            true,
             IpcCommandPolicy::ReadOnly,
             false,
             false,
             || { dispatch_count += 1; "dispatched" },
         );
-        assert_eq!(result, Some("dispatched"));
+        assert_eq!(result, Ok("dispatched"));
         assert_eq!(dispatch_count, 1);
     }
 
