@@ -68,10 +68,12 @@ fn ipc_command_policy(command: &str) -> Option<IpcCommandPolicy> {
         "get_device_info" | "get_capability_snapshot" | "get_tool_catalogue"
         | "plan_local_operation" | "plan_task_workflow" | "list_local_models"
         | "evaluate_task_route" | "get_ollama_status" | "get_model_recommendation"
-        | "get_local_search_cache_settings" | "list_recent_local_searches"
-        | "get_local_clock" | "get_task_history_settings"
-        | "verify_execution_receipt_ledger" | "list_execution_receipts"
+        | "get_local_search_cache_settings" | "get_local_clock"
+        | "get_task_history_settings" | "verify_execution_receipt_ledger"
         | "get_cloud_budget_status" => ReadOnly,
+        // These commands disclose user-owned local data and must not be treated
+        // as generic metadata reads by policy review or future dispatch layers.
+        "list_recent_local_searches" | "list_execution_receipts" | "list_task_history" => ScopedLocalRead,
         "get_security_provider_status" | "get_defender_status" => NativeConsent,
         "find_local_files" | "find_duplicate_files" | "find_large_files"
         | "find_recent_files" => ScopedLocalRead,
@@ -319,6 +321,21 @@ mod ipc_origin_gate_tests {
         );
         assert_eq!(result, Ok("dispatched"));
         assert_eq!(dispatch_count, 1);
+    }
+
+    #[test]
+    fn user_data_listing_commands_are_classified_as_scoped_local_reads() {
+        for command in [
+            "list_recent_local_searches",
+            "list_execution_receipts",
+            "list_task_history",
+        ] {
+            assert_eq!(
+                ipc_command_policy(command),
+                Some(IpcCommandPolicy::ScopedLocalRead),
+                "user-data listing must retain scoped-read classification: {command}",
+            );
+        }
     }
 
     #[test]
