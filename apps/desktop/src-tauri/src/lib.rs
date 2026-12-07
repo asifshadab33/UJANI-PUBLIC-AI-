@@ -2192,10 +2192,13 @@ mod cloud_preflight_receipt_tests {
 /// Reserve durable receipt capacity before allowing a local persistent-state mutation.
 /// The operation closure is never invoked if reservation fails; its result is retained
 /// so callers can persist a completed or failed outcome against the reservation.
+type ReceiptExecutionOutcome<T> = Result<(T, Vec<u8>), String>;
+type ReceiptReservationResult<R, T> = Result<(R, ReceiptExecutionOutcome<T>), String>;
+
 fn run_after_receipt_reservation<R, T, Reserve, Execute>(
     reserve: Reserve,
     execute: Execute,
-) -> Result<(R, Result<(T, Vec<u8>), String>), String>
+) -> ReceiptReservationResult<R, T>
 where
     Reserve: FnOnce() -> Result<R, String>,
     Execute: FnOnce() -> Result<(T, Vec<u8>), String>,
