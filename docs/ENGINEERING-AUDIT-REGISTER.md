@@ -1950,3 +1950,11 @@ No schedule assumes unattended work between sessions. A completed code change, g
 - At latest refresh, React TypeScript build and frontend dependency audit passed; security-sensitive change watch and IPC parity passed; unsigned preview installer was skipped by design. Rust core tests, Rust lint/dependency audit, native Linux/Windows/macOS, Android compile, Rust/JS CodeQL, SBOM, handle-race and installer builds were still queued or in progress.
 - Do not mark PR #593 CI-green yet. Recheck all exact-head workflows before review readiness.
 - Enterprise PR #452 remains fully hosted-CI green at its recorded exact head. Both PRs remain draft; no merge/release occurred.
+
+
+## 20.48 — Public #593 corrected-head partial validation refresh — 7 December 2026
+
+- Corrected head `b03270107f5a7ef0b35db4c4a57e7673bddeb794`: Rust core tests, React TypeScript build, frontend dependency audit, workflow lint, JS/TS CodeQL, IPC policy/manifest parity, security-sensitive change watch and macOS handle-race passed.
+- Rust lint, Rust dependency audit, Rust CodeQL, Linux/Windows/macOS native tests, Android compile, Linux/Windows handle-race and all three installer builds remained in progress at this refresh. Unsigned preview installers were skipped by design. No full CI-green claim.
+- Enterprise PR #452 remains all 10 hosted checks green at `ad087a9292b2b1451aedf8938e2a1c07211c6131`.
+- PR #593 remains draft pending exact-head CI completion and independent review; no merge/release.
