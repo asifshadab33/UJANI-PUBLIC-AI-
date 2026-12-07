@@ -92,7 +92,7 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
         task_limiter,
         ("tokio::select! {", "biased;", "_ = token.cancelled()", "outcome = tokio::time::timeout"),
     )
-    cloud = command_body(source, "execute_cloud_ai_task")
+    cloud = async_function_body(source, "execute_cloud_ai_task")
     require_order(
         "execute_cloud_ai_task",
         cloud,
