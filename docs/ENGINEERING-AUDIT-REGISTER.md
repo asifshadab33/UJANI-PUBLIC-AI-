@@ -1649,7 +1649,7 @@ No schedule assumes unattended work between sessions. A completed code change, g
 ### Public AI — IPC authorization
 - Extended existing PR #591 rather than opening a duplicate. Commit `4bb44c208caaf17064c940935f05bc2e8af6f0c0` moves explicit command-policy lookup into a typed dispatch wrapper; an unknown/unregistered native command is denied before its handler closure can execute.
 - Added a regression asserting that the handler side-effect closure is not invoked for an unknown command.
-- Exact-head evidence: policy manifest parity, workflow lint, TypeScript build, frontend dependency audit and security-sensitive change watch passed on `4bb44c208caaf17064c940935f05bc2e8af6f0c0`. Rust/native tests, cross-platform builds, CodeQL, dependency audit and SBOM were still running at register update. Unsigned preview installers were skipped by design.
+- Exact-head evidence: policy manifest parity, workflow lint, TypeScript build, frontend dependency audit and security-sensitive change watch passed on `4bb44c208caaf17064c940935f05bc2e8af6f0c0`. Rust/native tests, cross-platform builds, dependency audit and SBOM were still running at register update. CodeQL completed with a NEUTRAL conclusion because GitHub reported that the configured `/language:rust` analysis was not found on the PR comparison; treat this as unverified, not passed. Unsigned preview installers were skipped by design.
 - #591 remains draft and unmerged. This closes only the global unknown-command denial gap; it does not close #120's command-specific capability, consent, filesystem scope, cancellation, resource-limit or receipt requirements.
 
 ### Enterprise AI — transaction reliability
