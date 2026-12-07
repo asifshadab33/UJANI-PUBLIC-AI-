@@ -1819,3 +1819,16 @@ No schedule assumes unattended work between sessions. A completed code change, g
 - The first new exact-head adapter run failed at rustfmt only; Rust tests and Clippy were skipped. Corrected the two assertion wraps and trailing whitespace in `d6b29a7b2558e0b771dda0c2adfd55bffcd30fe8`.
 - Exact-head CI for `d6b29a7b2558e0b771dda0c2adfd55bffcd30fe8` remains pending. The earlier PR #451 green workflows do not validate this new test commit.
 - Public #592 at `9489d2294e711fc7b5af3d1dc49a54bdb1edf396` has Rust core tests and frontend build/audit passing; desktop Clippy, native platform jobs, Android, installer size, CodeQL, SBOM and handle-race workflows were queued/running. Do not report all-green.
+
+
+## 20.38 — Latest exact-head CI refresh — 7 December 2026
+
+### Public AI — PR #592 / issue #120
+- Latest head `9489d2294e711fc7b5af3d1dc49a54bdb1edf396` passed React TypeScript build, Rust core/workspace tests (including new history/cache source-order regressions), Rust lint, frontend dependency audit, workflow lint, SBOM, IPC policy/manifest parity and security-sensitive change watch.
+- Linux/macOS handle-race checks passed; Windows handle-race remained in progress. Linux/macOS/Windows native tests, Android compatibility, Rust dependency audit, installer-size audit and CodeQL remained in progress. No full-green claim.
+- Source-order tests do not prove runtime native dialog behavior or all alternate invocation paths. Issue #120 remains open for command-by-command runtime authorization, history/cache receipt lifecycle and cloud dispatch coverage.
+
+### Enterprise AI — PR #451
+- New test commit `03e6756e0a073ed6f4c60343d11829c22da79c3b` initially failed only at rustfmt; tests and Clippy were skipped on that commit.
+- Exact rustfmt changes were applied in `d6b29a7b2558e0b771dda0c2adfd55bffcd30fe8`. New exact-head workflows were queued at latest refresh; no pass claimed.
+- The added tests cover expired principal, cross-tenant overview rejection and definite commit failure. Production adapter and OIDC remain blocked by actual integration dependencies.
