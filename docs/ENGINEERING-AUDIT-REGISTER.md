@@ -1866,3 +1866,33 @@ No schedule assumes unattended work between sessions. A completed code change, g
 - Enterprise PR #451 exact head `b9760067490bd563a88e9a780c9cb5cefbb1489c`: Enterprise CI completed successfully, including Linux/Windows/macOS policy tests and PostgreSQL 16/17 tenant-isolation jobs. Enterprise SBOM and security-sensitive change watch passed. Customer-hosted HTTP adapter test job passed rustfmt, isolated HTTP tests and Clippy; its dependency-audit job remained in progress. CodeQL and Rust dependency security audit remained in progress.
 - Public PR #592 exact head `a64c7ce6de1cd37a29e3f4f5dbe904002ecbf133`: IPC policy/manifest parity and security-sensitive change watch passed; CI was queued, Android, SBOM, CodeQL, handle-race and installer-size workflows were running/in progress. No latest-head full pass claimed.
 - Register PR #588 own CI remains pending; no merge or release occurred.
+
+
+## 20.43 — Feature deduplication and canonical readiness evidence consolidation — 7 December 2026
+
+### Public AI — overlapping PR/feature audit
+- Confirmed PR #563 is merged; it owns local inference preflight/history receipt privacy and ordering changes. PR #580 is merged and supersedes closed, unmerged PR #562 for the local-only document workflow gate. Do not reimplement these capabilities in a new branch.
+- PR #546 is still open and contains a distinct folder-import performance improvement: analysis-only imports avoid an unnecessary Ollama health probe, while model-backed imports derive availability from the bounded capability snapshot. The same PR also changes the IPC source-order checker, which overlaps the later #563 checker changes. Preserve the unique performance change, but reconcile the checker against current main before merge; do not cherry-pick the old checker wholesale or create another checker.
+- The mainline folder-import handler still performs a separate `ollama::is_available()` call for model-backed imports and does a full capability snapshot for analysis-only imports. Thus the #546 optimization is not already present in main. It remains a valid candidate, but only after a fresh-main exact-head CI run and review of the combined checker changes.
+- Public #589 read-only peer listing is a separate command-side-effect fix; it is not a duplicate of #591's central dispatch denial gate or #592's receipt reservation helper. Keep their scopes distinct.
+- Next code priority remains #120: complete per-command authorization and denial-before-side-effect tests. Do not create a second receipt framework, policy manifest, or source-order checker.
+
+### Enterprise AI — overlapping customer-lab readiness PRs
+- PR #439 already contains the stronger canonical implementation: schema-versioned evidence manifest, duplicate/unknown control rejection, SHA-256 syntax, freshness/provenance checks, and a trusted artifact-verifier callback that fails closed when absent.
+- PR #440 independently reintroduced a set-only `REQUIRED_EVIDENCE`/ `lab_ready` gate and overlapping documentation/tests. Its set-only gate is weaker and must not become a second readiness authority.
+- Consolidated the additional controls from #440 into #439's manifest contract in commits `7999226e4cd14c4dddac147ec5cb89accef51ed9` and `25beb0df9cd25f1a9c4131a5fcaf97dba6c88975`. Added mandatory evidence IDs for secure HTTP session/CSRF/origin headers, connection-pool tenant-context cleanup, consent-withdrawal lease revocation, operational rollback recovery, resource admission/owner opt-out, and device identity/revocation. Added a regression that removes each control in turn and requires readiness to fail.
+- PR #440 is now redundant in its current form. Keep it unmerged; its useful missing control concepts have been ported to #439. Do not run two separate readiness gates or merge #440 as an independent feature.
+- PR #439 remains subject to exact-head CI, independent review, trusted artifact verification and real customer evidence. Its structural validator is not cryptographic authentication and does not establish production readiness.
+
+### Product-level duplicate-feature review
+- Public's duplicate-file, large-file and recent-file views are related but not identical: they answer different questions and should remain one coherent File Insights area, not be cloned into separate competing file managers. They are metadata/preview tools; destructive actions require explicit confirmation.
+- Public file search, folder import and PDF extraction are distinct workflows with overlapping filesystem boundaries. Reuse the bounded walker, cancellation and capability-preflight helpers where their semantics match; do not create parallel filesystem permission systems.
+- Public's local model catalogue, installed-model inventory and task-fit recommendation are related but have different roles (catalogue claims vs installed runtime facts vs advisory selection). Keep them separate in data meaning but share one evidence/freshness policy; never infer installed status from catalogue metadata.
+- Enterprise telemetry, capacity admission and lease lifecycle are related stages of one control-plane workflow, not three independent schedulers. Keep a single transactional authority and avoid parallel reservation ledgers.
+- Enterprise audit hash-chain and external monotonic anchor are complementary, not duplicate: the DB chain detects ordinary row/order tampering; the independently administered anchor is needed for rollback/fork evidence.
+- Enterprise readiness manifest (#439) and customer-lab acceptance checklist (#440) should be one manifest-driven gate, not two independently maintained lists.
+
+### Exact change and validation boundary
+- Enterprise PR #439 branch `feat/control-plane-operational-evidence-20261205` now includes the consolidated required-control set and negative tests. New head: `25beb0df9cd25f1a9c4131a5fcaf97dba6c88975`; exact-head CI must run before considering it verified.
+- Public register branch includes this reconciliation only; no Public runtime code changed in this pass. PR #546 remains open and is not marked complete.
+- No PR merged or closed, no branch deleted, no default branch changed, and no execution authority enabled.
