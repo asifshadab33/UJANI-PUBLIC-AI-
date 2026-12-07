@@ -438,6 +438,8 @@ def main() -> None:
             "cache_store_receipt_input_uses_only_non_sensitive_flags",
         ),
         "lib.rs": (
+            "receipt_reservation_failure_prevents_the_state_change_closure",
+            "reserved_state_change_runs_once_and_preserves_failure_for_receipt_recording",
             "malformed_cancellation_ids_are_denied_before_registry_mutation",
             "failed_model_download_preflight_does_not_start_side_effecting_work",
             "local_preflight_receipt_excludes_prompt_and_model_and_marks_network_unknown",
@@ -469,8 +471,6 @@ def main() -> None:
         ),
         "history.rs": (
             "history_receipt_metadata_contains_only_bounded_non_content_fields",
-            "receipt_reservation_failure_prevents_the_state_change_closure",
-            "reserved_state_change_runs_once_and_preserves_failure_for_receipt_recording",
             "save_history_disabled_preflight_does_not_create_missing_storage",
             "disabling_already_disabled_history_is_a_noop_without_creating_storage",
         ),
