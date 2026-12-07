@@ -8,6 +8,7 @@ authorization proof, or substitute for handler-level negative tests.
 from __future__ import annotations
 
 from pathlib import Path
+import re
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "apps/desktop/src-tauri/src/lib.rs"
@@ -109,6 +110,17 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
             "outcome = tokio::time::timeout",
         ),
     )
+
+    reservation = cloud.find("let receipt_slot = security_store::reserve_execution_receipt_slot(")
+    if reservation < 0:
+        raise ValueError("execute_cloud_ai_task: receipt reservation is missing")
+    cloud_after_reservation = cloud[reservation:]
+    for match in re.finditer(r"return Err\\(", cloud_after_reservation):
+        if "record_cloud_preflight_outcome(" not in cloud_after_reservation[match.start() : match.start() + 128]:
+            raise ValueError(
+                "execute_cloud_ai_task: every early return after receipt reservation "
+                "must consume the reservation with a metadata-only outcome receipt"
+            )
 
     model_pull = command_body(source, "pull_ollama_model")
     require_order(
