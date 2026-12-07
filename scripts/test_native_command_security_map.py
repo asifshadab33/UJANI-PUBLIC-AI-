@@ -512,7 +512,7 @@ class NativeCommandSideEffectOrderingTests(unittest.TestCase):
         async fn process_selected_folder() {
             register_active_task();
             get_capability_snapshot_for_task().await;
-            require_local_operation();
+            require_local_operation(snapshot, "file.import.selected", mode);
             blocking_pick_folder();
             get_capability_snapshot_for_task().await;
             run_folder_read_preflight();
@@ -533,6 +533,8 @@ class NativeCommandSideEffectOrderingTests(unittest.TestCase):
         }
         """
         self.assertEqual(missing_folder_import_preflight_guards(source), [])
+        wrong_operation = source.replace('"file.import.selected"', '"file.analyze_text"')
+        self.assertEqual(missing_folder_import_preflight_guards(wrong_operation), ["process_selected_folder:operation-mapping"])
         unsafe = source.replace(
             "require_local_operation();\n            blocking_pick_folder();",
             "blocking_pick_folder();\n            require_local_operation();",
@@ -548,7 +550,7 @@ class NativeCommandSideEffectOrderingTests(unittest.TestCase):
         async fn process_selected_folder(selected_path: PathBuf) {
             register_active_task();
             get_capability_snapshot_for_task().await;
-            require_local_operation();
+            require_local_operation(snapshot, "file.import.selected", mode);
             blocking_pick_folder();
             get_capability_snapshot_for_task().await;
             run_folder_read_preflight();
