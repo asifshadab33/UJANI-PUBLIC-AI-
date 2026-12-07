@@ -1832,3 +1832,10 @@ No schedule assumes unattended work between sessions. A completed code change, g
 - New test commit `03e6756e0a073ed6f4c60343d11829c22da79c3b` initially failed only at rustfmt; tests and Clippy were skipped on that commit.
 - Exact rustfmt changes were applied in `d6b29a7b2558e0b771dda0c2adfd55bffcd30fe8`. New exact-head workflows were queued at latest refresh; no pass claimed.
 - The added tests cover expired principal, cross-tenant overview rejection and definite commit failure. Production adapter and OIDC remain blocked by actual integration dependencies.
+
+
+## 20.39 — Enterprise transaction-test final formatting correction — 7 December 2026
+
+- The Enterprise #451 exact-head adapter workflow at `d6b29a7b2558e0b771dda0c2adfd55bffcd30fe8` still failed only at rustfmt: one event-order assertion needed multiline formatting and the final blank line needed removal. Tests and Clippy were skipped.
+- Applied the exact remaining rustfmt diff in `b9760067490bd563a88e9a780c9cb5cefbb1489c`; no test semantics changed. New exact-head CI is pending.
+- Public #592 remains at `9489d2294e711fc7b5af3d1dc49a54bdb1edf396`; Rust lint/core tests and frontend checks passed. Native platform tests, handle-race Windows, Android, installer-size and CodeQL remained in progress at latest refresh.
