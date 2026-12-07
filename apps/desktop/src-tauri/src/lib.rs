@@ -73,7 +73,7 @@ fn ipc_command_policy(command: &str) -> Option<IpcCommandPolicy> {
         | "get_cloud_budget_status" => ReadOnly,
         // These commands disclose user-owned local data and must not be treated
         // as generic metadata reads by policy review or future dispatch layers.
-        "list_recent_local_searches" | "list_execution_receipts" | "list_task_history" => ScopedLocalRead,
+        "list_recent_local_searches" | "list_execution_receipts" => ScopedLocalRead,
         "get_security_provider_status" | "get_defender_status" => NativeConsent,
         "find_local_files" | "find_duplicate_files" | "find_large_files"
         | "find_recent_files" => ScopedLocalRead,
@@ -84,7 +84,7 @@ fn ipc_command_policy(command: &str) -> Option<IpcCommandPolicy> {
         | "summarize_selected_text" | "process_selected_document" | "process_selected_pdf"
         | "translate_text_local" | "inspect_image_file" | "process_selected_folder"
         | "set_local_search_cache_settings" | "clear_local_search_cache"
-        | "set_task_history_enabled" | "save_task_history"
+        | "set_task_history_enabled" | "save_task_history" | "list_task_history"
         | "delete_task_history"
         | "clear_task_history" | "manage_local_reminders" | "set_cloud_budget_limit" => LocalMutation,
         "enroll_trusted_peer" | "revoke_trusted_peer" | "list_trusted_peers"
