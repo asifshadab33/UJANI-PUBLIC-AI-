@@ -1859,3 +1859,10 @@ No schedule assumes unattended work between sessions. A completed code change, g
 - Exact head `b9760067490bd563a88e9a780c9cb5cefbb1489c` now passes customer-hosted HTTP adapter workflow: rustfmt, isolated HTTP tests and Clippy all green.
 - Enterprise Ubuntu/macOS policy tests passed; Windows policy and PostgreSQL 16/17 tenant-isolation jobs remained in progress. CodeQL and Rust dependency audit remained in progress. No PR-wide green claim.
 - Production PostgreSQL adapter, OIDC provider integration, durable inventory repository and customer-host deployment remain pending.
+
+
+## 20.42 — Final refresh: Enterprise CI completed; Public latest head pending — 7 December 2026
+
+- Enterprise PR #451 exact head `b9760067490bd563a88e9a780c9cb5cefbb1489c`: Enterprise CI completed successfully, including Linux/Windows/macOS policy tests and PostgreSQL 16/17 tenant-isolation jobs. Enterprise SBOM and security-sensitive change watch passed. Customer-hosted HTTP adapter test job passed rustfmt, isolated HTTP tests and Clippy; its dependency-audit job remained in progress. CodeQL and Rust dependency security audit remained in progress.
+- Public PR #592 exact head `a64c7ce6de1cd37a29e3f4f5dbe904002ecbf133`: IPC policy/manifest parity and security-sensitive change watch passed; CI was queued, Android, SBOM, CodeQL, handle-race and installer-size workflows were running/in progress. No latest-head full pass claimed.
+- Register PR #588 own CI remains pending; no merge or release occurred.
