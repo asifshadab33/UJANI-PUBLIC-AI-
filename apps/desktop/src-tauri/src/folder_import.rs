@@ -484,7 +484,13 @@ mod tests {
             ujani_core::capability::CapabilityState::Available;
         assert!(super::local_ollama_available(&snapshot));
 
-        snapshot.capabilities.push(snapshot.capabilities.last().unwrap().clone());
+        snapshot.capabilities.push(ujani_core::capability::CapabilityRecord {
+            id: "ollama.local".into(),
+            category: "model_runtime".into(),
+            state: ujani_core::capability::CapabilityState::Available,
+            source: "duplicate test capability".into(),
+            detail: "Conflicting duplicate must fail closed".into(),
+        });
         assert!(!super::local_ollama_available(&snapshot));
     }
 
