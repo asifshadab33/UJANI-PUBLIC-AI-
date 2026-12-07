@@ -98,6 +98,7 @@ fn ipc_policy_allowed(policy: IpcCommandPolicy, peer_feature_enabled: bool, debu
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum IpcDispatchDenial {
+    UnknownCommand,
     UntrustedWindowOrOrigin,
     PeerPreviewDisabled,
 }
@@ -119,6 +120,27 @@ fn dispatch_if_ipc_trusted<T>(
         return Err(IpcDispatchDenial::PeerPreviewDisabled);
     }
     Ok(dispatch())
+}
+
+/// Resolve the explicit command policy before evaluating the handler closure.
+/// Unknown or newly added commands therefore fail closed before any side effect.
+fn dispatch_registered_if_ipc_trusted<T>(
+    command: &str,
+    trusted_window: bool,
+    trusted_origin: bool,
+    peer_feature_enabled: bool,
+    debug_build: bool,
+    dispatch: impl FnOnce() -> T,
+) -> Result<T, IpcDispatchDenial> {
+    let policy = ipc_command_policy(command).ok_or(IpcDispatchDenial::UnknownCommand)?;
+    dispatch_if_ipc_trusted(
+        trusted_window,
+        trusted_origin,
+        policy,
+        peer_feature_enabled,
+        debug_build,
+        dispatch,
+    )
 }
 
 /// Only the packaged application origin (or the exact Vite dev origin in debug builds)
@@ -190,15 +212,12 @@ fn guard_ipc_invoke<R: tauri::Runtime>(
         .ok()
         .is_some_and(|url| is_trusted_ipc_origin(url.as_str(), cfg!(debug_assertions), option_env!("TAURI_DEV_HOST")));
 
-    let Some(command_policy) = ipc_command_policy(invoke.message.command()) else {
-        invoke.resolver.reject("UJANI blocked native IPC: command has no explicit policy classification.");
-        return true;
-    };
+    let command = invoke.message.command().to_owned();
     let mut pending_invoke = Some(invoke);
-    match dispatch_if_ipc_trusted(
+    match dispatch_registered_if_ipc_trusted(
+        &command,
         trusted_window,
         trusted_origin,
-        command_policy,
         cfg!(feature = "peer-preview"),
         cfg!(debug_assertions),
         || handler(pending_invoke.take().expect("permitted IPC dispatch owns its invoke")),
@@ -206,6 +225,8 @@ fn guard_ipc_invoke<R: tauri::Runtime>(
         Ok(result) => result,
         Err(denial) => {
             let message = match denial {
+                IpcDispatchDenial::UnknownCommand =>
+                    "UJANI blocked native IPC: command has no explicit policy classification.",
                 IpcDispatchDenial::UntrustedWindowOrOrigin =>
                     "UJANI blocked native IPC from an untrusted window or origin.",
                 IpcDispatchDenial::PeerPreviewDisabled =>
@@ -222,7 +243,25 @@ fn guard_ipc_invoke<R: tauri::Runtime>(
 
 #[cfg(test)]
 mod ipc_origin_gate_tests {
-    use super::{ipc_command_policy, ipc_policy_allowed, is_trusted_ipc_origin, IpcCommandPolicy};
+    use super::{
+        dispatch_registered_if_ipc_trusted, ipc_command_policy, ipc_policy_allowed,
+        is_trusted_ipc_origin, IpcCommandPolicy, IpcDispatchDenial,
+    };
+
+    #[test]
+    fn unknown_command_is_denied_before_handler_side_effects() {
+        let mut handler_invoked = false;
+        let result = dispatch_registered_if_ipc_trusted(
+            "unregistered_native_command",
+            true,
+            true,
+            false,
+            false,
+            || handler_invoked = true,
+        );
+        assert_eq!(result, Err(IpcDispatchDenial::UnknownCommand));
+        assert!(!handler_invoked, "unknown IPC must be denied before handler side effects");
+    }
 
     #[test]
     fn peer_preview_commands_require_explicit_feature_and_debug_build() {
