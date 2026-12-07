@@ -2038,3 +2038,11 @@ No schedule assumes unattended work between sessions. A completed code change, g
 ### Release and verification boundary
 - No default branch changed, no PR merged or closed, and no release published.
 - No local Cargo run, physical-device validation, production identity/key-custody deployment or live remote execution is claimed.
+
+
+## 20.54 — Exact-head CI refresh after Public regression and policy-mapping changes — 7 December 2026
+
+- Public PR #594 head `f57495c3a8499e10ea28d21150e6a2b39643bf47`: Rust core tests, Rust lint, frontend dependency audit, React TypeScript build and workflow lint passed. Linux/macOS/Windows native tests and Rust dependency audit were still in progress at the latest refresh. The corrected-head IPC parity and security-sensitive change watch passed. Do not mark the PR all-green until CodeQL, SBOM, Android, installer-size and all applicable native checks are complete.
+- Public PR #593 head `ec1b56cfb780e4f809b07d7804f3b17dbac8a7e6`: fresh CI was queued/pending across Rust core/lint, native platform tests, dependency audit, IPC parity, Android, CodeQL, SBOM, handle-race and installer checks. No result from the predecessor head is carried forward.
+- Enterprise PR #453 head `079e20390ce6fdff13770b81bd45edd4445fc5ec`: all six hosted workflows remain successful, including the complete cross-platform policy and PostgreSQL 16/17 tenant-isolation matrix. PR remains draft/unmerged.
+- No main-branch change, merge, release, remote execution or physical-device verification occurred.
