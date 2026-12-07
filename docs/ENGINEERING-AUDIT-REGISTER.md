@@ -1670,3 +1670,30 @@ No schedule assumes unattended work between sessions. A completed code change, g
 3. Enterprise: implement the concrete customer-hosted PostgreSQL transaction adapter and audit sink, including transaction-local tenant context, cancellation rollback, idempotent audit event identity and commit ambiguity recovery.
 4. Validate Enterprise migration 0022 → 0023 on PostgreSQL 16 and 17 before considering #447/#449 integration.
 5. Re-run shared task-contract/model-inventory compatibility vectors and preserve the current identical schema versions.
+
+
+## 20.24 — Parallel receipt and transaction hardening — 7 December 2026
+
+### Public AI — receipt reservation integrity
+- Extended existing PR #592, branch `fix/folder-import-receipt-metadata-20261206`, with commit `8277097cb47b57a3fb009ad44c98d14f9fc55f54`.
+- Fixed a preflight reservation leak in `execute_cloud_ai_task`: a duplicate active task identifier previously returned after receipt-slot reservation without consuming the slot. The duplicate path now writes a metadata-only Failed outcome receipt before returning. It does not add prompt text, API keys, provider host, document content or content hashes.
+- Exact-head checks: React TypeScript build, frontend dependency audit, IPC policy/security manifest parity and sensitive-change inspection passed. Rust tests, lint, CodeQL, SBOM, handle-race regression jobs, Android and native platform builds/installers were queued or running at update time. Unsigned preview installers remain intentionally skipped. PR #592 remains draft.
+
+### Enterprise AI — transaction failure-path regression
+- Extended existing PR #451, branch `feat/async-tenant-transaction-boundary-20261206`, with commit `39e918fd325fb91e5b32d8c7238479671b6b4f6f`.
+- Added regressions for stalled audit append, explicit ambiguous commit result, and stalled commit timeout. These assert no successful overview is returned when audit/commit certainty is absent and the uncommitted test transaction is dropped for rollback.
+- Test builds use a 25 ms transaction timeout for fast deterministic tests; production remains five seconds. This changes only test timing, not production timeout policy.
+- Exact-head Rust test, dependency, RustSec, SBOM, CodeQL, Linux/macOS/Windows policy and PostgreSQL 16/17 jobs were queued/running at update time. No exact-head green result is claimed. PR #451 remains draft.
+
+### Verification and integration
+- No default branch was modified. Public main remains `f300f2510810e1abfa34c1a5a4a7f59c4a72fe8c`; Enterprise main remains `f008dbb45f2d0138cc64872cb883aac32b58fa71` at this reconciliation.
+- Both changes extend existing PRs; no duplicate branch, merge, release or branch deletion was made.
+- The existing task-contract v1 and model/runtime inventory v2 were not changed. Public and Enterprise remain standalone; Enterprise remote execution remains disabled.
+- Production PostgreSQL adapter, database rollback-on-connection-reuse, commit ambiguity/idempotency recovery, actual device execution, signed installers and customer deployment tests remain open.
+
+### Next ordered hardening actions
+1. Complete exact-head CI for Public #592 and Enterprise #451; fix only evidence-backed failures.
+2. Public: audit cloud transfer and model-install preflight for receipt-slot lifecycle, duplicate task handling, cancellation and network-dispatch ordering; continue per-command handler authorization.
+3. Enterprise: implement and test concrete PostgreSQL transaction/audit adapter, including rollback-before-pool-reuse and idempotent commit outcome reconciliation.
+4. Enterprise: validate migration 0022 then 0023 on PostgreSQL 16 and 17; keep runtime-role delegation blocked.
+5. Re-run shared contract/model inventory compatibility and stale/revoked evidence tests.
