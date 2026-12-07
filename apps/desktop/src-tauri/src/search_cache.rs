@@ -1315,7 +1315,7 @@ mod cache_command_boundary_tests {
             .expect("cache clear command must exist");
         let tail = &SOURCE[start..];
         let end = tail
-            .find("\\n#[tauri::command]")
+            .find("\n#[tauri::command]")
             .unwrap_or(tail.len());
         let command = &tail[..end];
         let markers = [
