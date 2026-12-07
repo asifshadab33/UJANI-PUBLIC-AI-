@@ -4154,3 +4154,40 @@ mod configured_dev_authority_validation_tests {
         }
     }
 }
+
+
+#[cfg(test)]
+mod cloud_dispatch_boundary_tests {
+    const SOURCE: &str = include_str!("lib.rs");
+
+    #[test]
+    fn cloud_transfer_requires_receipt_policy_validation_and_native_consent_before_dispatch() {
+        let start = SOURCE
+            .find("async fn execute_cloud_ai_task(")
+            .expect("cloud command must exist");
+        let tail = &SOURCE[start..];
+        let end = tail
+            .find("\\n#[tauri::command]")
+            .unwrap_or(tail.len());
+        let command = &tail[..end];
+        let markers = [
+            "reserve_execution_receipt_slot(&app, &task_id)?",
+            "evaluate_registered_external_transfer(",
+            "cloud_gateway::validate_request(",
+            "native_consent::confirm_native(",
+            "reserve_cloud_tokens(&app, prompt.len(), 8_192)",
+            "cloud_gateway::execute(",
+        ];
+        let mut previous = 0;
+        for marker in markers {
+            let offset = command[previous..]
+                .find(marker)
+                .unwrap_or_else(|| panic!("expected {marker:?} after byte {previous}"));
+            previous += offset + marker.len();
+        }
+        assert!(command.contains("GateDecision::RequireReview"));
+        assert!(command.contains("GateDecision::Deny"));
+        assert!(command.contains("No provider request was dispatched"));
+        assert!(command.contains("dispatch_started = true"));
+    }
+}
