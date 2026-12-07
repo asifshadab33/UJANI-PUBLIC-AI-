@@ -51,10 +51,15 @@ fn folder_import_needs_model_runtime(model: &str) -> bool {
 /// Read Ollama availability from the already validated capability snapshot.
 /// A missing or non-Available record never enables model-backed summarization.
 fn local_ollama_available(snapshot: &crate::CapabilitySnapshot) -> bool {
-    snapshot.capabilities.iter().any(|capability| {
-        capability.id == "ollama.local"
-            && capability.state == ujani_core::capability::CapabilityState::Available
-    })
+    let mut matching = snapshot
+        .capabilities
+        .iter()
+        .filter(|capability| capability.id == "ollama.local");
+    matches!(
+        (matching.next(), matching.next()),
+        (Some(capability), None)
+            if capability.state == ujani_core::capability::CapabilityState::Available
+    )
 }
 
 async fn folder_import_capability_snapshot(
@@ -267,7 +272,7 @@ pub async fn process_selected_folder(
             for file in files {
                 let analysis =
                     crate::task_engine::LocalTaskEngine::analyze_text(&file.name, &file.content)?;
-                let (summary, note) = if ollama_available {
+                let (summary, note) = if fresh_ollama_available {
                     match crate::task_engine::LocalTaskEngine::process_document(
                         file.name.clone(),
                         file.content,
@@ -478,6 +483,9 @@ mod tests {
         snapshot.capabilities.last_mut().unwrap().state =
             ujani_core::capability::CapabilityState::Available;
         assert!(super::local_ollama_available(&snapshot));
+
+        snapshot.capabilities.push(snapshot.capabilities.last().unwrap().clone());
+        assert!(!super::local_ollama_available(&snapshot));
     }
 
     #[test]
