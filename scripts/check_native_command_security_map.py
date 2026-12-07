@@ -508,6 +508,7 @@ def missing_folder_import_preflight_guards(source: str) -> list[str]:
     except ValueError:
         return ["process_selected_folder:not-found"]
 
+    source_body = rust_function_body(source, "process_selected_folder")
     picker_at = body.find("blocking_pick_folder")
     registration_at = body.find("register_active_task")
     # Accept either the current direct implementation or a factored helper,
@@ -520,6 +521,8 @@ def missing_folder_import_preflight_guards(source: str) -> list[str]:
         0 <= registration_at < initial_snapshot_at < initial_gate_at < picker_at
     ):
         return ["process_selected_folder:pre-picker-order"]
+    if '"file.import.selected"' not in source_body:
+        return ["process_selected_folder:operation-mapping"]
 
     fresh_snapshot_at = body.find("folder_import_capability_snapshot", picker_at + 1)
     if fresh_snapshot_at < 0:
@@ -556,6 +559,8 @@ def missing_folder_import_preflight_guards(source: str) -> list[str]:
     ]
     if not (0 <= gate_positions[0] < gate_positions[1] < gate_positions[2]):
         return ["run_folder_read_preflight:lazy-gate"]
+    if '"file.import.selected"' not in read_gate:
+        return ["run_folder_read_preflight:operation-mapping"]
 
     try:
         masked = strip_rust_noncode(source)
