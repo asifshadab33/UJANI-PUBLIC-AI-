@@ -266,7 +266,7 @@ REQUIRED_ORDERED_MARKERS = {
         "validate_optional_model_identifier(&model)?;",
         "crate::register_active_task(&control, &task_id)?;",
         "folder_import_capability_snapshot(&task_token, &model).await?;",
-        'crate::require_local_operation(&capability_snapshot, "file.analyze_text", &mode)?;',
+        'crate::require_local_operation(&capability_snapshot, "file.import.selected", &mode)?;',
         "local_ollama_available(&capability_snapshot)",
         'crate::require_local_operation(',
         "let picker_token = task_token.clone();",
