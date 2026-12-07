@@ -1637,3 +1637,36 @@ No schedule assumes unattended work between sessions. A completed code change, g
 - The shared task envelope already statically specifies task ID, operation ID/version, sender principal/device, organisation/service audience, issued/expiry timestamps, 256-bit nonce encoding, payload digest/length/media type, data and privacy classifications, required scopes/capabilities, context requirement, bounded CPU/memory/runtime/output limits, network policy/destinations, user consent bound by digest, required organisation-admin and worker-owner approvals, enrolled-device trust requirements and a signature.
 - Separate versioned task-status and execution-receipt shapes define monotonic sequence/state, consent-state transitions, worker identity/location, input/output digests and output length, resource usage, consent references, policy version and signature. Thus the shared schema already addresses the requested vocabulary; no duplicate v2 task envelope is justified by this review.
 - Runtime gaps remain decisive: a schema cannot authenticate sender/device claims, atomically verify current owner/admin consent, enforce durable nonce replay rejection, bind reservations/leases to expiry and policy generations, prove OS resource limits, or cryptographically verify receipts against production-managed keys. Neither legacy Public peer protocol v2 nor Enterprise WorkloadManifest v1 is thereby made wire-compatible with task-contract v1.
+
+
+## 20.23 — Public unknown-command dispatch denial and Enterprise transaction timeouts — 7 December 2026
+
+### Live default branches at start of this run
+- Public main: `f300f2510810e1abfa34c1a5a4a7f59c4a72fe8c`.
+- Enterprise main: `f008dbb45f2d0138cc64872cb883aac32b58fa71`.
+- Neither default branch was changed during this run.
+
+### Public AI — IPC authorization
+- Extended existing PR #591 rather than opening a duplicate. Commit `4bb44c208caaf17064c940935f05bc2e8af6f0c0` moves explicit command-policy lookup into a typed dispatch wrapper; an unknown/unregistered native command is denied before its handler closure can execute.
+- Added a regression asserting that the handler side-effect closure is not invoked for an unknown command.
+- Exact-head evidence: policy manifest parity, workflow lint, TypeScript build, frontend dependency audit and security-sensitive change watch passed on `4bb44c208caaf17064c940935f05bc2e8af6f0c0`. Rust/native tests, cross-platform builds, CodeQL, dependency audit and SBOM were still running at register update. Unsigned preview installers were skipped by design.
+- #591 remains draft and unmerged. This closes only the global unknown-command denial gap; it does not close #120's command-specific capability, consent, filesystem scope, cancellation, resource-limit or receipt requirements.
+
+### Enterprise AI — transaction reliability
+- Extended existing PR #451 rather than creating a competing transaction layer. Commit `1c28610e7f4f46fc54929ea62456b24b8ae5b4cc` added bounded five-second timeouts around transaction begin, overview read, audit append and commit. Read/audit timeout drops the uncommitted transaction for adapter rollback; commit timeout is represented separately as an ambiguous outcome and is never reported as success.
+- Added a regression for a stalled overview read that must time out and drop the transaction for rollback.
+- Initial HTTP-adapter CI failed only at `cargo fmt --check`; the log showed two line-wrap differences. Corrected with commit `360a9a09557f8d010306344c2209fef8b2e3b607`. New-head SBOM and security-change checks were queued at the time of this update; full exact-head CI, CodeQL, RustSec and PostgreSQL jobs were not yet verified.
+- #451 remains draft and unmerged. This remains a provider-neutral transaction contract, not a production PostgreSQL driver, pool, repository or service composition root. Adapter rollback-on-drop and commit-ambiguity behavior still require real PostgreSQL integration tests.
+
+### Cross-repository integration and regression status
+- No shared schema change was needed: the prior audit confirmed matching task-contract v1, model/runtime inventory v2, contract manifest and reference-vector blobs on both main branches. This run did not change those schemas.
+- Public and Enterprise remain standalone; neither depends on the other. No prompts or private model content are exchanged.
+- Existing PRs were reused; no duplicate branches were created, no PR was merged, no branch was deleted, no release was published, and Enterprise remote execution remains disabled.
+- Physical-device, installed-package, signed-installer, customer IdP, protected KMS/HSM, independently administered anchor, production PostgreSQL deployment, backup/restore and customer-lab tests remain NOT RUN or externally blocked.
+
+### Next ordered engineering actions
+1. Complete exact-head CI and fix any real compile/test failures on Public #591 and Enterprise #451.
+2. Public: continue #120's per-command handler audit, starting with external transfer/model installation and persistent history/cache mutations; preserve privacy-aware receipt semantics.
+3. Enterprise: implement the concrete customer-hosted PostgreSQL transaction adapter and audit sink, including transaction-local tenant context, cancellation rollback, idempotent audit event identity and commit ambiguity recovery.
+4. Validate Enterprise migration 0022 → 0023 on PostgreSQL 16 and 17 before considering #447/#449 integration.
+5. Re-run shared task-contract/model-inventory compatibility vectors and preserve the current identical schema versions.
