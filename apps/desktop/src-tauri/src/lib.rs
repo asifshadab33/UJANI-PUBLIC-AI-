@@ -1203,7 +1203,16 @@ async fn execute_cloud_ai_task(
    )),
   };
   if active.contains_key(&task_id) {
-   return Err("Task identifier is already active.".into());
+   // A receipt slot was reserved before policy evaluation. Consume it with a
+   // metadata-only failure receipt rather than leaking an unresolved reservation.
+   drop(active);
+   return Err(record_cloud_preflight_outcome(
+    receipt_slot,
+    &task_id,
+    started_at_unix_ms,
+    ExecutionOutcome::Failed,
+    "Task identifier is already active.".into(),
+   ));
   }
   active.insert(task_id.clone(), token.clone());
  }
