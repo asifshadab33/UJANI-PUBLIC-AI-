@@ -1735,3 +1735,25 @@ No schedule assumes unattended work between sessions. A completed code change, g
 3. Continue Public #120 command-by-command denial-before-side-effect coverage, including local state/history mutation and cloud transfer cancellation.
 4. Do not introduce a speculative PostgreSQL adapter until the customer-hosted persistence composition path and schema ownership are defined; then implement transaction-local tenant context, cancellation rollback, idempotent audit append and commit-outcome reconciliation together.
 5. Reconcile the model/runtime inventory documentation drift separately without changing the shared schema or implying live cross-product ingestion.
+
+
+## 20.33 — Issue #120 receipt gate and issue #70 PDF reliability review — 7 December 2026
+
+### Issue #120 — local persistent-state receipt gate
+- Extended existing PR #592 on branch `fix/folder-import-receipt-metadata-20261206`; latest commit `5bba8f83a83710d61f64f0ef558d7f9450f407fb`.
+- Added `run_after_receipt_reservation` to `with_local_state_receipt`. The helper reserves receipt capacity first and invokes the mutation closure only after reservation succeeds. Reservation failure returns before the closure can run; operation errors are preserved so a failure receipt can be written.
+- Added tests `receipt_reservation_failure_prevents_the_state_change_closure` and `reserved_state_change_runs_once_and_preserves_failure_for_receipt_recording`.
+- Extended `scripts/check_sensitive_command_receipts.py` to require the wrapper wiring and both tests.
+- Latest head checks at register update: IPC policy/manifest parity and sensitive-change inspection passed; Rust/native tests, Rust/JS audits, lint, TypeScript, workflow lint, CodeQL, SBOM, Android, handle-race and installer jobs were running or queued. Do not treat earlier commit results as validation of this new head.
+- Issue #120 remains open: no claim of complete per-command runtime authorization, alternate invocation coverage, full negative-test matrix, or model-download receipt completion.
+
+### Issue #70 — PDF/UI reliability review handoff
+- Existing PR #590 head `f3534c3fa22530c4b5765d5b2eeae14631624a73` passed all applicable hosted CI checks: Linux/Windows/macOS native tests; Rust lint/dependency audit; frontend audit and TypeScript build; workflow lint; Rust and JS/TS CodeQL; Android ARM64 compatibility; SBOM; IPC policy parity; sensitive-change inspection; and Windows/macOS/Linux installer builds. Unsigned preview installers were skipped by design.
+- PR #590 was marked ready for independent review; it changes PDF capability reporting to fail closed on Windows/macOS/Android, leaves Linux Unknown pending device probes, and enforces the active cancellation token plus 30-second bound around PDF decode.
+- No PDF execution was enabled on unsupported platforms. Hosted checks do not prove installed-package behavior or physical-device isolation.
+- Issue #70 remains open. Installed-package B-01–B-10 and D-01–D-07 remain NOT RUN; Linux device enforcement, cancellation/recovery, navigation responsiveness and the reported freeze remain unverified without real-device evidence and a reproducible trace.
+
+### Cross-issue constraints
+- No default branch changed; no PR merged; no release published.
+- #120 and #70 are Public AI issues. Enterprise was not modified in this issue-focused batch.
+- Preserve the current model-download hard-disable and unsupported-platform PDF fail-closed behavior. Do not claim a device test or security boundary that has not been demonstrated.
