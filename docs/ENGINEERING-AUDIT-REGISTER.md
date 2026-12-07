@@ -1980,3 +1980,11 @@ No schedule assumes unattended work between sessions. A completed code change, g
 - Closed Enterprise PR #439 unmerged as superseded by canonical evidence-manifest PR #452. Both changed the same readiness-manifest files; #452 carries the consolidated schema/freshness/provenance checks and explicit additional controls. Enterprise #440 remains open because its separate identity/key-custody/audit/rollback regression evidence is not being discarded as a duplicate.
 - #120 remains open. Still required: complete command-to-capability/scope/consent/receipt matrix; handler-level negative tests for missing/stale capabilities, malformed scope, cancellation and policy-store failures before side effects; alternate Tauri invocation-surface review; model-download/update receipt coverage; and CI enforcement for new sensitive commands. Classification tests and source-order guards are not runtime authorization proof.
 - No PR was merged; no production readiness, installed-device verification, release, remote execution or Collective Defence activation is claimed.
+
+
+## 20.51 — Tighten source-order regression command boundaries — 7 December 2026
+
+- Review of Public PR #592 found a false-confidence defect in the newly added history/cache source-order tests: the command-body helper searched for the literal backslash-n sequence before the next `#[tauri::command]`, not the actual newline. The extracted source region could extend to end-of-file, allowing later handlers to satisfy an assertion intended for the current handler.
+- Corrected the history helper in commit `3060e3861fd193e899d410ab06ca3a384a94ec89` and the cache helper in `041fdf3749bdb0fba5430bb71bcb6e2fdab921fa`. Verified the branch text now contains actual newline escape literals for all relevant command-boundary searches; no runtime behavior changed.
+- Exact-head workflows for #592 head `041fdf3749bdb0fba5430bb71bcb6e2fdab921fa` were queued at refresh (nine workflows; unsigned preview installers skipped by design). Do not transfer the predecessor head's eight successful workflows; await the exact-head result.
+- This correction strengthens source-order regression isolation, but it does not provide runtime Tauri invocation coverage, complete command-by-command authorization, physical-device validation or closure of #120.
