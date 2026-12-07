@@ -1811,3 +1811,11 @@ No schedule assumes unattended work between sessions. A completed code change, g
 
 ### Verification boundaries
 - No default branch changed; no PR merged; no release published. Human/customer device tests remain unrun.
+
+
+## 20.37 — Enterprise transaction-test formatting follow-up — 7 December 2026
+
+- Enterprise PR #451 added expired-principal, cross-tenant overview and definite commit-failure tests in `03e6756e0a073ed6f4c60343d11829c22da79c3b`.
+- The first new exact-head adapter run failed at rustfmt only; Rust tests and Clippy were skipped. Corrected the two assertion wraps and trailing whitespace in `d6b29a7b2558e0b771dda0c2adfd55bffcd30fe8`.
+- Exact-head CI for `d6b29a7b2558e0b771dda0c2adfd55bffcd30fe8` remains pending. The earlier PR #451 green workflows do not validate this new test commit.
+- Public #592 at `9489d2294e711fc7b5af3d1dc49a54bdb1edf396` has Rust core tests and frontend build/audit passing; desktop Clippy, native platform jobs, Android, installer size, CodeQL, SBOM and handle-race workflows were queued/running. Do not report all-green.
