@@ -536,7 +536,7 @@ class NativeCommandSideEffectOrderingTests(unittest.TestCase):
         wrong_operation = source.replace('"file.import.selected"', '"file.analyze_text"')
         self.assertEqual(missing_folder_import_preflight_guards(wrong_operation), ["process_selected_folder:operation-mapping"])
         unsafe = source.replace(
-            "require_local_operation();\n            blocking_pick_folder();",
+            'require_local_operation(snapshot, "file.import.selected", mode);\n            blocking_pick_folder();',
             "blocking_pick_folder();\n            require_local_operation();",
             1,
         )
