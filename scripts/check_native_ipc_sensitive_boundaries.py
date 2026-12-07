@@ -115,7 +115,7 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
     if reservation < 0:
         raise ValueError("execute_cloud_ai_task: receipt reservation is missing")
     cloud_after_reservation = cloud[reservation:]
-    for match in re.finditer(r"return Err\\(", cloud_after_reservation):
+    for match in re.finditer(r"return Err\(", cloud_after_reservation):
         if "record_cloud_preflight_outcome(" not in cloud_after_reservation[match.start() : match.start() + 128]:
             raise ValueError(
                 "execute_cloud_ai_task: every early return after receipt reservation "
