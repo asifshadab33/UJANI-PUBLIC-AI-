@@ -1988,3 +1988,28 @@ No schedule assumes unattended work between sessions. A completed code change, g
 - Corrected the history helper in commit `3060e3861fd193e899d410ab06ca3a384a94ec89` and the cache helper in `041fdf3749bdb0fba5430bb71bcb6e2fdab921fa`. Verified the branch text now contains actual newline escape literals for all relevant command-boundary searches; no runtime behavior changed.
 - Exact-head workflows for #592 head `041fdf3749bdb0fba5430bb71bcb6e2fdab921fa` were queued at refresh (nine workflows; unsigned preview installers skipped by design). Do not transfer the predecessor head's eight successful workflows; await the exact-head result.
 - This correction strengthens source-order regression isolation, but it does not provide runtime Tauri invocation coverage, complete command-by-command authorization, physical-device validation or closure of #120.
+
+
+## 20.52 — Public #594 regression repair, #120 ownership reconciliation and Enterprise inventory freshness guard — 7 December 2026
+
+### Public AI — history worker and regression repair
+- PR #594 latest head: `f57495c3a8499e10ea28d21150e6a2b39643bf47`.
+- The history listing operation now runs SQLite, credential-vault access, bounded legacy migration and retention cleanup through Tauri's blocking worker pool. The source-order guard was updated to inspect both the async command boundary and worker receipt ordering.
+- Exact-head CI on predecessor `4664ecf0bd1ef7af3580d04b0a2aa883fa6c8df8` failed one Rust core parser unit test: `test_history_listing_maintenance_is_receipt_wrapped`. The test fixture still described the old synchronous command, so the updated guard correctly rejected it. Rust lint, Linux/macOS/Windows native tests, Android compatibility, SBOM, installer-size audit, CodeQL and IPC parity passed on that predecessor; these results are not transferred to the new head.
+- Updated the test fixture in `scripts/test_native_command_security_map.py` to model the async command, blocking worker and a negative inline-execution case. No runtime security assertion was removed. Exact-head IPC parity and security-change watch passed on `f57495c3...`; Rust CI, CodeQL, SBOM, Android and installer audit were still running at this register refresh. Keep #594 draft until all exact-head required checks complete.
+
+### Public AI — issue #120 and deduplication
+- #120 remains open. The command inventory has 45 default registered commands plus seven opt-in peer-preview commands. The current inventory/security map is an audit scaffold, not proof of handler authorization.
+- Reuse existing owners: #591 owns global trusted-window/origin and command dispatch denial-before-handler regressions; #592 owns selected-folder receipt metadata and persistent-state receipt ordering; #593 owns bounded capability-snapshot reuse for folder import; #590 owns fail-closed PDF capability reporting. Do not create parallel implementations for these same slices.
+- The folder-import path already has tests for missing/unknown capability, cancellation, failed fresh capability lookup, post-picker capability loss, malformed selection and no traversal on denial. These guards are command-flow-specific but do not complete the full #120 matrix.
+- Remaining #120 requirements: per-command trusted capability/scope/consent mapping; alternate invocation-surface audit; runtime/helper-level denial-before-side-effect coverage for every sensitive handler; model-download/update receipt policy; policy-store failure and stale-scope coverage; and a CI gate tying new sensitive commands to explicit policy mappings and tests. Keep model pulls fail-closed while provenance/store-size verification is unavailable.
+- Deduplication decision: retain #591/#592/#593/#590 as distinct scopes; no duplicate branch or PR opened. #120 stays open as the umbrella acceptance issue.
+
+### Enterprise AI — inventory freshness policy
+- PR #453 head `079e20390ce6fdff13770b81bd45edd4445fc5ec` adds a fail-closed ceiling so callers can tighten but cannot widen the 15-minute model/runtime inventory evidence freshness policy. It includes exact-boundary and attempted-policy-widening unit tests.
+- Exact-head hosted checks all passed: Enterprise CI (including Linux/macOS/Windows policy tests and PostgreSQL 16/17 tenant-isolation jobs), CodeQL, SBOM, Rust dependency security audit, customer-hosted control-plane HTTP adapter workflow and security-sensitive change watch.
+- PR #453 remains draft and unmerged pending review. Hosted checks do not prove production identity, key custody, external anchoring or deployed customer service.
+
+### Coordination and status discipline
+- No default branch changed; no PR merged or closed; no release published; remote execution remains disabled.
+- Implementation, unit/hosted CI and integration/device verification remain separate. No local Cargo execution or physical-device verification is claimed.
