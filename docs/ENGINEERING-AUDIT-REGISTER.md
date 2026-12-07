@@ -1839,3 +1839,11 @@ No schedule assumes unattended work between sessions. A completed code change, g
 - The Enterprise #451 exact-head adapter workflow at `d6b29a7b2558e0b771dda0c2adfd55bffcd30fe8` still failed only at rustfmt: one event-order assertion needed multiline formatting and the final blank line needed removal. Tests and Clippy were skipped.
 - Applied the exact remaining rustfmt diff in `b9760067490bd563a88e9a780c9cb5cefbb1489c`; no test semantics changed. New exact-head CI is pending.
 - Public #592 remains at `9489d2294e711fc7b5af3d1dc49a54bdb1edf396`; Rust lint/core tests and frontend checks passed. Native platform tests, handle-race Windows, Android, installer-size and CodeQL remained in progress at latest refresh.
+
+
+## 20.40 — Cloud transfer dispatch-order regression — 7 December 2026
+
+- Added a source-order regression in Public #592 / `apps/desktop/src-tauri/src/lib.rs` commit `a64c7ce6de1cd37a29e3f4f5dbe904002ecbf133`: reserve metadata receipt → evaluate registered external-transfer policy → validate request → obtain native one-time consent → reserve cloud tokens → invoke provider gateway.
+- The test also requires explicit RequireReview/Deny branches, no-dispatch denial messaging and the dispatch-start boundary marker.
+- This is static source-order regression coverage only. It does not invoke a real provider or verify native dialog runtime behavior. Exact-head CI is pending.
+- Existing model-download path remains deliberately disabled until artifact digest/licence/size and Ollama model-store path/free-space evidence can be verified; no bypass was introduced.
