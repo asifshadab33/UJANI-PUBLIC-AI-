@@ -1847,3 +1847,15 @@ No schedule assumes unattended work between sessions. A completed code change, g
 - The test also requires explicit RequireReview/Deny branches, no-dispatch denial messaging and the dispatch-start boundary marker.
 - This is static source-order regression coverage only. It does not invoke a real provider or verify native dialog runtime behavior. Exact-head CI is pending.
 - Existing model-download path remains deliberately disabled until artifact digest/licence/size and Ollama model-store path/free-space evidence can be verified; no bypass was introduced.
+
+
+## 20.41 — Latest Public cloud and Enterprise adapter validation — 7 December 2026
+
+### Public AI — PR #592 / issue #120
+- Latest head `a64c7ce6de1cd37a29e3f4f5dbe904002ecbf133` adds the cloud transfer order regression: receipt reservation → transfer policy decision → request validation → native consent → cloud token budget → provider dispatch. Exact-head workflows have started; main CI/handle-race were queued at first refresh, Android/SBOM/CodeQL running. Do not transfer prior-head results.
+- Prior head `9489d2294e711fc7b5af3d1dc49a54bdb1edf396` passed Rust core tests, Rust lint, frontend build/audit, workflow lint, SBOM, IPC parity and security watch; native platform jobs and other workflows were still running. These results are predecessor evidence only.
+
+### Enterprise AI — PR #451
+- Exact head `b9760067490bd563a88e9a780c9cb5cefbb1489c` now passes customer-hosted HTTP adapter workflow: rustfmt, isolated HTTP tests and Clippy all green.
+- Enterprise Ubuntu/macOS policy tests passed; Windows policy and PostgreSQL 16/17 tenant-isolation jobs remained in progress. CodeQL and Rust dependency audit remained in progress. No PR-wide green claim.
+- Production PostgreSQL adapter, OIDC provider integration, durable inventory repository and customer-host deployment remain pending.
