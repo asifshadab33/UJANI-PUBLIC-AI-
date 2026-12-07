@@ -2083,3 +2083,28 @@ No schedule assumes unattended work between sessions. A completed code change, g
 ### Coordination
 - Public #591 and Enterprise #452 remain draft/unmerged. Exact-head CI is required for both new commits; predecessor checks are not transferred.
 - No main-branch changes, merges, releases, production deployments or device verification are claimed.
+
+
+## Parallel engineering refresh — 7 December 2026, latest exact-head evidence
+
+### Public AI
+
+- **PR #593 — selected-folder capability snapshot:** latest head `df9afd379fd535efee1a4c39c7073ca907de59d1`. Corrected the sensitive-command receipt checker to expect the actual `file.import.selected` operation rather than the stale `file.analyze_text` marker. Updated root and desktop Cargo lockfiles to `serde_json 1.0.157`, checksum `debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc`. Exact-head IPC parity, CodeQL, SBOM, Android compatibility and security watch passed at the latest poll; main CI, installer-size and handle-race workflows remained queued. Preview installers were skipped by design. Do not call fully CI-verified yet.
+- **PR #591 — denial before peer-command dispatch / #120:** latest head `37aef1146c00bdc1a8a9c7e33f9645801eed0286`. Aligned the conflicting `list_task_history` policy tests and runtime classification: the command performs bounded legacy migration/retention cleanup, so it is classified as `LocalMutation`; pure recent-search and receipt listings remain `ScopedLocalRead`. Exact-head IPC parity, SBOM and security watch passed; CI, Android, CodeQL, installer-size and handle-race checks were pending/in progress. Keep #120 open; this resolves one classification conflict, not the full handler-by-handler authorization matrix.
+- **PR #592 — receipt metadata:** exact head `041fdf3749bdb0fba5430bb71bcb6e2fdab921fa`. Rust CI, installer-size, IPC parity, handle-race, SBOM, CodeQL and security watch passed on the recorded run; Android build failed while Maven Central returned HTTP 429 for Kotlin 2.3.21 artifacts. Treat this as an external dependency-service throttle, not a source-code regression; rerun Android validation before merge.
+- **PR #594 — history worker offload:** exact head `f57495c3a8499e10ea28d21150e6a2b39643bf47`. CI, Android, installer-size, IPC parity, handle-race, SBOM, CodeQL and security watch passed; unsigned preview installers were skipped. PR remains draft/unmerged pending review and integration ordering.
+- Public remains local-first and independent of Enterprise. No new shared protocol, duplicate folder-import implementation, or runtime dependency was introduced.
+
+### Enterprise AI
+
+- **PR #455 — customer-selected OIDC membership resolver:** latest head `80c39d2d85737ba91ba9fcadc269411757a8fa4d`. Resolver migration is numbered 0024; CI and migration validator reference 0024; migration and test comments now agree. PostgreSQL fixture inserts bind `ujani.tenant_id` before each tenant's operator-subject changes, satisfying the existing authority trigger without weakening it. Root and `apps/control-plane/Cargo.lock` now pin patched `serde_json 1.0.157`. Fresh exact-head workflows were queued at the latest poll; no PostgreSQL-chain or RustSec pass is claimed yet.
+- **PR #451 — async tenant transaction boundary:** latest head `ba9a9c41ab6b97f7fbd9bf628ae02a9869e00b79`. Applied the exact rustfmt correction found in the HTTP-adapter workflow and updated both root and control-plane lockfiles to `serde_json 1.0.157`. Fresh exact-head workflows were queued at the latest poll; no full CI pass is claimed.
+- PRs #447 and #449 remain open and unmerged. Keep migration sequencing #447 (0022), #449 (0023), then #455 (0024), followed by complete PostgreSQL 16/17 validation. The resolver does not by itself implement a production OIDC verifier, production HTTP service or complete tenant-scoped PostgreSQL repository.
+- The RustSec audit also reports three allowed unmaintained-crate warnings for `zbus_names`, `zvariant` and `zvariant_derive`; no fixed upgrade was available in the recorded audit. Keep these visible; do not suppress them as if they were patched.
+
+### Verification and merge discipline
+
+- No PR was merged and no release/deployment/device test is claimed.
+- Only exact-head passing checks are counted. Pending workflows and predecessor-head results do not validate newer commits.
+- No local Cargo/PostgreSQL execution, customer OIDC provider, customer credentials or physical endpoint environment was available in this repository-only pass.
+- Next: verify new exact-head CI for #593/#591 and #455/#451; rerun #592 Android after the Maven 429; then integrate compatible green work and continue #120 plus Enterprise service composition.
