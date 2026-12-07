@@ -2046,3 +2046,22 @@ No schedule assumes unattended work between sessions. A completed code change, g
 - Public PR #593 head `ec1b56cfb780e4f809b07d7804f3b17dbac8a7e6`: fresh CI was queued/pending across Rust core/lint, native platform tests, dependency audit, IPC parity, Android, CodeQL, SBOM, handle-race and installer checks. No result from the predecessor head is carried forward.
 - Enterprise PR #453 head `079e20390ce6fdff13770b81bd45edd4445fc5ec`: all six hosted workflows remain successful, including the complete cross-platform policy and PostgreSQL 16/17 tenant-isolation matrix. PR remains draft/unmerged.
 - No main-branch change, merge, release, remote execution or physical-device verification occurred.
+
+
+## 20.55 — Parallel regression hardening and exact-head failure correction — 7 December 2026
+
+### Public AI — #120 / folder-import regression
+- Extended the existing PR #593 branch only; no duplicate folder-import PR was created.
+- Exact-head CI on predecessor `ec1b56cfb780e4f809b07d7804f3b17dbac8a7e6` found two Python source-guard fixture failures. Both fixtures called `require_local_operation()` without the now-required `file.import.selected` operation identifier, so the checker correctly rejected them before the webview-path assertion could run.
+- Corrected the two fixture call sites in `scripts/test_native_command_security_map.py` to model the actual operation ID and resource plan. Commit: `80acbbfd4f7a67bb081e5551088e005f85212622`. This is test-fixture alignment only; no runtime authorization assertion was weakened or removed. New exact-head CI is required.
+- #120 remains open. This does not complete alternate invocation-surface coverage or the full per-command consent/capability/receipt matrix.
+
+### Enterprise AI — customer-lab evidence verifier
+- Extended the existing readiness-manifest owner PR #452, not a second readiness gate.
+- Added a regression asserting that a truthy non-boolean verifier result (for example the string `"verified"`) is rejected. The operational evidence gate requires the verifier to return the literal boolean `True`; false, exceptions and absent verifiers already fail closed.
+- Commit: `a9d5d3a36e42244adf6879b6659dfe323474adc8` on `feat/canonical-customer-lab-evidence-20261207`. Exact-head CI is required; this is a test-only hardening change and does not provide a production artifact verifier or customer evidence.
+
+### Cross-repository verification and ownership
+- Public #594 exact-head CI on `f57495c3a8499e10ea28d21150e6a2b39643bf47` is green for the observed workflow set; unsigned preview installers were skipped by design. PR #593 predecessor had a CI failure isolated to the two stale fixtures above; its corrected head must be validated independently.
+- Enterprise #453 remains the freshness-policy owner; #451 remains the tenant-transaction owner; #452 remains the customer-lab evidence-manifest owner. No duplicate implementation or branch was created.
+- No default branch changes, merges, releases, production deployment or device verification are claimed.
