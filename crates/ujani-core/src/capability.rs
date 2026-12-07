@@ -209,6 +209,13 @@ mod tests {
             ("file.recent.preview", 64, 60),
         ];
 
+        let mut missing_cpu = capabilities(false);
+        missing_cpu.retain(|capability| capability.id != "cpu");
+        assert!(
+            !plan_local_task("file.import.selected", "smart", 4096, &missing_cpu).accepted,
+            "selected-folder import must fail closed without its CPU capability"
+        );
+
         for (operation_id, minimum_memory_mb, max_runtime_seconds) in cases {
             let operation = registered_operations()
                 .into_iter()
