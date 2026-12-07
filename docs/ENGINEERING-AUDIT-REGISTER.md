@@ -1,7 +1,7 @@
 # UJANI Engineering Audit & Implementation Register
 
 **Canonical cross-project register**  
-**Last reconciled:** 6 December 2026  
+**Last reconciled:** 7 December 2026  
 **Canonical location:** `UJANI-PUBLIC-AI-/docs/ENGINEERING-AUDIT-REGISTER.md`  
 **Companion:** UJANI Enterprise AI `docs/ENGINEERING-AUDIT-REGISTER.md` points here and records Enterprise-specific evidence locally.
 
