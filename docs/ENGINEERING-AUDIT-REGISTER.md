@@ -1740,11 +1740,11 @@ No schedule assumes unattended work between sessions. A completed code change, g
 ## 20.33 — Issue #120 receipt gate and issue #70 PDF reliability review — 7 December 2026
 
 ### Issue #120 — local persistent-state receipt gate
-- Extended existing PR #592 on branch `fix/folder-import-receipt-metadata-20261206`; latest commit `5bba8f83a83710d61f64f0ef558d7f9450f407fb`.
+- Extended existing PR #592 on branch `fix/folder-import-receipt-metadata-20261206`; latest commit `560e564b8104277753979224816cc7d658d25e72`.
 - Added `run_after_receipt_reservation` to `with_local_state_receipt`. The helper reserves receipt capacity first and invokes the mutation closure only after reservation succeeds. Reservation failure returns before the closure can run; operation errors are preserved so a failure receipt can be written.
 - Added tests `receipt_reservation_failure_prevents_the_state_change_closure` and `reserved_state_change_runs_once_and_preserves_failure_for_receipt_recording`.
-- Extended `scripts/check_sensitive_command_receipts.py` to require the wrapper wiring and both tests.
-- Latest head checks at register update: IPC policy/manifest parity and sensitive-change inspection passed; Rust/native tests, Rust/JS audits, lint, TypeScript, workflow lint, CodeQL, SBOM, Android, handle-race and installer jobs were running or queued. Do not treat earlier commit results as validation of this new head.
+- Extended `scripts/check_sensitive_command_receipts.py` to require the wrapper wiring and both tests. The first exact-head run found a checker path error (the tests are in `lib.rs`, not `history.rs`); commit `560e564...` corrects the test lookup. This was a checker failure, not a Rust test assertion failure.
+- Exact-head workflows for `560e564b8104277753979224816cc7d658d25e72` are queued/pending. No latest-head pass is claimed.
 - Issue #120 remains open: no claim of complete per-command runtime authorization, alternate invocation coverage, full negative-test matrix, or model-download receipt completion.
 
 ### Issue #70 — PDF/UI reliability review handoff
