@@ -1777,3 +1777,17 @@ No schedule assumes unattended work between sessions. A completed code change, g
 ### Register and release discipline
 - This section records source/CI evidence only; no default branch change, merge or release occurred.
 - No human/device/customer-deployment evidence is available. Keep those as explicit verification gates rather than silently treating them as completed or blocking further automatable work.
+
+
+## 20.35 — Receipt result type lint hardening — 7 December 2026
+
+### Public AI — PR #592 / issue #120
+- Exact-head checks on `fb4301608f949171e7eb9fd0260ab977c824d452`: Rust core tests, Linux/macOS native tests, Android ARM64 compile, handle-race tests, Rust dependency audit, frontend build/audit, CodeQL, SBOM, IPC policy parity and security-sensitive change watch completed successfully.
+- Rust lint failed solely on Clippy `type_complexity` for the nested receipt reservation return type at `src/lib.rs:2198`. The helper behavior tests passed; this was a type-signature maintainability/lint failure.
+- Refactored the nested type into named aliases `ReceiptExecutionOutcome<T>` and `ReceiptReservationResult<R, T>` in commit `8fecbd8fe7cdb10b42c161dcfe91629ddaf82064`. Exact-head CI is pending; no pass is claimed for this commit yet.
+- Windows native and installer-size audit were still in progress on the prior head. Check the latest head before status reporting.
+- Issue #120 remains open. Command-by-command capability/consent authorization and denial-before-side-effect tests for persistent history/cache and cloud dispatch remain pending.
+
+### Verification boundaries
+- PR #590 / issue #70 and Enterprise PR #451 evidence remains as recorded in section 20.34.
+- No default branch change, merge or release occurred. No human/device verification is claimed.
