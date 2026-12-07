@@ -323,6 +323,10 @@ REQUIRED_MARKERS = {
         "outcome: Some(outcome)",
         'persist_receipt_or_warn("Local inference"',
     ),
+    ("lib.rs", "with_local_state_receipt"): (
+        "run_after_receipt_reservation(",
+        "persist_receipt_or_warn",
+    ),
     ("lib.rs", "run_managed_task_registered"): (
         "execution_outcome(&result",
         "outcome: Some(outcome)",
@@ -465,6 +469,8 @@ def main() -> None:
         ),
         "history.rs": (
             "history_receipt_metadata_contains_only_bounded_non_content_fields",
+            "receipt_reservation_failure_prevents_the_state_change_closure",
+            "reserved_state_change_runs_once_and_preserves_failure_for_receipt_recording",
             "save_history_disabled_preflight_does_not_create_missing_storage",
             "disabling_already_disabled_history_is_a_noop_without_creating_storage",
         ),
