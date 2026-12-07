@@ -74,6 +74,8 @@ fn ipc_command_policy(command: &str) -> Option<IpcCommandPolicy> {
         // These commands disclose user-owned local data and must not be treated
         // as generic metadata reads by policy review or future dispatch layers.
         "list_recent_local_searches" | "list_execution_receipts" => ScopedLocalRead,
+        // History listing also performs bounded legacy migration/retention cleanup;
+        // classify the command by its mutating side effects, not its display intent.
         "get_security_provider_status" | "get_defender_status" => NativeConsent,
         "find_local_files" | "find_duplicate_files" | "find_large_files"
         | "find_recent_files" => ScopedLocalRead,
@@ -324,11 +326,10 @@ mod ipc_origin_gate_tests {
     }
 
     #[test]
-    fn user_data_listing_commands_are_classified_as_scoped_local_reads() {
+    fn read_only_data_listing_commands_are_classified_as_scoped_local_reads() {
         for command in [
             "list_recent_local_searches",
             "list_execution_receipts",
-            "list_task_history",
         ] {
             assert_eq!(
                 ipc_command_policy(command),
