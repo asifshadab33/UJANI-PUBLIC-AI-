@@ -1697,3 +1697,41 @@ No schedule assumes unattended work between sessions. A completed code change, g
 3. Enterprise: implement and test concrete PostgreSQL transaction/audit adapter, including rollback-before-pool-reuse and idempotent commit outcome reconciliation.
 4. Enterprise: validate migration 0022 then 0023 on PostgreSQL 16 and 17; keep runtime-role delegation blocked.
 5. Re-run shared contract/model inventory compatibility and stale/revoked evidence tests.
+
+
+## 20.32 — Parallel receipt and transaction regression hardening — 7 December 2026
+
+### Current default branches
+- Public `main`: `f300f2510810e1abfa34c1a5a4a7f59c4a72fe8c`.
+- Enterprise `main`: `f008dbb45f2d0138cc64872cb883aac32b58fa71`.
+- Neither default branch was modified in this batch.
+
+### Public AI — cloud preflight receipt lifecycle guard
+- Extended existing PR #592, branch `fix/folder-import-receipt-metadata-20261206`, with:
+  - `0fb4b666e8dccdf6f11e4895ea860700df091252`: initial source-order guard addition.
+  - `fe6babd1b5df907952b96f824c744aa87c00e747`: corrected the guard's regular expression.
+  - `50fedee6892d3477f28603fc1002797e51525b46`: narrowed source extraction to the actual `execute_cloud_ai_task` body after the first guard run exposed a false positive from helper code following the command.
+- The guard checks that every `return Err(...)` after cloud receipt-slot reservation invokes `record_cloud_preflight_outcome`. This is a source-order regression guard, not a runtime or SQLite atomicity proof.
+- On latest head `50fedee6892d3477f28603fc1002797e51525b46`, latest workflow checks at register time: sensitive-change inspection passed; handle-race Linux/Windows were running; macOS handle-race, IPC parity, CodeQL, SBOM, Android compile and installer-size checks were queued. Unsigned preview installers were skipped by design. Do not claim the corrected head is fully green until its exact-head checks complete.
+- The IPC guard failed on preceding head `fe6babd1b5df907952b96f824c744aa87c00e747` because it extracted code beyond the command and falsely matched later helper returns. The scope was corrected in `50fedee...`; the corrected-head parity check was queued at register time.
+- Earlier Public implementation head `8277097cb47b57a3fb009ad44c98d14f9fc55f54` had all nine workflow runs pass, including native tests, CodeQL, SBOM, IPC parity, handle-race, Android and installer-size. The newer guard commit requires its own exact-head evidence.
+- PR #592 remains draft/unmerged. Issue #120 remains open; command-specific capability, consent, filesystem-scope, cancellation and runtime denial evidence are not complete.
+
+### Enterprise AI — transaction boundary formatting and exact-head verification
+- Extended existing PR #451, branch `feat/async-tenant-transaction-boundary-20261206`, with commit `a61255675b886d92d6779ca428f9177b22fd86e5`.
+- The preceding head `39e918fd325fb91e5b32d8c7238479671b6b4f6f` failed the customer-hosted adapter formatting step: rustfmt requested two expression line-wrap changes. The new commit applies those formatting corrections without changing behavior.
+- On latest head `a61255675b886d92d6779ca428f9177b22fd86e5`: Enterprise CI passed; PostgreSQL 16 and 17 tenant-isolation jobs passed; Linux, macOS and Windows policy tests passed; SBOM and security-sensitive change watch passed. RustSec and dependency audit plus CodeQL were still running at register time.
+- This remains a provider-neutral async transaction contract and fake-backed failure-path tests, not a production PostgreSQL driver, pool, repository or service composition root. Production rollback-before-pool-reuse, idempotent audit event identity and commit-ambiguity recovery remain open.
+
+### Cross-repository and release gates
+- Shared task-contract v1 and model/runtime inventory v2 schemas were not changed. No schema change was justified by this batch.
+- Public and Enterprise remain independently deployable; no cross-app runtime dependency or private prompt/model-content exchange was introduced.
+- No default branch was changed; no PR was merged; no branch was deleted; no release was published. Enterprise remote execution remains disabled.
+- Physical-device, signed-installer, customer PostgreSQL deployment, production identity, protected key custody, independent anti-rollback anchor, backup/restore and independent security review remain external or unverified gates.
+
+### Next sequence
+1. Finish exact-head Public #592 checks and fix any real regression from the new receipt lifecycle guard.
+2. Finish exact-head Enterprise #451 CodeQL and dependency audits; keep the PR draft until independent review and required gates are met.
+3. Continue Public #120 command-by-command denial-before-side-effect coverage, including local state/history mutation and cloud transfer cancellation.
+4. Do not introduce a speculative PostgreSQL adapter until the customer-hosted persistence composition path and schema ownership are defined; then implement transaction-local tenant context, cancellation rollback, idempotent audit append and commit-outcome reconciliation together.
+5. Reconcile the model/runtime inventory documentation drift separately without changing the shared schema or implying live cross-product ingestion.
