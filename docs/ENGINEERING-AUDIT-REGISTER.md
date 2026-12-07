@@ -1906,3 +1906,22 @@ No schedule assumes unattended work between sessions. A completed code change, g
 - PR #452 exact-head Rust dependency audit and SBOM workflows were queued at first refresh. No green CI claim. Other CI/independent review must be checked before merge.
 - Public PR #546 is also diverged (15 ahead / 11 behind current main). Its folder-import performance improvement is not present on main, but its IPC checker changes overlap later code. Reconcile only the distinct optimization onto fresh main and re-run full IPC parity/CI; do not merge the stale branch as-is.
 - Public PR #592 exact head `a64c7ce6de1cd37a29e3f4f5dbe904002ecbf133` now has all 23 check runs completed successfully, including Rust core, Windows native, CodeQL, SBOM, IPC parity, handle-race, installer-size, and main CI. Unsigned preview installers were skipped by design. This is hosted CI evidence, not physical-device verification.
+
+
+## 20.45 — Fresh-main folder-import optimization and exact CI refresh — 7 December 2026
+
+### Public AI — PR #593 replaces stale #546
+- Current main did not contain PR #546's useful folder-import optimization: analysis-only imports still performed the full model-runtime probe, and model-backed imports performed a separate Ollama health request after the capability snapshot.
+- Created fresh-main PR #593, branch `perf/folder-import-snapshot-reuse-20261207`, latest code head `a536b78e033f3a137a0ce22612f56f17d79c021b`. It reuses the existing bounded capability snapshot, skips runtime discovery for analysis-only import, revalidates after the native picker, uses the refreshed runtime state for summarization, and rejects conflicting duplicate `ollama.local` capability records.
+- Ported only the needed checker/test changes: the command guard accepts the factored helper; the IPC source-order guard matches repeated markers as distinct sequential occurrences; receipt guard expects the same model-aware snapshot helper. No second folder-import handler, capability registry or IPC checker was introduced.
+- PR #546 is marked superseded by #593. It remains open/unmerged for maintainers to close after #593 review; it is 11 commits behind/diverged and must not be merged independently.
+- PR #593 exact-head workflows were queued at first refresh: CI, IPC policy parity, CodeQL, handle-race, installer-size and security watch. No pass is claimed yet.
+
+### Enterprise AI — PR #452 validation refresh
+- Fresh-main readiness consolidation PR #452 head `ad087a9292b2b1451aedf8938e2a1c07211c6131`: Enterprise CI, SBOM, Rust dependency audit and security-sensitive change watch completed successfully. CodeQL remained in progress at latest refresh.
+- Windows policy tests and PostgreSQL 16/17 isolation jobs are included in the completed Enterprise CI run. These are hosted engineering checks, not production OIDC, customer deployment or key-custody evidence.
+- PRs #439/#440 remain superseded and unmerged; #452 is the only candidate readiness gate.
+
+### Register status
+- Latest register commit before this section: `88de81612a382d5f57c71fa69042a039bb71838f`.
+- No main branch changed, no PR merged or closed, and no branch deleted. Remote execution remains disabled.
