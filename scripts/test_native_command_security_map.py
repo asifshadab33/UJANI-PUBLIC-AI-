@@ -528,7 +528,7 @@ class NativeCommandSideEffectOrderingTests(unittest.TestCase):
         fn folder_import_needs_model_runtime() -> bool { true }
         fn run_folder_read_preflight() {
             ensure_task_not_cancelled();
-            require_local_operation();
+            require_local_operation(snapshot, "file.import.selected", mode);
             start_read();
         }
         """
@@ -566,7 +566,7 @@ class NativeCommandSideEffectOrderingTests(unittest.TestCase):
         fn folder_import_needs_model_runtime() -> bool { true }
         fn run_folder_read_preflight() {
             ensure_task_not_cancelled();
-            require_local_operation();
+            require_local_operation(snapshot, "file.import.selected", mode);
             start_read();
         }
         """
