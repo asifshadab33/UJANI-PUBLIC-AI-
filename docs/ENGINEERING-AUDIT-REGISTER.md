@@ -1925,3 +1925,20 @@ No schedule assumes unattended work between sessions. A completed code change, g
 ### Register status
 - Latest register commit before this section: `88de81612a382d5f57c71fa69042a039bb71838f`.
 - No main branch changed, no PR merged or closed, and no branch deleted. Remote execution remains disabled.
+
+
+## 20.46 — Public #593 IPC checker correction and Enterprise #452 final CI — 7 December 2026
+
+### Public AI — PR #593
+- First exact-head parity run on `a536b78e033f3a137a0ce22612f56f17d79c021b` passed command inventory/policy/manifest parity but failed the sensitive-boundary checker because its helper extractor searched for a literal escaped newline rather than the source newline delimiter. The failure was in the newly added checker, not the folder-import Rust code.
+- Corrected the helper boundary in commit `b03270107f5a7ef0b35db4c4a57e7673bddeb794`. This commit changes only the checker extraction string; no runtime behavior changed.
+- On the corrected head, the first refresh showed SBOM, handle-race, IPC parity and sensitive-change workflows queued, macOS handle-race in progress, and the unsigned preview installer workflow skipped by design. No pass is claimed for the corrected head yet.
+- The earlier failed parity run is retained as evidence; do not hide it. The correction must be validated by a successful exact-head IPC parity run and remaining CI.
+
+### Enterprise AI — PR #452
+- Exact head `ad087a9292b2b1451aedf8938e2a1c07211c6131`: all 10 hosted check runs completed successfully, including Linux/Windows/macOS policy tests, PostgreSQL 16/17 tenant-isolation jobs, RustSec advisory audit, SBOM, CodeQL and security-sensitive change watch.
+- This verifies the consolidated manifest/test/documentation change at hosted CI level. It does not supply real customer artifacts, authenticate external evidence, deploy OIDC/JWKS or PostgreSQL adapters, or establish production readiness.
+- PR #452 remains draft and requires independent review; PRs #439/#440 remain marked superseded and must not be merged independently.
+
+### No merge/release
+- No default branch changed, no PR merged or closed, and no branch deleted. No execution authority was enabled.
