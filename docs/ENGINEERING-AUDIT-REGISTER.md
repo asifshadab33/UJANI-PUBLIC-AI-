@@ -1757,3 +1757,23 @@ No schedule assumes unattended work between sessions. A completed code change, g
 - No default branch changed; no PR merged; no release published.
 - #120 and #70 are Public AI issues. Enterprise was not modified in this issue-focused batch.
 - Preserve the current model-download hard-disable and unsupported-platform PDF fail-closed behavior. Do not claim a device test or security boundary that has not been demonstrated.
+
+
+## 20.34 — Exact-head compile failure correction and next implementation gate — 7 December 2026
+
+### Public AI — PR #592 / issue #120
+- Latest source correction: `fb4301608f949171e7eb9fd0260ab977c824d452` on `fix/folder-import-receipt-metadata-20261206`.
+- Exact-head CI on predecessor `560e564b8104277753979224816cc7d658d25e72` failed because `pub(crate)` preceded a documentation comment rather than a Rust item. The parser failure propagated to Android ARM64 compilation, Linux/macOS/Windows native and handle-race jobs, Rust lint, PDF sidecar staging and installer builds. These are cascading compile failures from one source defect; do not count them as distinct platform defects.
+- The correction removes the misplaced visibility token and stale duplicate doc comment. The helper remains private to its module. Exact-head CI on `fb4301608f949171e7eb9fd0260ab977c824d452` must pass before the correction is verified.
+- No runtime command-by-command authorization or denial-before-side-effect coverage is claimed complete. After CI, continue handler-level negative tests for persistent history/cache mutations, cloud dispatch/cancellation and model-download receipt lifecycle. Preserve fail-closed behavior.
+
+### Public AI — issue #70 / PR #590
+- PR #590 remains ready for independent review with its prior exact-head hosted checks green. Device-installed PDF, navigation and recovery checks remain NOT RUN; no root cause for the reported UI freeze is established.
+
+### Enterprise AI — PR #451
+- Exact head `a61255675b886d92d6779ca428f9177b22fd86e5` has all listed workflows green, including Enterprise CI, PostgreSQL 16/17 tenant-isolation jobs, platform policy tests, HTTP adapter tests/Clippy, dependency and RustSec audits, SBOM, CodeQL and security-sensitive change watch.
+- This is still a provider-neutral transaction contract with fake-backed tests. Production PostgreSQL driver/pool/repository composition, rollback-before-pool-reuse, idempotent audit append and commit-ambiguity reconciliation remain pending. Do not infer production database readiness.
+
+### Register and release discipline
+- This section records source/CI evidence only; no default branch change, merge or release occurred.
+- No human/device/customer-deployment evidence is available. Keep those as explicit verification gates rather than silently treating them as completed or blocking further automatable work.
