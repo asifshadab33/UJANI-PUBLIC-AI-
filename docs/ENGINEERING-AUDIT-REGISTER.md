@@ -2013,3 +2013,28 @@ No schedule assumes unattended work between sessions. A completed code change, g
 ### Coordination and status discipline
 - No default branch changed; no PR merged or closed; no release published; remote execution remains disabled.
 - Implementation, unit/hosted CI and integration/device verification remain separate. No local Cargo execution or physical-device verification is claimed.
+
+
+## 20.53 — Public #120 dedicated folder-import operation and current regression status — 7 December 2026
+
+### Public AI — issue #120 implementation
+- Extended the existing folder-import owner PR #593 rather than creating a parallel branch. Latest implementation head: `ec1b56cfb780e4f809b07d7804f3b17dbac8a7e6`.
+- Replaced the misleading reuse of `file.analyze_text` (caller-supplied text analysis) with a dedicated trusted local operation `file.import.selected` for the native selected-folder import route.
+- The new operation requires the registered CPU capability, at least 128 MiB available memory, a 60-second policy budget and a local Fortress/Smart plan. Optional model summarization remains separately gated by `document.summarize`.
+- Both pre-picker and post-picker read-preflight paths use the dedicated operation. Existing cancellation, native-picker scope, bounded traversal, no-follow and receipt privacy behavior are preserved.
+- Added planner coverage for the dedicated operation, missing CPU, insufficient memory and non-local mode; strengthened the static IPC security checker and its negative fixture so replacing the dedicated operation with `file.analyze_text` fails. Updated the sensitive-receipt checker and machine-readable security map.
+- This closes one command-to-capability mapping slice only. It does not close #120's full handler authorization, alternate invocation, policy-store failure, stale scope or all-command denial matrix.
+
+### Public AI — regression and deduplication
+- PR #594 latest head: `f57495c3a8499e10ea28d21150e6a2b39643bf47`. Its exact-head Rust core tests passed after the history-worker test fixture was updated; IPC parity and security-sensitive change watch passed. Rust lint, Linux/macOS/Windows native tests, dependency audit, CodeQL, SBOM, Android and installer-size audit were still in progress at latest refresh. No all-green claim.
+- PR #593 latest head `ec1b56cf...` triggered fresh exact-head workflows; at refresh they were queued/pending. Do not transfer any predecessor check results.
+- PR #592 remains the receipt-metadata owner; #591 remains the global IPC denial-before-dispatch owner; #590 remains the PDF fail-closed capability owner. These scopes remain distinct. No duplicate implementation or superseded PR was opened.
+- PR #546 remains superseded by #593; it must not be merged independently.
+
+### Enterprise AI — independent verification
+- PR #453 exact head `079e20390ce6fdff13770b81bd45edd4445fc5ec` completed all six hosted workflows successfully: Enterprise CI (Linux/macOS/Windows policy tests and PostgreSQL 16/17 isolation), CodeQL, SBOM, Rust dependency security audit, customer-hosted control-plane HTTP adapter and security-sensitive change watch.
+- PR #453 remains draft and unmerged. The active tenant transaction work in #451 remains its own owner; no duplicate transaction abstraction was created.
+
+### Release and verification boundary
+- No default branch changed, no PR merged or closed, and no release published.
+- No local Cargo run, physical-device validation, production identity/key-custody deployment or live remote execution is claimed.
