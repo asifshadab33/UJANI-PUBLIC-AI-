@@ -631,7 +631,7 @@ mod selected_folder_picker_cancellation_tests {
             .find("let Some(folder) = selected else")
             .expect("folder import must handle a cancelled picker result");
         let post_picker_capability = import_source[selected_folder..]
-            .find("get_capability_snapshot_for_task")
+            .find("folder_import_capability_snapshot")
             .map(|offset| selected_folder + offset)
             .expect("folder import must revalidate capabilities after selection");
         let traversal = import_source
