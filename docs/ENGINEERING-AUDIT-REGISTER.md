@@ -2065,3 +2065,21 @@ No schedule assumes unattended work between sessions. A completed code change, g
 - Public #594 exact-head CI on `f57495c3a8499e10ea28d21150e6a2b39643bf47` is green for the observed workflow set; unsigned preview installers were skipped by design. PR #593 predecessor had a CI failure isolated to the two stale fixtures above; its corrected head must be validated independently.
 - Enterprise #453 remains the freshness-policy owner; #451 remains the tenant-transaction owner; #452 remains the customer-lab evidence-manifest owner. No duplicate implementation or branch was created.
 - No default branch changes, merges, releases, production deployment or device verification are claimed.
+
+
+## 20.56 — Parallel IPC classification and evidence-verifier regression hardening — 7 December 2026
+
+### Public AI — #120 / scoped history read classification
+- Extended existing PR #591, the global IPC command-policy owner; no duplicate IPC branch was created.
+- Source review found `list_task_history` declared as `ScopedLocalRead` and also accidentally repeated in the `LocalMutation` match arm. Its dedicated regression already required `ScopedLocalRead`, while the duplicate arm contradicted that intent and could trigger an unreachable-pattern warning / fail policy expectations.
+- Removed the duplicate `LocalMutation` entry. The command remains explicitly registered as a scoped read, alongside recent-search and receipt listings. Commit: `3263c3ab837089966cbd667b4cde42d350589c4d`.
+- This is a classification correction only; history mutation commands remain LocalMutation. It does not complete handler-level capability/consent checks or the entire #120 matrix.
+
+### Enterprise AI — customer-lab evidence verifier invocation boundary
+- Extended existing PR #452, the canonical customer-lab manifest owner.
+- Added a regression proving the injected artifact verifier is called exactly once for each required control after structural validation, and is not called at all when the manifest is malformed. This prevents invalid input from reaching the trusted verification boundary and pins verifier coverage for every required control.
+- Commit: `b7a50342c9d1e3175695a44faa7ff8739cac1117`. Test-only; it does not implement a production artifact verifier, authenticate signatures or establish customer readiness.
+
+### Coordination
+- Public #591 and Enterprise #452 remain draft/unmerged. Exact-head CI is required for both new commits; predecessor checks are not transferred.
+- No main-branch changes, merges, releases, production deployments or device verification are claimed.
