@@ -2191,7 +2191,23 @@ mod cloud_preflight_receipt_tests {
 
 /// Execute one local persistent-state mutation only after reserving its audit slot.
 /// The callback must use a transaction and return metadata bytes, never source content.
-pub(crate) fn with_local_state_receipt<T, F>(
+pub(crate) /// Reserve durable receipt capacity before allowing a local persistent-state mutation.
+/// The operation closure is never invoked if reservation fails; its result is retained
+/// so callers can persist a completed or failed outcome against the reservation.
+fn run_after_receipt_reservation<R, T, Reserve, Execute>(
+    reserve: Reserve,
+    execute: Execute,
+) -> Result<(R, Result<(T, Vec<u8>), String>), String>
+where
+    Reserve: FnOnce() -> Result<R, String>,
+    Execute: FnOnce() -> Result<(T, Vec<u8>), String>,
+{
+    let reservation = reserve()?;
+    let outcome = execute();
+    Ok((reservation, outcome))
+}
+
+fn with_local_state_receipt<T, F>(
     app: &AppHandle,
     operation_id: &'static str,
     input_metadata: &[u8],
@@ -2217,11 +2233,13 @@ where
             .map(|byte| format!("{byte:02x}"))
             .collect::<String>()
     );
-    let receipt_slot = security_store::reserve_execution_receipt_slot(app, &task_id)?;
+    let (receipt_slot, execution) = run_after_receipt_reservation(
+        || security_store::reserve_execution_receipt_slot(app, &task_id),
+        execute,
+    )?;
     if let Some(warning) = receipt_slot.archive_warning() {
         emit_task_progress(app, &task_id, "receipt_archive_warning", warning, 3);
     }
-    let execution = execute();
     let completed_at_unix_ms = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
@@ -3822,6 +3840,44 @@ pub fn run() {
             flush_pending_receipts_on_exit(app);
         }
     });
+}
+
+#[cfg(test)]
+mod local_state_receipt_gate_tests {
+    use super::run_after_receipt_reservation;
+    use std::cell::Cell;
+
+    #[test]
+    fn receipt_reservation_failure_prevents_the_state_change_closure() {
+        let mutation_started = Cell::new(false);
+        let result = run_after_receipt_reservation(
+            || Err::<(), _>("receipt store unavailable".to_string()),
+            || {
+                mutation_started.set(true);
+                Ok::<_, String>(((), Vec::new()))
+            },
+        );
+
+        assert_eq!(result.unwrap_err(), "receipt store unavailable");
+        assert!(!mutation_started.get());
+    }
+
+    #[test]
+    fn reserved_state_change_runs_once_and_preserves_failure_for_receipt_recording() {
+        let calls = Cell::new(0);
+        let (reservation, outcome) = run_after_receipt_reservation(
+            || Ok::<_, String>("reserved-slot"),
+            || {
+                calls.set(calls.get() + 1);
+                Err::<((), Vec<u8>), _>("state transaction failed".to_string())
+            },
+        )
+        .expect("reservation succeeds");
+
+        assert_eq!(reservation, "reserved-slot");
+        assert_eq!(calls.get(), 1);
+        assert_eq!(outcome.unwrap_err(), "state transaction failed");
+    }
 }
 
 #[cfg(test)]
