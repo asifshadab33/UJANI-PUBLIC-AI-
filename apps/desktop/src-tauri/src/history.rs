@@ -1009,7 +1009,7 @@ mod history_command_boundary_tests {
         let start = SOURCE.find(signature).expect("command signature must exist");
         let tail = &SOURCE[start..];
         let end = tail
-            .find("\\n#[tauri::command]")
+            .find("\n#[tauri::command]")
             .unwrap_or(tail.len());
         &tail[..end]
     }
