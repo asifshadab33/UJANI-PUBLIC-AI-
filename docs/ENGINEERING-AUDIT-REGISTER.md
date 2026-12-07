@@ -1942,3 +1942,11 @@ No schedule assumes unattended work between sessions. A completed code change, g
 
 ### No merge/release
 - No default branch changed, no PR merged or closed, and no branch deleted. No execution authority was enabled.
+
+
+## 20.47 — Corrected Public #593 parity check — 7 December 2026
+
+- Corrected head `b03270107f5a7ef0b35db4c4a57e7673bddeb794` now passes Native IPC policy/manifest parity. The earlier failed checker-boundary run is superseded by this exact-head pass and remains recorded in 20.46 as the initial defect/correction history.
+- At latest refresh, React TypeScript build and frontend dependency audit passed; security-sensitive change watch and IPC parity passed; unsigned preview installer was skipped by design. Rust core tests, Rust lint/dependency audit, native Linux/Windows/macOS, Android compile, Rust/JS CodeQL, SBOM, handle-race and installer builds were still queued or in progress.
+- Do not mark PR #593 CI-green yet. Recheck all exact-head workflows before review readiness.
+- Enterprise PR #452 remains fully hosted-CI green at its recorded exact head. Both PRs remain draft; no merge/release occurred.
