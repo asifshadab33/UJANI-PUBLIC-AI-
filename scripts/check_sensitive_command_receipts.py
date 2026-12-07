@@ -106,7 +106,7 @@ REQUIRED_POLICY_MARKERS = {
     ("folder_import.rs", "process_selected_folder"): (
         "validate_optional_model_identifier(&model)?;",
         "require_local_operation(",
-        '"file.analyze_text"',
+        '"file.import.selected"',
         '"document.summarize"',
     ),
     ("local_search.rs", "find_local_files"): (
