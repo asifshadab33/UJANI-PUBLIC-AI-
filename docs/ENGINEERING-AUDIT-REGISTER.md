@@ -1791,3 +1791,23 @@ No schedule assumes unattended work between sessions. A completed code change, g
 ### Verification boundaries
 - PR #590 / issue #70 and Enterprise PR #451 evidence remains as recorded in section 20.34.
 - No default branch change, merge or release occurred. No human/device verification is claimed.
+
+
+## 20.36 — Command-order hardening and task-match integration reconciliation — 7 December 2026
+
+### Public AI — PR #592 / issue #120
+- Added source-order tests in history.rs commit `1db10b71d43ef5a9b4ea193717b6173a038a67fe`: history enable native consent before receipt/storage mutation; history save validation and disabled preflight before receipt; destructive delete/clear consent before receipt and deletion.
+- Added cache-clear ordering test in commit `9489d2294e711fc7b5af3d1dc49a54bdb1edf396`: native consent → receipt → immediate SQLite transaction → all three cache tables deleted → commit.
+- Exact-head CI for `9489d2294e711fc7b5af3d1dc49a54bdb1edf396` was queued/running at update time; no pass claimed. Source-order tests do not prove Tauri runtime authorization or every alternate invocation path.
+- The receipt type alias Clippy correction is included in the history/cache branch. Continue checking Rust lint, Windows/macOS/Linux native jobs, Android, installers, CodeQL, SBOM and handle-race results on the latest exact head.
+
+### Enterprise AI — PR #451
+- Added three more transaction fail-closed tests in `03e6756e0a073ed6f4c60343d11829c22da79c3b`: expired principal rejection before transaction begin; cross-tenant overview audited/committed but not returned; definite commit failure returns no overview and drops the transaction.
+- Prior exact-head workflows were green at `a61255675b886d92d6779ca428f9177b22fd86e5`; the new test commit requires its own exact-head CI. Production PostgreSQL adapter, real OIDC, durable repository composition, and rollback-before-pool-reuse integration remain unimplemented.
+
+### Enterprise AI — issue #257 task-match reconciliation
+- Main already contains the typed Rust matcher, session-derived operator service method, opt-in bounded Axum route and operator-console UI/response validation. The route is disabled in the default router and only available when a host injects the service.
+- Updated issue #257 to distinguish this implemented read-only slice from remaining production OIDC/host wiring, authenticated telemetry and durable inventory persistence. No admission, lease or execution authority is implied.
+
+### Verification boundaries
+- No default branch changed; no PR merged; no release published. Human/customer device tests remain unrun.
