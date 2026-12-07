@@ -1958,3 +1958,14 @@ No schedule assumes unattended work between sessions. A completed code change, g
 - Rust lint, Rust dependency audit, Rust CodeQL, Linux/Windows/macOS native tests, Android compile, Linux/Windows handle-race and all three installer builds remained in progress at this refresh. Unsigned preview installers were skipped by design. No full CI-green claim.
 - Enterprise PR #452 remains all 10 hosted checks green at `ad087a9292b2b1451aedf8938e2a1c07211c6131`.
 - PR #593 remains draft pending exact-head CI completion and independent review; no merge/release.
+
+
+## 20.49 — Public #593 cancellation-guard regression correction — 7 December 2026
+
+- Exact-head CI on corrected helper-extractor commit `b03270107f5a7ef0b35db4c4a57e7673bddeb794` passed IPC policy/manifest parity, Rust lint, Rust dependency audit, CodeQL, SBOM, Android compatibility, workflow lint, frontend build/audit and security-sensitive change watch, but the Rust core test job failed on Linux, macOS and Windows.
+- All three platform failures were the same source-order regression assertion in `apps/desktop/src-tauri/src/lib.rs`: it still expected the old `get_capability_snapshot_for_task` call after the folder-import capability logic had been factored into `folder_import_capability_snapshot`. The failure is a stale test marker, not evidence of a runtime failure; the guard must still pass before the change is accepted.
+- Updated that one assertion on the #593 branch in commit `a4ca2fa50e2405115067b0dd18ad98e44df704d2` to look for the extracted helper. No runtime behavior, policy, or permissions changed.
+- Exact-head workflows for `a4ca2fa50e2405115067b0dd18ad98e44df704d2` were not yet visible at the time of this register update. Do not transfer predecessor green checks; #593 remains draft and unverified pending fresh exact-head CI and independent review.
+- Enterprise #452 remains hosted-CI green at `ad087a9292b2b1451aedf8938e2a1c07211c6131`; this validates the manifest validator/tests, not production identity, PostgreSQL adapter, protected key custody, independent anchor or customer deployment.
+- Enterprise #451 latest recorded head `b9760067490bd563a88e9a780c9cb5cefbb1489c` has six hosted workflows green, including customer-hosted HTTP adapter formatting/tests/Clippy, Enterprise CI, PostgreSQL dependency/security audit, CodeQL, SBOM and security watch. This is still a provider-neutral transaction contract, not a production PostgreSQL/OIDC deployment.
+- No PR was merged and no release, remote execution, or Collective Defence activation occurred.
