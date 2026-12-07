@@ -1896,3 +1896,13 @@ No schedule assumes unattended work between sessions. A completed code change, g
 - Enterprise PR #439 branch `feat/control-plane-operational-evidence-20261205` now includes the consolidated required-control set and negative tests. New head: `25beb0df9cd25f1a9c4131a5fcaf97dba6c88975`; exact-head CI must run before considering it verified.
 - Public register branch includes this reconciliation only; no Public runtime code changed in this pass. PR #546 remains open and is not marked complete.
 - No PR merged or closed, no branch deleted, no default branch changed, and no execution authority enabled.
+
+
+## 20.44 — Fresh-main Enterprise readiness consolidation — 7 December 2026
+
+- PR #439's enhanced manifest branch was 4 commits behind and 13 ahead of current Enterprise main (diverged). Rather than merge an old branch with unrelated mainline changes, created fresh-main PR #452: [consolidate customer-lab readiness into one evidence manifest](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/452).
+- PR #452 branch `feat/canonical-customer-lab-evidence-20261207` starts from current main and carries the manifest-driven validator, fail-closed trusted verifier, consolidated 25-control set, negative tests, deployment documentation and empty template. Latest head: `ad087a9292b2b1451aedf8938e2a1c07211c6131`.
+- PR #439 and #440 are marked superseded in their descriptions and must not be merged independently. They remain open for maintainers to close after #452 review; no branch was deleted.
+- PR #452 exact-head Rust dependency audit and SBOM workflows were queued at first refresh. No green CI claim. Other CI/independent review must be checked before merge.
+- Public PR #546 is also diverged (15 ahead / 11 behind current main). Its folder-import performance improvement is not present on main, but its IPC checker changes overlap later code. Reconcile only the distinct optimization onto fresh main and re-run full IPC parity/CI; do not merge the stale branch as-is.
+- Public PR #592 exact head `a64c7ce6de1cd37a29e3f4f5dbe904002ecbf133` now has all 23 check runs completed successfully, including Rust core, Windows native, CodeQL, SBOM, IPC parity, handle-race, installer-size, and main CI. Unsigned preview installers were skipped by design. This is hosted CI evidence, not physical-device verification.
