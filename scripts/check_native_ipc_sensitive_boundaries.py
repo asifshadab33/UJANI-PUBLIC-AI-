@@ -283,15 +283,23 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
     # History listing can create the database, migrate legacy rows and prune
     # expired entries. Probe settings read-only first, then reserve the receipt
     # before the first mutating open().
-    history_list = module_command_body(history_source, "list_task_history")
+    history_list_command = module_command_body(history_source, "list_task_history")
     require_order(
-        "list_task_history",
+        "list_task_history command",
+        history_list_command,
+        ("spawn_blocking(move || list_task_history_blocking(&app))",),
+    )
+
+    # Keep the sensitive maintenance ordering inside the blocking worker helper.
+    history_list = module_command_body(history_source, "list_task_history_blocking")
+    require_order(
+        "list_task_history_blocking",
         history_list,
         (
-            "settings_read_only(&app)?",
+            "settings_read_only(app)?",
             "if !settings.enabled",
             "crate::with_local_state_receipt(",
-            "let db = open(&app)?;",
+            "let db = open(app)?;",
             "if !is_enabled(&db)?",
             "let key = history_key(&db)?;",
             "migrate_plaintext_rows(&db, &key)?;",
