@@ -2189,9 +2189,7 @@ mod cloud_preflight_receipt_tests {
     }
 }
 
-/// Execute one local persistent-state mutation only after reserving its audit slot.
-/// The callback must use a transaction and return metadata bytes, never source content.
-pub(crate) /// Reserve durable receipt capacity before allowing a local persistent-state mutation.
+/// Reserve durable receipt capacity before allowing a local persistent-state mutation.
 /// The operation closure is never invoked if reservation fails; its result is retained
 /// so callers can persist a completed or failed outcome against the reservation.
 fn run_after_receipt_reservation<R, T, Reserve, Execute>(
