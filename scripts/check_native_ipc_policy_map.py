@@ -22,9 +22,10 @@ def policy_commands(source: str) -> tuple[set[str], set[str]]:
     start = source.find("fn ipc_command_policy(command: &str)")
     if start < 0:
         raise ValueError("ipc_command_policy function is missing")
-    end = source.find("\nfn ipc_policy_allowed", start)
-    if end < 0:
+    end_match = re.search(r"\n\s*fn ipc_policy_allowed\b", source[start:])
+    if end_match is None:
         raise ValueError("ipc_command_policy function boundary is missing")
+    end = start + end_match.start()
     body = source[start:end]
     arm_pattern = re.compile(
         r'((?:"[A-Za-z0-9_]+"\s*\|\s*)*"[A-Za-z0-9_]+")'
@@ -56,9 +57,10 @@ def policy_classifications(source: str) -> dict[str, str]:
     start = source.find("fn ipc_command_policy(command: &str)")
     if start < 0:
         raise ValueError("ipc_command_policy function is missing")
-    end = source.find("\nfn ipc_policy_allowed", start)
-    if end < 0:
+    end_match = re.search(r"\n\s*fn ipc_policy_allowed\b", source[start:])
+    if end_match is None:
         raise ValueError("ipc_command_policy function boundary is missing")
+    end = start + end_match.start()
     body = source[start:end]
     arm_pattern = re.compile(
         r'((?:"[A-Za-z0-9_]+"\s*\|\s*)*"[A-Za-z0-9_]+")'
