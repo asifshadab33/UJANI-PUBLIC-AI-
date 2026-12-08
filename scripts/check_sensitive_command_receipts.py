@@ -147,6 +147,25 @@ REQUIRED_POLICY_MARKERS = {
 }
 
 REQUIRED_ORDERED_MARKERS = {
+    # Model pulls are external side effects: reject unsupported modes/models,
+    # obtain explicit user approval, reserve durable receipt capacity, and only
+    # then invoke the Ollama daemon. This is a source-order guard, not proof of
+    # artifact provenance or a verified model download.
+    ("lib.rs", "pull_ollama_model"): (
+        "with_verified_model_download_preflight(|| ())?",
+        'if mode == "fortress"',
+        'if mode != "smart"',
+        "ollama::valid_pull_model(&model)",
+        'local_receipt_context("model.download"',
+        "register_active_task(&control, &task_id)?",
+        "native_consent::confirm_native(",
+        "if !approved",
+        "ensure_task_not_cancelled(&registration.token)?;",
+        "flush_pending_receipts(&app).await;",
+        "reserve_execution_receipt_slot(&app, &task_id)?;",
+        "ollama::pull_model(&model",
+        'persist_receipt_or_warn("Model download"',
+    ),
     ("security_store.rs", "set_cloud_budget_limit"): (
         "let approved_previous_limit = if daily_limit_tokens > before.daily_limit_tokens",
         "confirm_native(",
