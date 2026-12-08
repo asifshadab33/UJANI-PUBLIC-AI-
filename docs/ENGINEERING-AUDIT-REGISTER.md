@@ -2158,3 +2158,12 @@ Live GitHub workflow query confirms these Public PR-head checks completed succes
 - PR #594 head `f57495c3a8499e10ea28d21150e6a2b39643bf47`: all eight recorded workflows succeeded except unsigned preview installers, skipped by design.
 
 These are exact-head hosted CI results. Installed-package UI/PDF/device testing, production signing and complete release-gate evidence remain outstanding. PRs remain draft/unmerged; no release-ready claim.
+
+
+## 8 December 2026 — exact-head refresh and follow-up
+
+- Public PR #591 head `8cc03fdb41277c4d0ad3e8e69f0953b90e7a96a2`: all eight applicable workflows succeeded — UJANI CI, IPC manifest parity, filesystem handle-race, CodeQL, SBOM, Android compatibility, installer-size and security-sensitive change watch. Unsigned preview installer skipped by policy. The dispatch guard still does not close issue #120's handler-specific consent/capability/receipt matrix.
+- Public PR #592 head `041fdf3749bdb0fba5430bb71bcb6e2fdab921fa`: CI, CodeQL, SBOM, IPC parity, filesystem handle-race and installer-size passed. Android arm64 native compilation passed, but unsigned debug APK assembly failed because Maven Central returned HTTP 429 while Gradle resolved Kotlin build dependencies. This is an external rate-limit failure, not a Rust compile or application-code failure. Failed Android job was re-run; its new attempt is queued and must be checked before claiming green.
+- PR #592 reduces selected-folder and document-operation receipt inputs to operational metadata (mode/model/count/byte lengths/language); filenames and document bytes/content hashes are excluded. Unit regressions assert equal-shape private inputs produce identical receipt fields. This is a privacy hardening slice, not full receipt coverage or tamper-proof audit.
+- Issue #120 remains open. Runtime authorization for every sensitive handler, native confirmation semantics, path scope, policy-store failure behavior, and alternate invocation paths remain to be completed and reviewed.
+- No Public PR merged; main remains `f300f2510810e1abfa34c1a5a4a7f59c4a72fe8c`. Installed-package UI/PDF tests, physical device validation and release signing remain outstanding.
