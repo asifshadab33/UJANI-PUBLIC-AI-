@@ -2333,3 +2333,12 @@ These are exact-head hosted CI results. Installed-package UI/PDF/device testing,
 - Corrected both policy parser boundary lookups to tolerate indentation without changing policy parsing or duplicate-classification rejection. Commit: `24629e1f2c9f59a628a5551cb1dae5f99fe0706b` on PR #591.
 - On the corrected head, IPC policy/manifest parity and security-sensitive change watch passed; main CI, Android, CodeQL, SBOM, filesystem race and installer-size checks were in progress at the last refresh. Exact-head verification remains pending; predecessor results do not transfer.
 - PR #591 remains draft. The parser remains an inventory/classification guard, not proof of all handler-specific authorization or consent checks. No merge or device verification.
+
+
+### 20.67 — Registered cloud-transfer IPC denial regression — 8 December 2026
+
+- Extended the existing Public PR #591 with a focused regression using the actual registered `execute_cloud_ai_task` command. When the renderer origin is untrusted, the registered dispatch helper returns `UntrustedWindowOrOrigin` and the handler closure is not invoked.
+- Commit: `a804faccacb20a1f25955b7d989c9cc5e0ff6ec1`.
+- Preceding exact head `24629e1f2c9f59a628a5551cb1dae5f99fe0706b` completed all nine reported workflows successfully (main CI, installer size, IPC policy parity, security watch, filesystem race, Android, SBOM and CodeQL; unsigned preview installers skipped by design).
+- New exact head `a804faccacb20a1f25955b7d989c9cc5e0ff6ec1`: IPC parity and security watch passed; main CI queued, Android/CodeQL/SBOM/filesystem/installer checks in progress at refresh. Do not carry predecessor green checks forward.
+- This tests the global untrusted-origin denial before dispatch. It does not complete handler-level capability, per-task consent, filesystem scope or receipt auditing in issue #120. PR #591 remains draft.
