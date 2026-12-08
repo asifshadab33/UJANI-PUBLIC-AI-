@@ -2317,3 +2317,11 @@ These are exact-head hosted CI results. Installed-package UI/PDF/device testing,
 - PR #590 head f3534c3fa22530c4b5765d5b2eeae14631624a73: all reported hosted workflows passed, unsigned preview installer skipped. This deliberately reports PDF extraction unavailable on Windows/macOS/Android and Unknown on Linux pending device-level isolation verification; it does not prove isolation.
 - PR #591 prior head 8cc03fdb41277c4d0ad3e8e69f0953b90e7a96a2 passed hosted CI, CodeQL, IPC manifest parity, filesystem race, installer size, SBOM and Android checks. New semantic classification guard commits changed the head to d15fa5da4dc25feccb31bb74d3b86666b219f93f; fresh exact-head checks are pending.
 - PR #588 register-only head fef4e9304c9a197d409e87b68b947e2198453de7 had its CI workflow fail; investigate before treating the register PR as ready.
+
+
+### 20.64 — Register PR CI failure triage — 8 December 2026
+
+- Public PR #588 previous head fef4e9304c9a197d409e87b68b947e2198453de7 had RustSec failure in the locked workspace dependency audit (step: Audit locked workspace dependencies). React/TypeScript, frontend audit, Rust lint, Rust core tests, Windows/macOS/Linux Tauri tests and workflow lint passed.
+- The failure is the same serde_json 1.0.154 pair of advisories already remediated on Public PR #595. Do not duplicate lockfile edits into this documentation branch; keep #588 draft until #595's patched lockfiles land or the branch is cleanly rebased.
+- New Public register head cd0290096fbc914324d3aca9419c92a444d23893 has queued CI/security-watch at refresh. Exact-head result pending.
+- PR #591 latest head d15fa5da4dc25feccb31bb74d3b86666b219f93f: semantic IPC classification guard's policy/manifest parity workflow passed; Android, filesystem race, CodeQL, SBOM and installer checks were in progress, and main UJANI CI was queued. No full pass yet.
