@@ -2233,3 +2233,8 @@ These are exact-head hosted CI results. Installed-package UI/PDF/device testing,
 - Latest source/inventory head: `4515d0a8bd7270a8d50397bf471d0ad379fcb2c4`. It includes the document/PDF/translation receipt-order guard and the `history::list_task_history` maintenance-before/after-receipt ordering guard.
 - The new head's workflow runs were not yet returned by GitHub at the last refresh. Do not carry forward earlier-head green checks; no CI pass is claimed for this SHA yet.
 - #120 remains open for full command matrix coverage, runtime forged-IPC/alternate-entry negative tests, receipt crash-atomicity assessment and OS consent/device validation.
+
+
+### Public #592 exact-head CI refresh — 8 December 2026
+
+- At latest refresh for `4515d0a8bd7270a8d50397bf471d0ad379fcb2c4`: IPC policy/manifest parity passed; handle-race, installer-size, security watch, CodeQL, main CI, SBOM and Android workflows were queued/pending; unsigned preview installer skipped by design. No failures were reported, but no full-green claim.
