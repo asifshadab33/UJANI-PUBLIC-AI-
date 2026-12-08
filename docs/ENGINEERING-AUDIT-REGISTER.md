@@ -2408,3 +2408,11 @@ Still open: Public #120 and #70; Public RustSec issue #542 and major migration #
 - Commit: `d4d44a4ff812d5ac153df41cd446752dd2962c3c`. Direct source-order preflight found all required markers in the expected order. This is a static source guard, not a runtime Tauri invocation test.
 - Exact-head CI on this SHA: IPC policy/manifest parity and security-sensitive change watch passed; UJANI CI, Android, CodeQL, SBOM, filesystem handle-race and installer-size checks were in progress/queued at refresh. No all-green claim for the new head.
 - This closes one more ordering gap within #120 but does not complete the command-to-capability matrix, every handler's runtime consent/capability enforcement, path-scope validation, alternate invocation coverage or device-owner UI behavior. Keep #120 open and PR #591 draft.
+
+
+### 20.74 — Public RustSec remediation deduplicated across P0 and feature branches — 8 December 2026
+
+- Further branch comparison confirms Public PR #591 also carries the generated root and desktop lockfile update `serde_json 1.0.154 → 1.0.157`, with the same checksum already recorded for #593/#595. Both lockfiles on #591 were checked directly; both resolve 1.0.157.
+- Exact-head Rust dependency audit passed on PR #591 head `d4d44a4ff812d5ac153df41cd446752dd2962c3c`. Its remaining platform/security workflows were still running/queued at refresh.
+- Three divergent PRs (#591, #593, #595) therefore carry one identical dependency remediation alongside distinct code. Prefer #591 as the first candidate because it is the P0 IPC boundary work. After one lockfile-bearing PR reaches main, remove the duplicate lockfile hunks from the other feature branches and rerun their exact-head CI; do not count duplicate copies as separate fixes.
+- Issue #542 remains open until the fix is on main and current-main RustSec confirms the advisories are gone; earlier yanked/unmaintained warnings remain separate.
