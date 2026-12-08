@@ -2287,3 +2287,14 @@ These are exact-head hosted CI results. Installed-package UI/PDF/device testing,
 - Exact latest PR head: d46df46160f211b84ea6669cd2730b5fdc1a4f00. Latest-head Enterprise CI, RustSec, CodeQL, SBOM and PostgreSQL tests are pending/running; earlier-head passes are not carried forward.
 - This strengthens the database membership resolver only. It does not implement OIDC discovery/JWKS verification, callback/state/nonce/PKCE handling, a concrete PostgreSQL runtime repository or a deployable customer-hosted login service.
 - Status: implementation and regression code committed; database/CI verification pending; customer IdP and live service integration not verified.
+
+
+### 20.60 — Exact-head CI and RustSec refresh for Public PR #595 — 8 December 2026
+
+- Exact PR head: 71a7baa54dbb832d66d557be3a5928460e19c6d2.
+- Completed successfully: GitHub Actions workflow lint, Rust lint, frontend dependency audit, React TypeScript build, Rust core tests, Rust dependency security audit, Ubuntu filesystem handle-race, JavaScript/TypeScript CodeQL, SBOM and security-sensitive change watch.
+- Still running at refresh: Tauri native tests on Linux/Windows/macOS, Android ARM64 compile, Windows/macOS handle-race, Windows/macOS/Linux installer size audits and Rust CodeQL.
+- Unsigned preview installer workflow skipped by design. No failures were reported on this corrected head at the refresh. This is partial exact-head CI, not an all-green result.
+- The RustSec audit no longer reports RUSTSEC-2026-0649 or RUSTSEC-2026-0650 after the serde_json 1.0.157 lockfile update. It still reports seven older allowed warnings tracked in issue #542: chrono, proc-macro-error, ttf-parser, zbus_names, zvariant, zvariant_derive and glib. The audit workflow's success must not be described as a clean dependency graph.
+- The target desktop lockfile contains pin-project-lite 0.2.19 from merged PR #530. A cargo-audit tool installation warning referenced 0.2.17; the repository's desktop lockfile validation confirms the prior 0.2.18 is absent.
+- Status: source and lockfile changes committed; hosted checks partly passed; platform/integration/device/release verification remains pending.
