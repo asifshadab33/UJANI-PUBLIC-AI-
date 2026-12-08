@@ -2342,3 +2342,21 @@ These are exact-head hosted CI results. Installed-package UI/PDF/device testing,
 - Preceding exact head `24629e1f2c9f59a628a5551cb1dae5f99fe0706b` completed all nine reported workflows successfully (main CI, installer size, IPC policy parity, security watch, filesystem race, Android, SBOM and CodeQL; unsigned preview installers skipped by design).
 - New exact head `a804faccacb20a1f25955b7d989c9cc5e0ff6ec1`: IPC parity and security watch passed; main CI queued, Android/CodeQL/SBOM/filesystem/installer checks in progress at refresh. Do not carry predecessor green checks forward.
 - This tests the global untrusted-origin denial before dispatch. It does not complete handler-level capability, per-task consent, filesystem scope or receipt auditing in issue #120. PR #591 remains draft.
+
+
+### 20.68 — Parallel-workstream evidence refresh — 8 December 2026
+
+Default branches re-read for this run:
+- Public main: `f300f2510810e1abfa34c1a5a4a7f59c4a72fe8c`.
+- Enterprise main: `f008dbb45f2d0138cc64872cb883aac32b58fa71`.
+
+Public exact-head evidence:
+- PR #591 latest inspected head `8cc03fdb41277c4d0ad3e8e69f0953b90e7a96a2`: all nine reported workflows completed successfully (UJANI CI, Android compatibility, CodeQL, SBOM, installer-size, filesystem handle-race, IPC policy parity and security watch; unsigned preview installer intentionally skipped). This is CI evidence for policy classification/dispatch boundary tests, not completion of issue #120's handler-by-handler consent/capability/receipt matrix.
+- PR #592 latest inspected head `cafe0f72155c90e3f5cf4b99012ef1988de14c33`: all nine reported workflows completed successfully, including Android, native handle-race, IPC parity, CodeQL, SBOM, installer-size and UJANI CI. Its receipt-reservation/source-order guards remain partial evidence; command-level runtime invocation and full #120 acceptance remain open.
+- PR #595's earlier head `7bdff6c7fca8b4271f40cd7b26add0eff06c7b4f` had several workflows cancelled after a subsequent push; do not count cancelled workflows as passed. Re-read its current exact head before assigning status.
+- PR #588 remains a draft register-only PR. This section records the above exact-head evidence and does not change runtime behavior.
+- The earlier Android failure on PR #591 head `a804faccacb20a1f25955b7d989c9cc5e0ff6ec1` was a Maven Central HTTP 429 during Gradle Kotlin artifact resolution. It is superseded by the later successful Android workflow on `8cc03fdb...`; preserve the historical failure rather than calling it a source compile defect.
+
+Enterprise cross-project evidence (see Enterprise register and PR #454): PR #451 transaction contract, #455 membership resolver and #457 inventory validator parity have hosted CI evidence on their recorded exact heads; these remain unmerged provider/validator foundations, not a production service or live inventory ingestion.
+
+Still open: Public #120 and #70; Public RustSec issue #542 and major migration #173; Enterprise #90/#353, #356, #20 and #414. No remote execution, release readiness, physical-device verification or customer-hosted production integration is asserted.
