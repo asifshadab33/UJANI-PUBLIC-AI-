@@ -50,6 +50,52 @@ def policy_commands(source: str) -> tuple[set[str], set[str]]:
     return commands, peer_preview
 
 
+
+def policy_classifications(source: str) -> dict[str, str]:
+    """Return the explicit command-to-policy mapping, rejecting duplicates."""
+    start = source.find("fn ipc_command_policy(command: &str)")
+    if start < 0:
+        raise ValueError("ipc_command_policy function is missing")
+    end = source.find("\\nfn ipc_policy_allowed", start)
+    if end < 0:
+        raise ValueError("ipc_command_policy function boundary is missing")
+    body = source[start:end]
+    arm_pattern = re.compile(
+        r'((?:"[A-Za-z0-9_]+"\\s*\\|\\s*)*"[A-Za-z0-9_]+")'
+        r"\\s*=>\\s*(ReadOnly|ScopedLocalRead|LocalMutation|NativeConsent|ExternalTransfer|PeerPreview)",
+        re.MULTILINE,
+    )
+    classifications: dict[str, str] = {}
+    for match in arm_pattern.finditer(body):
+        arm, policy = match.groups()
+        names = re.findall(r'"([A-Za-z0-9_]+)"', arm)
+        if not names:
+            raise ValueError("empty command-policy arm")
+        for name in names:
+            if name in classifications:
+                raise ValueError(f"duplicate policy command: {name}")
+            classifications[name] = policy
+    if not classifications:
+        raise ValueError("no command policy arms were parsed")
+    return classifications
+
+
+EXPECTED_SENSITIVE_POLICIES = {
+    "execute_cloud_ai_task": "ExternalTransfer",
+    "pull_ollama_model": "ExternalTransfer",
+    "list_recent_local_searches": "ScopedLocalRead",
+    "list_execution_receipts": "ScopedLocalRead",
+    "find_local_files": "ScopedLocalRead",
+    "find_duplicate_files": "ScopedLocalRead",
+    "find_large_files": "ScopedLocalRead",
+    "find_recent_files": "ScopedLocalRead",
+    "execute_document_workflow": "LocalMutation",
+    "process_selected_folder": "LocalMutation",
+    "list_task_history": "LocalMutation",
+    "delete_task_history": "LocalMutation",
+    "clear_task_history": "LocalMutation",
+}
+
 def _registered_commands(section: str, label: str) -> set[str]:
     commands: set[str] = set()
     for token in section.split(","):
@@ -108,6 +154,16 @@ def main() -> int:
     source = SOURCE.read_text(encoding="utf-8")
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     policy, peer_preview = policy_commands(source)
+    classifications = policy_classifications(source)
+    incorrect_sensitive_policies = {
+        command: (expected, classifications.get(command))
+        for command, expected in EXPECTED_SENSITIVE_POLICIES.items()
+        if classifications.get(command) != expected
+    }
+    if incorrect_sensitive_policies:
+        for command, (expected, actual) in sorted(incorrect_sensitive_policies.items()):
+            print(f"Sensitive command policy mismatch for {command}: expected {expected}, got {actual}")
+        return 1
     registered = registered_default_commands(source)
     registered_peer = registered_peer_preview_commands(source)
     documented = manifest_commands(manifest, "default_commands")
