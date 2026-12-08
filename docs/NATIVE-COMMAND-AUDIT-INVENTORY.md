@@ -194,3 +194,11 @@ The following entries record the current source behavior on the Public #592 work
 - When enabled, listing performs legacy-row migration and retention cleanup; these are persistent mutations even though the IPC operation is named “list”. The handler reserves a metadata-only `history.entry.list` receipt before opening the mutating database path, then migrates, prunes expired rows, lists encrypted entries and records only the resulting entry count as output metadata.
 - Extended `scripts/check_sensitive_command_receipts.py` to enforce the sequence: read-only disabled-state check → receipt reservation → database open → migration/retention deletion → secure listing/count metadata. This prevents a future refactor from treating the operation as a pure read and moving maintenance ahead of audit reservation.
 - This is a source-order regression guard, not proof of SQLite/receipt crash atomicity or runtime invocation authorization. Issue #120 remains open.
+
+
+
+### 2026-12-08 cancellation acknowledgement regression
+
+- `cancel_active_task` delegates identifier validation and cancellation state changes to `request_task_cancellation`. It now routes its progress acknowledgement through `acknowledge_accepted_cancellation`, which invokes the event-emission closure only when the cancellation was actually accepted.
+- Added Rust regressions proving rejected/unknown cancellation emits zero acknowledgements and accepted cancellation emits exactly one.
+- This closes a narrow IPC feedback-integrity gap: the UI cannot be told that an unaccepted cancellation was accepted. It does not prove renderer invocation authorization, event delivery, or cancellation of an OS-level operation; those remain runtime/device validation items under issue #120.
