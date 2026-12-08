@@ -2449,3 +2449,10 @@ Still open: Public #120 and #70; Public RustSec issue #542 and major migration #
 - Public PR #591 exact head `d4d44a4ff812d5ac153df41cd446752dd2962c3c`: UJANI CI, Android, CodeQL, SBOM, filesystem handle-race, IPC parity and security watch passed. Windows and macOS installer jobs passed. The cancelled Ubuntu installer-size job was re-run and remained in progress at latest poll; do not mark installer-size fully passed until it completes.
 - Public register PR #588 latest head `530499264c9651fb70dddca5ef37fe5354bfe218` and Enterprise backlog PR #454 latest head `9cc363079f14faf5855b6d0edd759615432955ad` have new exact-head workflows pending/queued. Prior-head results are not carried forward.
 - Public #120 and Enterprise #90 received corresponding evidence comments. No merge or release was performed.
+
+
+### 20.78 — Enterprise async transaction formatter follow-up — 8 December 2026
+
+- PR #451's first follow-up commit `b505e1b0d173bd7d07a8d6cdf51e86ade0d15106` did not resolve `cargo fmt --check`. The exact failed job log showed five remaining rustfmt-only differences in `apps/control-plane/src/tenant_transaction.rs`: one function signature wrap, two constructor wraps, one assertion wrap and one method-call wrap. Adapter tests/Clippy remained skipped.
+- Applied those five exact formatter-requested changes on the same branch in commit `b67654a9d0be34bb40e29469654d7320032a69cd`. No runtime behavior or test assertions changed.
+- Exact-head workflows for `b67654a9d0be34bb40e29469654d7320032a69cd` were queued/pending at latest poll: customer-hosted HTTP adapter, Enterprise CI, RustSec, CodeQL, SBOM and security watch. No pass is claimed until exact-head checks finish.
