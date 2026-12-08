@@ -2108,3 +2108,34 @@ No schedule assumes unattended work between sessions. A completed code change, g
 - Only exact-head passing checks are counted. Pending workflows and predecessor-head results do not validate newer commits.
 - No local Cargo/PostgreSQL execution, customer OIDC provider, customer credentials or physical endpoint environment was available in this repository-only pass.
 - Next: verify new exact-head CI for #593/#591 and #455/#451; rerun #592 Android after the Maven 429; then integrate compatible green work and continue #120 plus Enterprise service composition.
+
+
+## Daily execution refresh — 8 December 2026 (IST)
+
+Evidence source: live GitHub PR heads and workflow/job logs inspected during this run. This is an update to the existing register, not a new backlog or release declaration.
+
+### Public AI — exact-head findings and corrections
+
+- Default branch remains `main` at `f300f2510810e1abfa34c1a5a4a7f59c4a72fe8c`.
+- PR #591 head `37aef1146c00bdc1a8a9c7e33f9645801eed0286` had a real Rust-core CI failure: the static high-risk IPC classification fixture still expected `list_task_history = ScopedLocalRead`, while the implementation correctly classifies it as `LocalMutation` because bounded legacy migration/retention can write. Updated the test expectation and explanatory comment; correction commit `6da017c7f62bee0c868a1cfd83b14498b89f5e0b`. New exact-head CI is required; predecessor failure is retained as evidence.
+- PR #593 head `df9afd379fd535efee1a4c39c7073ca907de59d1`: Rust/core CI, CodeQL, SBOM, Android, IPC parity and security watch passed. Installer-size and filesystem handle-race workflows were marked failed because the macOS jobs were cancelled; Linux and Windows jobs passed. Do not classify these as completed cross-platform passes. Re-run cancelled macOS jobs and verify the exact head.
+- PR #594 head `f57495c3a8499e10ea28d21150e6a2b39643bf47`: CI, IPC parity, CodeQL, SBOM, Android, installer-size and security watch passed; unsigned preview installers were skipped by design. Do not infer a physical-device pass.
+- PR #590 head `f3534c3fa22530c4b5765d5b2eeae14631624a73`: CI, IPC parity, CodeQL, SBOM, Android, installer-size and security watch passed. PDF remains fail-closed on platforms without verified isolation.
+- Issue #120 remains open. The above classification correction does not complete per-command capability/consent/receipt verification.
+
+### Enterprise AI — exact-head findings and corrections
+
+- Default branch remains `main` at `f008dbb45f2d0138cc64872cb883aac32b58fa71`.
+- PR #457 head `7bfc3679c133e04b3ea1cea1e224982ad4dc8a92` had two concrete CI defects: (1) validator attempted to load the Public local-only v2 reference vector, but the file was absent from the Enterprise repository; (2) root and control-plane lockfiles still pinned vulnerable `serde_json 1.0.154` after RustSec advisories RUSTSEC-2026-0650 and RUSTSEC-2026-0649 (patched in 1.0.157). Added the exact Public reference vector and updated both lockfiles to 1.0.157, matching the already-reviewed lockfile-only delta in PR #451. Commits: fixture `bc906cf1fa3bb9eccc7698b2952fd2b4cd83e2e1`; root lock `0e125037bb14c8ae12edc5d9a0cc77d8aed0bf49`; control-plane lock `960c390c82ba6c7c3383072b0f197e6a2b140802`. New exact-head CI/RustSec is required; old failures remain in history.
+- On the failing #457 head, PostgreSQL 16/17 tenant-isolation checks, CodeQL, SBOM and security watch passed. Linux/Windows policy checks failed on the missing fixture; macOS was cancelled. RustSec reported the two fixable serde_json vulnerabilities and three allowed unmaintained warnings for zbus_names, zvariant and zvariant_derive. The new lockfiles address only the two serde_json advisories; the three warnings remain visible pending a maintained keyring dependency path.
+- PR #451 head `ba9a9c41ab6b97f7fbd9bf628ae02a9869e00b79`: six recorded workflows passed, including PostgreSQL 16/17, HTTP adapter, RustSec, CodeQL, SBOM and security watch. This verifies transaction-contract tests, not a live production PostgreSQL adapter/service.
+- PR #455 head `80c39d2d85737ba91ba9fcadc269411757a8fa4d`: core/adapter/RustSec/CodeQL workflows were cancelled in the returned run set; do not claim complete validation.
+- Issue #90 remains the P0 service-composition owner; PR #451 is a transaction contract, not a deployed service. Remote execution remains disabled.
+
+### Shared ordered next work
+
+1. Re-run exact-head Public #591 and Enterprise #457 after the above corrections; require Linux, Windows and macOS checks where available.
+2. Retry the cancelled macOS jobs for Public #593 and inspect any true failure separately from cancellation.
+3. Continue Public #120 with the next unowned command-level authorization/denial-before-side-effect slice; do not duplicate the global dispatch gate or metadata-only receipt helper.
+4. Continue Enterprise #90 with the next safe service-composition slice; retain customer-controlled OIDC, database, key custody and anchor configuration as explicit deployment dependencies.
+5. Keep all PRs unmerged until exact-head checks, reviews and required protections are satisfied. No release, deployment, device verification or remote execution is claimed.
