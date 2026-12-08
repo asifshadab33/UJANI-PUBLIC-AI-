@@ -268,6 +268,24 @@ mod ipc_origin_gate_tests {
     }
 
     #[test]
+    fn registered_cloud_transfer_from_untrusted_origin_never_reaches_handler() {
+        let mut handler_invoked = false;
+        let result = super::dispatch_registered_if_ipc_trusted(
+            "execute_cloud_ai_task",
+            true,
+            false,
+            false,
+            false,
+            || handler_invoked = true,
+        );
+        assert_eq!(
+            result,
+            Err(IpcDispatchDenial::UntrustedWindowOrOrigin),
+        );
+        assert!(!handler_invoked, "untrusted cloud IPC must be denied before handler side effects");
+    }
+
+    #[test]
     fn peer_preview_commands_require_explicit_feature_and_debug_build() {
         assert!(ipc_policy_allowed(IpcCommandPolicy::ReadOnly, false, false));
         assert!(!ipc_policy_allowed(IpcCommandPolicy::PeerPreview, false, true));
