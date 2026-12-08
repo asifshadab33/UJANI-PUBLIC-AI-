@@ -945,9 +945,11 @@ mod tests {
 
     #[test]
     fn pull_progress_never_reports_complete_from_untrusted_byte_counts() {
-        let progress = parse_pull_progress_line(
-            br#"{"status":"downloading","total":1,"completed":u64::MAX}"#
-        ).unwrap();
+        let event = format!(
+            r#"{{"status":"downloading","total":1,"completed":{}}}"#,
+            u64::MAX
+        );
+        let progress = parse_pull_progress_line(event.as_bytes()).unwrap();
         assert_eq!(progress.percent, 99);
         assert!(!progress.success);
 
