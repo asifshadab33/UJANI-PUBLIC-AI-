@@ -2246,3 +2246,13 @@ These are exact-head hosted CI results. Installed-package UI/PDF/device testing,
 - Found and corrected a weakness in the new cloud-dispatch source-boundary Rust test: it searched for the literal backslash+n sequence rather than the newline preceding the next Tauri command, so its extracted command range could include later functions. Commit `7910762a5c1dabc3f5d1a6d161e885981a36005a` changes this to a bounded newline search and fails explicitly if the next command boundary is absent.
 - Current exact-head workflows for `7910762a5c1dabc3f5d1a6d161e885981a36005a`: security-sensitive change watch passed; SBOM and filesystem handle-race/Android checks in progress; IPC parity, CodeQL, main CI and installer-size queued. Unsigned preview installer skipped by design. No failures reported; no all-green claim.
 - Integration review also confirms the receipt helper reserves capacity before invoking the mutation closure and persists a metadata-only completed/failed outcome. Receipt persistence failure after a committed state mutation is surfaced to the caller and queued for retry when possible; this recovery behavior still needs real storage/device testing.
+
+
+
+### Public cancellation IPC hardening — 8 December 2026
+
+- Added `acknowledge_accepted_cancellation` around the `cancel_active_task` progress event. The acknowledgement closure is invoked only when `request_task_cancellation` accepts the request.
+- Rust regressions verify rejected/unknown IDs emit zero acknowledgements and accepted cancellation emits exactly one. This prevents false-positive UI feedback; it does not prove renderer authorization or OS-level cancellation.
+- Source commit: `bc7d129a2ea17466aec894d9f9d9d0ed1e468bff`. Audit inventory update: `cafe0f72155c90e3f5cf4b99012ef1988de14c33`. Latest #592 head is the inventory commit.
+- Exact-head workflows on `cafe0f72155c90e3f5cf4b99012ef1988de14c33`: security watch and IPC manifest parity passed; Android, CodeQL, main CI, SBOM, handle-race and installer-size workflows were in progress at the last refresh. Unsigned preview installer skipped by design. No all-green claim.
+- Issue #120 remains open for the complete command-by-command authorization matrix, runtime forged-IPC/alternate-entry coverage, receipt crash atomicity and OS/device validation.
