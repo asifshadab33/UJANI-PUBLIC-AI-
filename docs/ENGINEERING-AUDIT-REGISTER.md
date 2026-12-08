@@ -2175,3 +2175,11 @@ These are exact-head hosted CI results. Installed-package UI/PDF/device testing,
 - `scripts/check_sensitive_command_receipts.py` now enforces the source order for `pull_ollama_model`: verified-download preflight and mode/model validation, task registration, native consent, cancellation check, durable receipt reservation, Ollama pull, and outcome receipt. This closes one concrete regression-detection gap under issue #120 without duplicating the global IPC dispatch gate in #591.
 - Current PR #592 head is `0e4edc4ff18727c4e7ab8ae26a38a06c4d3af658`; exact-head CI has been created and is queued/in progress. No result is carried forward from the previous head.
 - The previous-head Android retry is still in progress. Its initial failure was Maven Central HTTP 429 during Gradle dependency resolution; native Rust compilation had succeeded. No APK build success is claimed until retry completion.
+
+
+### 8 December exact-head dependency reconciliation — Public #592
+
+- RustSec on the prior Public #592 head `0e4edc4ff18727c4e7ab8ae26a38a06c4d3af658` found two real advisories in `serde_json 1.0.154`: RUSTSEC-2026-0649 and RUSTSEC-2026-0650. Both specify `1.0.157` as patched.
+- Reused the same minimal, previously validated lockfile patch already present in Public #591. PR #592 root lockfile commit: `66f8a7958045b20f40f0e35a8eba064585e6dbaf`; desktop lockfile commit: `8300e81c4f70f30cca8cbc631e04f2e313904ce4`. Both lockfiles now resolve `serde_json 1.0.157`; this is a dependency remediation change, not a code advisory suppression.
+- Current PR #592 head: `8300e81c4f70f30cca8cbc631e04f2e313904ce4`. Fresh exact-head checks are queued/in progress, including RustSec, native platform tests, Android arm64 compatibility, CodeQL, SBOM and installer builds. Do not count the predecessor RustSec failure or predecessor CI successes as current-head results.
+- The prior Android retry was superseded/cancelled by the newer commit. Android arm64 compatibility is queued on the current head; no APK success is claimed yet.
