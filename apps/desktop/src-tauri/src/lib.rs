@@ -4167,8 +4167,8 @@ mod cloud_dispatch_boundary_tests {
             .expect("cloud command must exist");
         let tail = &SOURCE[start..];
         let end = tail
-            .find("\\n#[tauri::command]")
-            .unwrap_or(tail.len());
+            .find("\n#[tauri::command]")
+            .expect("cloud command must end before the next Tauri command");
         let command = &tail[..end];
         let markers = [
             "reserve_execution_receipt_slot(&app, &task_id)?",
