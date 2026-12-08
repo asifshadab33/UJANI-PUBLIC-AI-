@@ -2395,3 +2395,16 @@ Still open: Public #120 and #70; Public RustSec issue #542 and major migration #
 - Exact-head hosted CI for #595: all eight applicable workflows passed; unsigned preview installers skipped by design. #595 also contains the distinct Ollama model-pull progress parser regressions.
 - The three new serde_json advisories from section 20.71 are therefore remediated in both open PR branches, but not yet in Public `main`. Avoid creating a third duplicate lockfile PR. Coordinate review/merge order so the identical two lockfile hunks are not treated as separate remediations; keep #542 open until the fix reaches main and current-main RustSec is re-run. Earlier yanked/unmaintained warnings in #542 remain separate.
 - PR #593 and #595 are divergent branches from current main, each carrying the same two lockfile updates plus distinct code. Do not merge either solely on the basis of the other branch's CI; each exact head has its own green hosted checks. No merge or device verification is asserted.
+
+
+### 20.73 — Peer-trust and identity side-effect ordering guards — 8 December 2026
+
+- Extended Public PR #591 `scripts/check_sensitive_command_receipts.py` with ordered guards for five sensitive functions:
+  - `enroll_trusted_peer`: native owner confirmation → receipt reservation → trusted-peer insert.
+  - `revoke_trusted_peer`: native owner confirmation → receipt reservation → peer revocation update.
+  - `verify_and_claim_peer_envelope`: receipt reservation → immediate transaction → payload/signature validation → replay nonce claim → commit.
+  - `rotate_device_identity`: native confirmation → receipt reservation → cross-process lock → identity re-read/match → OS credential-vault write.
+  - `sign_peer_task_envelope`: native confirmation → nonce generation → envelope signing/key use.
+- Commit: `d4d44a4ff812d5ac153df41cd446752dd2962c3c`. Direct source-order preflight found all required markers in the expected order. This is a static source guard, not a runtime Tauri invocation test.
+- Exact-head CI on this SHA: IPC policy/manifest parity and security-sensitive change watch passed; UJANI CI, Android, CodeQL, SBOM, filesystem handle-race and installer-size checks were in progress/queued at refresh. No all-green claim for the new head.
+- This closes one more ordering gap within #120 but does not complete the command-to-capability matrix, every handler's runtime consent/capability enforcement, path-scope validation, alternate invocation coverage or device-owner UI behavior. Keep #120 open and PR #591 draft.
