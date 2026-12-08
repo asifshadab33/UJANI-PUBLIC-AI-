@@ -2147,3 +2147,14 @@ Evidence source: live GitHub PR heads and workflow/job logs inspected during thi
 - Commit: `8cc03fdb41277c4d0ad3e8e69f0953b90e7a96a2`; current PR #591 head is this SHA.
 - Exact-head workflows at latest poll: IPC manifest parity queued; CI pending; installer-size pending; SBOM in progress; Android, handle-race, CodeQL and security watch queued. Unsigned preview installer skipped by design. No exact-head green claim.
 - The prior #593 macOS handle-race and installer-size jobs were retried; both workflows are queued again. Linux/Windows succeeded on the prior run; retry results remain pending.
+
+
+## 8 December exact-head CI refresh
+
+Live GitHub workflow query confirms these Public PR-head checks completed successfully:
+
+- PR #591 head `8cc03fdb41277c4d0ad3e8e69f0953b90e7a96a2`: UJANI CI, IPC manifest parity, filesystem handle-race regression, CodeQL, SBOM, Android compatibility, installer-size audit and security-sensitive change watch all succeeded. Unsigned preview installer workflow skipped by design.
+- PR #593 head `df9afd379fd535efee1a4c39c7073ca907de59d1`: same eight applicable workflows succeeded, including retried filesystem handle-race and installer-size workflows. This resolves the earlier cancelled-job uncertainty at workflow level; it does not equal physical-device verification.
+- PR #594 head `f57495c3a8499e10ea28d21150e6a2b39643bf47`: all eight recorded workflows succeeded except unsigned preview installers, skipped by design.
+
+These are exact-head hosted CI results. Installed-package UI/PDF/device testing, production signing and complete release-gate evidence remain outstanding. PRs remain draft/unmerged; no release-ready claim.
