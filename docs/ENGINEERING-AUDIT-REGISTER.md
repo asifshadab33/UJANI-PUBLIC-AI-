@@ -2370,3 +2370,11 @@ Still open: Public #120 and #70; Public RustSec issue #542 and major migration #
 - PR #595 head `71a7baa54dbb832d66d557be3a5928460e19c6d2` remained green across all eight reported workflows; preview installer intentionally skipped. PR #592 head `cafe0f72155c90e3f5cf4b99012ef1988de14c33` remained green across all nine reported workflows.
 - Issue #120 remains open. The global IPC pre-dispatch trust gate and classification checks do not complete handler-specific capability, per-task consent, filesystem scope, cancellation and receipt coverage for every sensitive command. No claim of complete IPC authorization or runtime invocation testing.
 - No merge or release is asserted. Android artifact signing and physical-device installation remain unverified.
+
+
+### 20.70 — Public Android exact-head verification after retry guard — 8 December 2026
+
+- PR #591 exact head `9935a2c9741e99cde7c56eb679baf23a48fbade7`: Android ARM64 native compatibility job completed successfully after the bounded APK-build retry wrapper was added. IPC policy/manifest parity, security-sensitive change watch and SBOM also passed.
+- At refresh, the remaining exact-head workflows (UJANI CI, CodeQL and installer-size audit) were still running. The unsigned preview installer workflow was skipped by design. Do not report the head all-green until the three remaining workflows complete.
+- The Android job succeeded on this run; logs did not show a transient 429/retry message, so this verifies the workflow change did not break normal assembly. The retry path itself remains conditionally exercised only when a recognized transient dependency/network error occurs.
+- PR #591 remains draft. This does not complete issue #120's command-by-command handler authorization, consent, path scope, cancellation and receipt acceptance criteria.
