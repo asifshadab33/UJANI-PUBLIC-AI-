@@ -2218,3 +2218,11 @@ These are exact-head hosted CI results. Installed-package UI/PDF/device testing,
 - Passed: frontend dependency audit, React TypeScript build, GitHub Actions workflow lint, IPC policy/manifest parity, SBOM, security-sensitive change watch and Ubuntu filesystem handle-race.
 - Still pending/in progress: Windows/macOS/Linux native tests, Windows/macOS handle-race, Rust core tests, Rust lint, RustSec, Android arm64, CodeQL/analysis, three platform installers and installer-size checks. Unsigned preview installer is skipped by design.
 - No failed checks observed at this poll; no complete exact-head green claim. All P0/P1 merge/release decisions remain gated on the remaining jobs and independent review.
+
+
+### 8 December 2026 — Public #120 follow-up on document receipt ordering
+
+- Public PR #592 now adds an exact-order source guard requiring metadata-only `local_document_receipt_context` after the local capability authorization and before managed dispatch for selected text summary, selected document, PDF extraction/summarisation and local translation. PDF receipt creation is required after bounded decode and before managed processing. The helper accepts only operation/model/mode, byte length and language; it does not accept filenames or document bytes.
+- Implementation commit: `2a9a2914fc62cbe8724c7f67e35fcafad6557512` (guard); inventory note commit: `744bcf1e9bd1716c575c4b7939f52143257c23b3`. Current PR #592 head: `744bcf1e9bd1716c575c4b7939f52143257c23b3`.
+- Exact-head CI snapshot at this update: security-sensitive change watch passed; filesystem handle-race, CodeQL and SBOM in progress; main CI and Android pending; installer-size and IPC parity queued; unsigned preview installer skipped by design. No all-green claim.
+- Issue #120 remains open. This guard is source-level regression coverage only; it does not replace runtime forged-IPC/alternate-entry tests, per-command denial-before-side-effect tests or OS consent-dialog/device validation.
