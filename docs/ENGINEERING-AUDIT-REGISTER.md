@@ -2226,3 +2226,10 @@ These are exact-head hosted CI results. Installed-package UI/PDF/device testing,
 - Implementation commit: `2a9a2914fc62cbe8724c7f67e35fcafad6557512` (guard); inventory note commit: `744bcf1e9bd1716c575c4b7939f52143257c23b3`. Current PR #592 head: `744bcf1e9bd1716c575c4b7939f52143257c23b3`.
 - Exact-head CI snapshot at this update: security-sensitive change watch passed; filesystem handle-race, CodeQL and SBOM in progress; main CI and Android pending; installer-size and IPC parity queued; unsigned preview installer skipped by design. No all-green claim.
 - Issue #120 remains open. This guard is source-level regression coverage only; it does not replace runtime forged-IPC/alternate-entry tests, per-command denial-before-side-effect tests or OS consent-dialog/device validation.
+
+
+### Public #592 latest head — 8 December 2026
+
+- Latest source/inventory head: `4515d0a8bd7270a8d50397bf471d0ad379fcb2c4`. It includes the document/PDF/translation receipt-order guard and the `history::list_task_history` maintenance-before/after-receipt ordering guard.
+- The new head's workflow runs were not yet returned by GitHub at the last refresh. Do not carry forward earlier-head green checks; no CI pass is claimed for this SHA yet.
+- #120 remains open for full command matrix coverage, runtime forged-IPC/alternate-entry negative tests, receipt crash-atomicity assessment and OS consent/device validation.
