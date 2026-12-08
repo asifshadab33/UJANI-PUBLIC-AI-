@@ -217,6 +217,16 @@ REQUIRED_ORDERED_MARKERS = {
         "let mut db = open(&app)?",
         "if !is_enabled(&db)?",
     ),
+    ("history.rs", "list_task_history"): (
+        "settings_read_only(&app)?",
+        "if !settings.enabled",
+        "with_local_state_receipt(",
+        "let db = open(&app)?",
+        "migrate_plaintext_rows(&db, &key)?",
+        "DELETE FROM task_history WHERE created_at < ?1",
+        "list_secure(&db, &key)?",
+        "serde_json::to_vec(&entries.len())",
+    ),
     ("lib.rs", "execute_local_ai_task"): (
         "ollama::validate_chat_input(&model, &prompt)?;",
         "let started_at_unix_ms = SystemTime::now()",
