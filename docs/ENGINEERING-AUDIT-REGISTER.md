@@ -2238,3 +2238,11 @@ These are exact-head hosted CI results. Installed-package UI/PDF/device testing,
 ### Public #592 exact-head CI refresh — 8 December 2026
 
 - At latest refresh for `4515d0a8bd7270a8d50397bf471d0ad379fcb2c4`: IPC policy/manifest parity passed; handle-race, installer-size, security watch, CodeQL, main CI, SBOM and Android workflows were queued/pending; unsigned preview installer skipped by design. No failures were reported, but no full-green claim.
+
+
+### Integration review and regression correction — Public #592, 8 December 2026
+
+- Reviewed the complete #592 patch across folder import, history, document/PDF/translation receipts, cloud transfer preflight, source-order guards and lockfiles.
+- Found and corrected a weakness in the new cloud-dispatch source-boundary Rust test: it searched for the literal backslash+n sequence rather than the newline preceding the next Tauri command, so its extracted command range could include later functions. Commit `7910762a5c1dabc3f5d1a6d161e885981a36005a` changes this to a bounded newline search and fails explicitly if the next command boundary is absent.
+- Current exact-head workflows for `7910762a5c1dabc3f5d1a6d161e885981a36005a`: security-sensitive change watch passed; SBOM and filesystem handle-race/Android checks in progress; IPC parity, CodeQL, main CI and installer-size queued. Unsigned preview installer skipped by design. No failures reported; no all-green claim.
+- Integration review also confirms the receipt helper reserves capacity before invoking the mutation closure and persists a metadata-only completed/failed outcome. Receipt persistence failure after a committed state mutation is surfaced to the caller and queued for retry when possible; this recovery behavior still needs real storage/device testing.
