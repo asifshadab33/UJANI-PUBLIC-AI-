@@ -2360,3 +2360,13 @@ Public exact-head evidence:
 Enterprise cross-project evidence (see Enterprise register and PR #454): PR #451 transaction contract, #455 membership resolver and #457 inventory validator parity have hosted CI evidence on their recorded exact heads; these remain unmerged provider/validator foundations, not a production service or live inventory ingestion.
 
 Still open: Public #120 and #70; Public RustSec issue #542 and major migration #173; Enterprise #90/#353, #356, #20 and #414. No remote execution, release readiness, physical-device verification or customer-hosted production integration is asserted.
+
+
+### 20.69 — Android dependency retry and current Public P0 verification — 8 December 2026
+
+- Inspected the failed Android arm64 job on PR #591 head `a804faccacb20a1f25955b7d989c9cc5e0ff6ec1`. Rust Android compilation succeeded; APK assembly failed while Gradle fetched Kotlin artifacts from Maven Central (HTTP 429 Too Many Requests). This was a transient dependency-rate-limit failure, not a Rust compile error.
+- Re-ran the failed job and added a bounded three-attempt retry around APK assembly in `.github/workflows/android-native-check.yml`. Retries occur only for explicit transient network/dependency signatures (HTTP 429/5xx, connection reset, read timeout, DNS resolution failure); deterministic build failures still fail immediately. Commit: `9935a2c9741e99cde7c56eb679baf23a48fbade7` on existing PR #591.
+- At refresh, the new #591 head had IPC parity and security watch passed; Android, main CI, CodeQL, filesystem race, SBOM and installer-size checks were still running. No all-green claim for this head.
+- PR #595 head `71a7baa54dbb832d66d557be3a5928460e19c6d2` remained green across all eight reported workflows; preview installer intentionally skipped. PR #592 head `cafe0f72155c90e3f5cf4b99012ef1988de14c33` remained green across all nine reported workflows.
+- Issue #120 remains open. The global IPC pre-dispatch trust gate and classification checks do not complete handler-specific capability, per-task consent, filesystem scope, cancellation and receipt coverage for every sensitive command. No claim of complete IPC authorization or runtime invocation testing.
+- No merge or release is asserted. Android artifact signing and physical-device installation remain unverified.
