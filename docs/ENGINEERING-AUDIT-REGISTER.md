@@ -2298,3 +2298,22 @@ These are exact-head hosted CI results. Installed-package UI/PDF/device testing,
 - The RustSec audit no longer reports RUSTSEC-2026-0649 or RUSTSEC-2026-0650 after the serde_json 1.0.157 lockfile update. It still reports seven older allowed warnings tracked in issue #542: chrono, proc-macro-error, ttf-parser, zbus_names, zvariant, zvariant_derive and glib. The audit workflow's success must not be described as a clean dependency graph.
 - The target desktop lockfile contains pin-project-lite 0.2.19 from merged PR #530. A cargo-audit tool installation warning referenced 0.2.17; the repository's desktop lockfile validation confirms the prior 0.2.18 is absent.
 - Status: source and lockfile changes committed; hosted checks partly passed; platform/integration/device/release verification remains pending.
+
+
+### 20.61 — Public IPC minimum-risk classification guard — 8 December 2026
+
+- Extended the existing IPC policy/registration/manifest parity checker with explicit semantic minimum classifications for sensitive commands.
+- Cloud AI dispatch and Ollama model pull must remain ExternalTransfer; local search and execution-receipt listing must remain ScopedLocalRead; document/folder/history state-changing commands must remain LocalMutation.
+- Added duplicate-classification detection and focused regression tests.
+- Commits on PR #591: d419e45e08b18432bd5ffbfc4a124e60b962b262, 537e53b398ac0598e7f8c51b592a51cdb15141c6, d15fa5da4dc25feccb31bb74d3b86666b219f93f.
+- Exact-head PR #591 CI was triggered after these commits and was pending at register refresh. No local Python execution was available. This is a semantic inventory guard only; it does not replace handler-level capability/consent/scope checks or denial-before-side-effect tests.
+- PR #591 remains draft. No merge or production verification.
+
+### 20.62 — Public CI refresh across active P0 work — 8 December 2026
+
+- PR #595 head 71a7baa54dbb832d66d557be3a5928460e19c6d2: all reported hosted workflows completed successfully (CI, Android compatibility, CodeQL, SBOM, installer size, filesystem race and security change watch); unsigned preview installer skipped by design. RustSec audit no longer reports the two serde_json advisories, but seven older allowed warnings remain.
+- PR #592 head cafe0f72155c90e3f5cf4b99012ef1988de14c33: all reported hosted workflows passed, unsigned preview installer skipped.
+- PR #594 head f57495c3a8499e10ea28d21150e6a2b39643bf47: all reported hosted workflows passed, unsigned preview installer skipped.
+- PR #590 head f3534c3fa22530c4b5765d5b2eeae14631624a73: all reported hosted workflows passed, unsigned preview installer skipped. This deliberately reports PDF extraction unavailable on Windows/macOS/Android and Unknown on Linux pending device-level isolation verification; it does not prove isolation.
+- PR #591 prior head 8cc03fdb41277c4d0ad3e8e69f0953b90e7a96a2 passed hosted CI, CodeQL, IPC manifest parity, filesystem race, installer size, SBOM and Android checks. New semantic classification guard commits changed the head to d15fa5da4dc25feccb31bb74d3b86666b219f93f; fresh exact-head checks are pending.
+- PR #588 register-only head fef4e9304c9a197d409e87b68b947e2198453de7 had its CI workflow fail; investigate before treating the register PR as ready.
