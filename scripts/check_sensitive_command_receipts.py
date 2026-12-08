@@ -256,6 +256,7 @@ REQUIRED_ORDERED_MARKERS = {
         "get_capability_snapshot_for_task(&token).await?",
         "ensure_task_not_cancelled(&token)?;",
         'require_local_operation(&snapshot, "document.summarize"',
+        "local_document_receipt_context(",
         "run_managed_task_registered(",
     ),
     ("lib.rs", "process_selected_document"): (
@@ -264,6 +265,7 @@ REQUIRED_ORDERED_MARKERS = {
         "get_capability_snapshot_for_task(&token).await?",
         "ensure_task_not_cancelled(&token)?;",
         'require_local_operation(&snapshot, "document.summarize"',
+        "local_document_receipt_context(",
         "run_managed_task_registered(",
     ),
     ("lib.rs", "process_selected_pdf"): (
@@ -273,6 +275,7 @@ REQUIRED_ORDERED_MARKERS = {
         "ensure_task_not_cancelled(&token)?;",
         'require_local_operation(&snapshot, "pdf.extract_and_summarize"',
         "decode_pdf_upload_off_thread(",
+        "local_document_receipt_context(",
         "run_managed_task_registered(",
     ),
     ("lib.rs", "translate_text_local"): (
@@ -281,6 +284,7 @@ REQUIRED_ORDERED_MARKERS = {
         "get_capability_snapshot_for_task(&token).await?",
         "ensure_task_not_cancelled(&token)?;",
         'require_local_operation(&snapshot, "translate.text"',
+        "local_document_receipt_context(",
         "run_managed_task_registered(",
     ),
     ("folder_import.rs", "process_selected_folder"): (
