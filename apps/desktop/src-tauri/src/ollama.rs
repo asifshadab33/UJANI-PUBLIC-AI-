@@ -964,7 +964,7 @@ mod tests {
     fn pull_progress_sanitises_and_bounds_untrusted_status_and_error_text() {
         let status = "x".repeat(MAX_PULL_STATUS_BYTES + 20);
         let event = serde_json::json!({
-            "status": format!("\u0001{status}\u0007"),
+            "status": format!("\u{0001}{status}\u{0007}"),
             "total": 100,
             "completed": 50
         });
@@ -975,7 +975,7 @@ mod tests {
         assert_eq!(progress.percent, 50);
 
         let error = "e".repeat(MAX_PULL_ERROR_BYTES + 20);
-        let event = serde_json::json!({ "error": format!("\u0001{error}\u0007") });
+        let event = serde_json::json!({ "error": format!("\u{0001}{error}\u{0007}") });
         let encoded = serde_json::to_vec(&event).unwrap();
         let message = parse_pull_progress_line(&encoded).unwrap_err();
         assert!(message.len() <= "Ollama could not download this model: ".len() + MAX_PULL_ERROR_BYTES);
