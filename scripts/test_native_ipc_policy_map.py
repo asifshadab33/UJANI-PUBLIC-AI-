@@ -89,7 +89,7 @@ class SensitiveCommandPolicyTests(unittest.TestCase):
     def test_duplicate_sensitive_command_classification_is_rejected(self):
         duplicate = self.SOURCE.replace(
             '"execute_document_workflow" | "process_selected_folder" => LocalMutation,',
-            '"execute_document_workflow" | "process_selected_folder" => LocalMutation,\\n'
+            '"execute_document_workflow" | "process_selected_folder" => LocalMutation,\n'
             '"pull_ollama_model" => ReadOnly,',
         )
         with self.assertRaisesRegex(ValueError, "duplicate policy command"):
