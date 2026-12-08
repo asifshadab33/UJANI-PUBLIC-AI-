@@ -56,13 +56,13 @@ def policy_classifications(source: str) -> dict[str, str]:
     start = source.find("fn ipc_command_policy(command: &str)")
     if start < 0:
         raise ValueError("ipc_command_policy function is missing")
-    end = source.find("\\nfn ipc_policy_allowed", start)
+    end = source.find("\nfn ipc_policy_allowed", start)
     if end < 0:
         raise ValueError("ipc_command_policy function boundary is missing")
     body = source[start:end]
     arm_pattern = re.compile(
-        r'((?:"[A-Za-z0-9_]+"\\s*\\|\\s*)*"[A-Za-z0-9_]+")'
-        r"\\s*=>\\s*(ReadOnly|ScopedLocalRead|LocalMutation|NativeConsent|ExternalTransfer|PeerPreview)",
+        r'((?:"[A-Za-z0-9_]+"\s*\|\s*)*"[A-Za-z0-9_]+")'
+        r"\s*=>\s*(ReadOnly|ScopedLocalRead|LocalMutation|NativeConsent|ExternalTransfer|PeerPreview)",
         re.MULTILINE,
     )
     classifications: dict[str, str] = {}
