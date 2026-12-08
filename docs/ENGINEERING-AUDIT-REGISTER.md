@@ -2256,3 +2256,13 @@ These are exact-head hosted CI results. Installed-package UI/PDF/device testing,
 - Source commit: `bc7d129a2ea17466aec894d9f9d9d0ed1e468bff`. Audit inventory update: `cafe0f72155c90e3f5cf4b99012ef1988de14c33`. Latest #592 head is the inventory commit.
 - Exact-head workflows on `cafe0f72155c90e3f5cf4b99012ef1988de14c33`: security watch and IPC manifest parity passed; Android, CodeQL, main CI, SBOM, handle-race and installer-size workflows were in progress at the last refresh. Unsigned preview installer skipped by design. No all-green claim.
 - Issue #120 remains open for the complete command-by-command authorization matrix, runtime forged-IPC/alternate-entry coverage, receipt crash atomicity and OS/device validation.
+
+
+### 20.57 — Ollama model-pull progress parser regression coverage — 8 December 2026
+
+- Public PR [#595](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/595), branch `test/ollama-pull-progress-bounds-20261208`, adds three focused tests in `apps/desktop/src-tauri/src/ollama.rs`.
+- Tests cover hostile completed/total counters (progress remains below 100% until explicit success), status/error text control-character stripping and byte bounds, malformed JSON, and non-numeric/negative counters.
+- Latest implementation commit: `1d3cd1edc5c7abc18ab622ff4551082baa1fb9bb`.
+- This is test hardening of existing behavior, not a new runtime feature. No local Cargo tests or builds were run in this session. Exact-head hosted CI is required.
+- It does not complete #120's command-level authorization/receipt review for model pulls, nor prove installed-device download behavior. Keep #120 open.
+- Status: Implemented (test code); Unit-tested: not run locally; CI-verified: pending exact head; Integration/device/release verification: not done.
