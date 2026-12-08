@@ -186,3 +186,11 @@ The following entries record the current source behavior on the Public #592 work
 - The PDF path must complete bounded decode before constructing its metadata-only receipt; receipt creation remains after `pdf.extract_and_summarize` authorization and before managed processing. Translation similarly validates input and model metadata, checks the fresh `translate.text` capability, then creates a receipt containing only operation/model/mode, byte length and target language before local dispatch.
 - The existing `document_receipts_do_not_hash_private_content_or_filenames` regression verifies equal-shaped inputs produce the same digest while size/language changes alter the digest. The helper accepts only byte length, not document bytes or filenames.
 - This is a static source-order regression guard, not a runtime forged-IPC test or proof of receipt-store durability. Exact-head CI on the new #592 commit is required before counting the guard as validated.
+
+
+### 2026-12-08 task-history listing maintenance boundary
+
+- Audited `history::list_task_history` on the #592 working branch. When history is disabled, it uses the read-only settings probe and returns without opening/creating the history database or initializing the key.
+- When enabled, listing performs legacy-row migration and retention cleanup; these are persistent mutations even though the IPC operation is named “list”. The handler reserves a metadata-only `history.entry.list` receipt before opening the mutating database path, then migrates, prunes expired rows, lists encrypted entries and records only the resulting entry count as output metadata.
+- Extended `scripts/check_sensitive_command_receipts.py` to enforce the sequence: read-only disabled-state check → receipt reservation → database open → migration/retention deletion → secure listing/count metadata. This prevents a future refactor from treating the operation as a pure read and moving maintenance ahead of audit reservation.
+- This is a source-order regression guard, not proof of SQLite/receipt crash atomicity or runtime invocation authorization. Issue #120 remains open.
