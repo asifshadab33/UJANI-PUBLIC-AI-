@@ -2432,3 +2432,11 @@ Still open: Public #120 and #70; Public RustSec issue #542 and major migration #
 - Enterprise scheduled RustSec audit on main `f008dbb45f2d0138cc64872cb883aac32b58fa71` failed on `serde_json 1.0.154`; the patched `1.0.157` update is present on #454 and #457 but not main. Unmaintained `zbus_names`, `zvariant` and `zvariant_derive` warnings remain separately tracked in issue #414; no suppressions applied.
 - Shared task-contract v1, validator and model/runtime inventory v2 schema parity remain unchanged. Descriptor/schema parity is not live interoperability. Legacy peer-envelope/WorkloadManifest adapters, authenticated intake, atomic dual-consent/replay/resource admission and receipt v2 envelope/operation binding remain open.
 - No merges, releases, branch deletions, device verification or remote-execution enablement occurred in this run. Public remains pre-release; Enterprise remains pre-alpha. 
+
+
+### 20.76 — Enterprise transaction-adapter formatting correction recorded — 8 December 2026
+
+- Enterprise PR #451 failed its customer-hosted HTTP adapter workflow at `cargo fmt --check` on head `33b3f4fcbefa97ea76b7163b48d8dfa7124b3e17`; HTTP tests and Clippy were skipped on that head. Other listed workflows (Enterprise CI, RustSec, CodeQL, SBOM and security watch) passed.
+- Applied a narrow formatting-only candidate correction on the existing PR branch: commit `b505e1b0d173bd7d07a8d6cdf51e86ade0d15106`, adding the missing blank separator between adjacent transaction tests. No runtime code or assertions changed.
+- Exact-head workflows on `b505e1b0d173bd7d07a8d6cdf51e86ade0d15106` were queued at the latest poll (HTTP adapter, Enterprise CI, RustSec, CodeQL, SBOM and security watch). The formatting issue is not considered resolved until the adapter workflow passes and executes tests/Clippy on this exact SHA.
+- The cross-repository and Enterprise backlog documents have been updated in their existing PR branches; those register commits also require their own exact-head CI.
