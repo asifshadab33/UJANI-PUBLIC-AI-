@@ -944,6 +944,54 @@ mod tests {
     }
 
     #[test]
+    fn pull_progress_never_reports_complete_from_untrusted_byte_counts() {
+        let progress = parse_pull_progress_line(
+            br#"{"status":"downloading","total":1,"completed":u64::MAX}"#
+        ).unwrap();
+        assert_eq!(progress.percent, 99);
+        assert!(!progress.success);
+
+        let unknown_total = parse_pull_progress_line(
+            br#"{"status":"downloading","completed":900}"#
+        ).unwrap();
+        assert_eq!(unknown_total.percent, 0);
+        assert!(!unknown_total.success);
+    }
+
+    #[test]
+    fn pull_progress_sanitises_and_bounds_untrusted_status_and_error_text() {
+        let status = "x".repeat(MAX_PULL_STATUS_BYTES + 20);
+        let event = serde_json::json!({
+            "status": format!("\u0001{status}\u0007"),
+            "total": 100,
+            "completed": 50
+        });
+        let encoded = serde_json::to_vec(&event).unwrap();
+        let progress = parse_pull_progress_line(&encoded).unwrap();
+        assert_eq!(progress.status.len(), MAX_PULL_STATUS_BYTES);
+        assert!(!progress.status.chars().any(char::is_control));
+        assert_eq!(progress.percent, 50);
+
+        let error = "e".repeat(MAX_PULL_ERROR_BYTES + 20);
+        let event = serde_json::json!({ "error": format!("\u0001{error}\u0007") });
+        let encoded = serde_json::to_vec(&event).unwrap();
+        let message = parse_pull_progress_line(&encoded).unwrap_err();
+        assert!(message.len() <= "Ollama could not download this model: ".len() + MAX_PULL_ERROR_BYTES);
+        assert!(!message.chars().any(char::is_control));
+    }
+
+    #[test]
+    fn pull_progress_rejects_malformed_events_and_does_not_trust_non_numeric_counts() {
+        assert!(parse_pull_progress_line(b"{not-json").is_err());
+
+        let progress = parse_pull_progress_line(
+            br#"{"status":"verifying","total":"100","completed":-1}"#
+        ).unwrap();
+        assert_eq!(progress.percent, 0);
+        assert!(!progress.success);
+    }
+
+    #[test]
     fn pull_rejects_custom_registry_hosts() {
         assert!(valid_pull_model("llama3.2"));
         assert!(valid_pull_model("qwen2.5:3b"));
