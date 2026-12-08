@@ -178,3 +178,11 @@ The following entries record the current source behavior on the Public #592 work
 | Automated regression | Sensitive-command guard requires local mode/content validation, task registration, capability snapshot, operation authorization, graph planning, explicit rejection of an unaccepted graph before receipt construction, and managed-task dispatch. | Sensitive-command guard requires fail-closed preflight, mode/model validation, task registration, native consent, cancellation, receipt reservation, Ollama call and outcome receipt in order. A Rust regression separately verifies failed preflight does not start side-effecting work. |
 
 **Remaining acceptance work:** these source-order guards do not replace runtime invocation tests for forged IPC calls, stale/corrupt capability state, consent timeout/cancellation on each supported OS, receipt-store failure, or alternate Tauri entry points. Keep issue #120 open. Do not enable UJANI-managed model downloads until a verifiable model artifact digest/licence/size and the daemon's actual model-store path/free-space preflight are available.
+
+
+### 2026-12-08 document/PDF/translation receipt-order guard
+
+- Extended `scripts/check_sensitive_command_receipts.py` on the #592 branch to require `local_document_receipt_context` after the relevant local operation capability check and before managed dispatch for `summarize_selected_text`, `process_selected_document`, `process_selected_pdf` and `translate_text_local`.
+- The PDF path must complete bounded decode before constructing its metadata-only receipt; receipt creation remains after `pdf.extract_and_summarize` authorization and before managed processing. Translation similarly validates input and model metadata, checks the fresh `translate.text` capability, then creates a receipt containing only operation/model/mode, byte length and target language before local dispatch.
+- The existing `document_receipts_do_not_hash_private_content_or_filenames` regression verifies equal-shaped inputs produce the same digest while size/language changes alter the digest. The helper accepts only byte length, not document bytes or filenames.
+- This is a static source-order regression guard, not a runtime forged-IPC test or proof of receipt-store durability. Exact-head CI on the new #592 commit is required before counting the guard as validated.
