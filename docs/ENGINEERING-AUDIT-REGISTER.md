@@ -2266,3 +2266,24 @@ These are exact-head hosted CI results. Installed-package UI/PDF/device testing,
 - This is test hardening of existing behavior, not a new runtime feature. No local Cargo tests or builds were run in this session. Exact-head hosted CI is required.
 - It does not complete #120's command-level authorization/receipt review for model pulls, nor prove installed-device download behavior. Keep #120 open.
 - Status: Implemented (test code); Unit-tested: not run locally; CI-verified: pending exact head; Integration/device/release verification: not done.
+
+
+### 20.58 — Public model-pull regression correction and dependency update — 8 December 2026
+
+- Public PR [#595](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/595) initially failed exact-head CI at SHA 1d3cd1edc5c7abc18ab622ff4551082baa1fb9bb.
+- Root cause: four invalid Rust Unicode escape sequences in the newly added tests (\\u0001 / \\u0007). This caused the Rust compile failure and cascading Android, platform-native and installer-sidecar failures; it was not evidence of three independent platform defects.
+- Corrected the source to valid Rust escapes in commit 7bdff6c7fca8b4271f40cd7b26add0eff06c7b4f.
+- Updated both Cargo.lock and apps/desktop/src-tauri/Cargo.lock to serde_json 1.0.157, using the crates.io checksum already present in Enterprise PR #455, commits 523227afc75d0a36038916234982a60bed7a0f02 and 71a7baa54dbb832d66d557be3a5928460e19c6d2.
+- Latest Public PR head at register refresh: 71a7baa54dbb832d66d557be3a5928460e19c6d2. GitHub had not yet returned exact-head PR workflow runs at first refresh. Do not carry forward earlier CI failures or passes; latest-head verification remains pending.
+- No local Cargo command was run. The lockfile patch is awaiting --locked build and RustSec CI verification. This does not remediate the other older advisories tracked in issue #542.
+- Status: source/lockfile changes committed; unit tests not run locally; exact-head CI pending; integration/device/release verification not done.
+
+### 20.59 — Enterprise OIDC membership resolver byte-bound correction — 8 December 2026
+
+- Enterprise PR [#455](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/455) originally used PostgreSQL length(text) for a documented 512-byte issuer and subject limit. PostgreSQL counts characters, so multi-byte UTF-8 values could exceed the intended byte bound.
+- Replaced both checks with octet_length(...) in migration 0024, commit d22e7a15aa7cce1e61575b1e148a60514512cd14.
+- Added negative SQL cases for multi-byte issuer and subject values exceeding 512 bytes, commit c505188f46d77cdd3cbcbba5b076b9926efa5de5.
+- Extended the static migration validator to require both byte-count checks, commit d46df46160f211b84ea6669cd2730b5fdc1a4f00.
+- Exact latest PR head: d46df46160f211b84ea6669cd2730b5fdc1a4f00. Latest-head Enterprise CI, RustSec, CodeQL, SBOM and PostgreSQL tests are pending/running; earlier-head passes are not carried forward.
+- This strengthens the database membership resolver only. It does not implement OIDC discovery/JWKS verification, callback/state/nonce/PKCE handling, a concrete PostgreSQL runtime repository or a deployable customer-hosted login service.
+- Status: implementation and regression code committed; database/CI verification pending; customer IdP and live service integration not verified.
