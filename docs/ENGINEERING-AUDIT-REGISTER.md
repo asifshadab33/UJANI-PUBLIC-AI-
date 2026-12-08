@@ -2167,3 +2167,11 @@ These are exact-head hosted CI results. Installed-package UI/PDF/device testing,
 - PR #592 reduces selected-folder and document-operation receipt inputs to operational metadata (mode/model/count/byte lengths/language); filenames and document bytes/content hashes are excluded. Unit regressions assert equal-shape private inputs produce identical receipt fields. This is a privacy hardening slice, not full receipt coverage or tamper-proof audit.
 - Issue #120 remains open. Runtime authorization for every sensitive handler, native confirmation semantics, path scope, policy-store failure behavior, and alternate invocation paths remain to be completed and reviewed.
 - No Public PR merged; main remains `f300f2510810e1abfa34c1a5a4a7f59c4a72fe8c`. Installed-package UI/PDF tests, physical device validation and release signing remain outstanding.
+
+
+### 8 December follow-up — model-download ordering guard
+
+- Extended Public PR #592 on the existing receipt/privacy branch with commit `0e4edc4ff18727c4e7ab8ae26a38a06c4d3af658`.
+- `scripts/check_sensitive_command_receipts.py` now enforces the source order for `pull_ollama_model`: verified-download preflight and mode/model validation, task registration, native consent, cancellation check, durable receipt reservation, Ollama pull, and outcome receipt. This closes one concrete regression-detection gap under issue #120 without duplicating the global IPC dispatch gate in #591.
+- Current PR #592 head is `0e4edc4ff18727c4e7ab8ae26a38a06c4d3af658`; exact-head CI has been created and is queued/in progress. No result is carried forward from the previous head.
+- The previous-head Android retry is still in progress. Its initial failure was Maven Central HTTP 429 during Gradle dependency resolution; native Rust compilation had succeeded. No APK build success is claimed until retry completion.
