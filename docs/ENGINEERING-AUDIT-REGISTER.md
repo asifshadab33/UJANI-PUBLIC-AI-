@@ -2196,3 +2196,11 @@ These are exact-head hosted CI results. Installed-package UI/PDF/device testing,
 - Added a fail-closed document-workflow graph-order guard in commit `2980b4ffefc9f8f0419690a435d9542fcee19077`. The sensitive-command CI checker now requires the workflow plan rejection branch (`if !plan.accepted` and its preflight rejection) before constructing receipt inputs. This is a source-order regression guard, not proof of runtime capability enforcement on every alternate invocation path.
 - Current PR #592 head is `2980b4ffefc9f8f0419690a435d9542fcee19077`. Exact-head CI has restarted. At first poll, React TypeScript, workflow lint, frontend dependency audit, IPC parity and security-sensitive change watch passed; Rust/native tests, Android, RustSec, lint, SBOM, handle-race and installers were queued/in progress. No full current-head green claim.
 - Predecessor head `8300e81c4f70f30cca8cbc631e04f2e313904ce4` had all code/security/platform tests passing except installer-size audit still in progress at last observation; do not carry those results to the new head.
+
+
+### 8 December command audit documentation update — Public #592
+
+- Added a source-reviewed per-command audit slice for `execute_document_workflow` and `pull_ollama_model` to `docs/NATIVE-COMMAND-AUDIT-INVENTORY.md` in commit `4bb7e8ef43e277d0003ca8b5bda2541200bfff56`.
+- The table records caller, capability, input/scope, side effects, consent, cancellation/bounds, fail-closed behavior, receipt privacy and automated regressions. It explicitly states that UJANI-managed model download remains disabled at the verified-artifact preflight until artifact provenance/licence/size and Ollama daemon store path/free-space are independently verifiable.
+- Current PR #592 head is `4bb7e8ef43e277d0003ca8b5bda2541200bfff56`. Exact-head workflows have restarted; at first poll SBOM and handle-race jobs had started while most checks were queued. No current-head green claim.
+- Issue #120 remains open: this slice documents two handlers and strengthens the graph-rejection source-order guard, but does not complete all 45 default plus 7 peer-preview command audits, runtime forged-IPC/alternate-entry tests or platform consent-dialog validation.
