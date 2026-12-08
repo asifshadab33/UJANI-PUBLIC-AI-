@@ -2189,3 +2189,10 @@ These are exact-head hosted CI results. Installed-package UI/PDF/device testing,
 
 - At head `8300e81c4f70f30cca8cbc631e04f2e313904ce4`: React TypeScript build, frontend dependency audit and IPC policy/manifest parity are successful. Android arm64, native platform tests, RustSec, Rust lint, installers, SBOM and other platform checks are still queued/in progress. The current-head RustSec job has not yet reported a result after the lockfile update to `serde_json 1.0.157`.
 - No full green claim; do not merge or treat the earlier-head Android 429/RustSec failures as resolved until current-head checks complete.
+
+
+### 8 December follow-on P0/P1 work — Public #592 current head
+
+- Added a fail-closed document-workflow graph-order guard in commit `2980b4ffefc9f8f0419690a435d9542fcee19077`. The sensitive-command CI checker now requires the workflow plan rejection branch (`if !plan.accepted` and its preflight rejection) before constructing receipt inputs. This is a source-order regression guard, not proof of runtime capability enforcement on every alternate invocation path.
+- Current PR #592 head is `2980b4ffefc9f8f0419690a435d9542fcee19077`. Exact-head CI has restarted. At first poll, React TypeScript, workflow lint, frontend dependency audit, IPC parity and security-sensitive change watch passed; Rust/native tests, Android, RustSec, lint, SBOM, handle-race and installers were queued/in progress. No full current-head green claim.
+- Predecessor head `8300e81c4f70f30cca8cbc631e04f2e313904ce4` had all code/security/platform tests passing except installer-size audit still in progress at last observation; do not carry those results to the new head.
