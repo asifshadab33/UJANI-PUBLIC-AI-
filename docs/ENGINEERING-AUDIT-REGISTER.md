@@ -2325,3 +2325,11 @@ These are exact-head hosted CI results. Installed-package UI/PDF/device testing,
 - The failure is the same serde_json 1.0.154 pair of advisories already remediated on Public PR #595. Do not duplicate lockfile edits into this documentation branch; keep #588 draft until #595's patched lockfiles land or the branch is cleanly rebased.
 - New Public register head cd0290096fbc914324d3aca9419c92a444d23893 has queued CI/security-watch at refresh. Exact-head result pending.
 - PR #591 latest head d15fa5da4dc25feccb31bb74d3b86666b219f93f: semantic IPC classification guard's policy/manifest parity workflow passed; Android, filesystem race, CodeQL, SBOM and installer checks were in progress, and main UJANI CI was queued. No full pass yet.
+
+
+### 20.66 — Public #591 parser regression correction — 8 December 2026
+
+- Exact failing head: `d15fa5da4dc25feccb31bb74d3b86666b219f93f`. Hosted UJANI CI failed only in the Rust core job's Python IPC-policy parser tests: the synthetic fixture indented the next function declaration, while the parser required an unindented newline boundary. Other reported jobs on that head passed (Rust lint, frontend build/audit, workflow lint, macOS/Windows/Linux native tests, Rust dependency audit); the separate Android, CodeQL, SBOM, filesystem race, installer-size, IPC parity and security-watch workflows also passed.
+- Corrected both policy parser boundary lookups to tolerate indentation without changing policy parsing or duplicate-classification rejection. Commit: `24629e1f2c9f59a628a5551cb1dae5f99fe0706b` on PR #591.
+- On the corrected head, IPC policy/manifest parity and security-sensitive change watch passed; main CI, Android, CodeQL, SBOM, filesystem race and installer-size checks were in progress at the last refresh. Exact-head verification remains pending; predecessor results do not transfer.
+- PR #591 remains draft. The parser remains an inventory/classification guard, not proof of all handler-specific authorization or consent checks. No merge or device verification.
