@@ -2204,3 +2204,10 @@ These are exact-head hosted CI results. Installed-package UI/PDF/device testing,
 - The table records caller, capability, input/scope, side effects, consent, cancellation/bounds, fail-closed behavior, receipt privacy and automated regressions. It explicitly states that UJANI-managed model download remains disabled at the verified-artifact preflight until artifact provenance/licence/size and Ollama daemon store path/free-space are independently verifiable.
 - Current PR #592 head is `4bb7e8ef43e277d0003ca8b5bda2541200bfff56`. Exact-head workflows have restarted; at first poll SBOM and handle-race jobs had started while most checks were queued. No current-head green claim.
 - Issue #120 remains open: this slice documents two handlers and strengthens the graph-rejection source-order guard, but does not complete all 45 default plus 7 peer-preview command audits, runtime forged-IPC/alternate-entry tests or platform consent-dialog validation.
+
+
+### Latest Public #592 current-head check snapshot — 8 December
+
+- Current PR head `4bb7e8ef43e277d0003ca8b5bda2541200bfff56` includes the new per-command audit documentation and prior graph-rejection source-order guard.
+- At latest poll: React TypeScript build, workflow lint, SBOM and Linux handle-race passed; Windows/macOS native and handle-race, Rust core, Rust lint, Android, RustSec, installer builds, CodeQL, IPC parity and security watch were still queued/in progress. The unsigned preview installer is skipped by design.
+- This head has no complete green evidence yet. Earlier-head checks are not substituted for this SHA.
