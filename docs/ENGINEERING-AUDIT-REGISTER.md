@@ -2211,3 +2211,10 @@ These are exact-head hosted CI results. Installed-package UI/PDF/device testing,
 - Current PR head `4bb7e8ef43e277d0003ca8b5bda2541200bfff56` includes the new per-command audit documentation and prior graph-rejection source-order guard.
 - At latest poll: React TypeScript build, workflow lint, SBOM and Linux handle-race passed; Windows/macOS native and handle-race, Rust core, Rust lint, Android, RustSec, installer builds, CodeQL, IPC parity and security watch were still queued/in progress. The unsigned preview installer is skipped by design.
 - This head has no complete green evidence yet. Earlier-head checks are not substituted for this SHA.
+
+
+### Final poll for this work session — Public #592 head `4bb7e8ef43e277d0003ca8b5bda2541200bfff56`
+
+- Passed: frontend dependency audit, React TypeScript build, GitHub Actions workflow lint, IPC policy/manifest parity, SBOM, security-sensitive change watch and Ubuntu filesystem handle-race.
+- Still pending/in progress: Windows/macOS/Linux native tests, Windows/macOS handle-race, Rust core tests, Rust lint, RustSec, Android arm64, CodeQL/analysis, three platform installers and installer-size checks. Unsigned preview installer is skipped by design.
+- No failed checks observed at this poll; no complete exact-head green claim. All P0/P1 merge/release decisions remain gated on the remaining jobs and independent review.
