@@ -147,6 +147,42 @@ REQUIRED_POLICY_MARKERS = {
 }
 
 REQUIRED_ORDERED_MARKERS = {
+    ("security_store.rs", "enroll_trusted_peer"): (
+        "confirm_native(",
+        "if !approved",
+        "crate::with_local_state_receipt(",
+        "INSERT INTO trusted_peers",
+    ),
+    ("security_store.rs", "revoke_trusted_peer"): (
+        "confirm_native(",
+        "if !approved",
+        "crate::with_local_state_receipt(",
+        "UPDATE trusted_peers",
+    ),
+    ("security_store.rs", "verify_and_claim_peer_envelope"): (
+        "crate::with_local_state_receipt(",
+        "transaction_with_behavior(TransactionBehavior::Immediate)",
+        "signed.verify_payload(&payload)",
+        "signed.verify(&key",
+        "claim_nonce_tx(",
+        "tx.commit()",
+    ),
+    ("device_identity.rs", "rotate_device_identity"): (
+        "confirm_native(",
+        "if !approved",
+        "crate::with_local_state_receipt(",
+        "with_local_state_lock(",
+        "let latest = load_existing_device_identity()?",
+        "if latest.device_id != current.device_id",
+        "entry.set_password(",
+    ),
+    ("device_identity.rs", "sign_peer_task_envelope"): (
+        "confirm_native(",
+        "if !approved",
+        "os_random_bytes::<16>()?",
+        "SignedTaskEnvelope::sign(",
+        "load_or_create_signing_key(&app)?",
+    ),
     ("security_store.rs", "set_cloud_budget_limit"): (
         "let approved_previous_limit = if daily_limit_tokens > before.daily_limit_tokens",
         "confirm_native(",
