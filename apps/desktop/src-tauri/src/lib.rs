@@ -2991,14 +2991,52 @@ fn request_task_cancellation(control: &TaskControlState, task_id: &str) -> Resul
     pending.insert(task_id.to_string(), now); Ok(true)
 }
 
+/// Invoke the acknowledgement only when cancellation was accepted.
+fn acknowledge_accepted_cancellation<F>(accepted: bool, acknowledge: F) -> bool
+where
+    F: FnOnce(),
+{
+    if accepted {
+        acknowledge();
+    }
+    accepted
+}
+
 /// Cancels a registered task and emits a metadata-only acknowledgement when accepted.
 #[tauri::command]
 fn cancel_active_task(app: AppHandle, control: State<'_, TaskControlState>, task_id: String) -> Result<bool, String> {
     let accepted = request_task_cancellation(&control, &task_id)?;
-    if accepted {
+    Ok(acknowledge_accepted_cancellation(accepted, || {
         emit_task_progress(&app, &task_id, "cancel_requested", "Cancellation request accepted.", 0);
+    }))
+}
+
+#[cfg(test)]
+mod cancellation_acknowledgement_tests {
+    use super::acknowledge_accepted_cancellation;
+    use std::cell::Cell;
+
+    #[test]
+    fn rejected_or_unknown_cancellation_never_emits_an_acknowledgement() {
+        let acknowledgements = Cell::new(0);
+        let accepted = acknowledge_accepted_cancellation(false, || {
+            acknowledgements.set(acknowledgements.get() + 1);
+        });
+
+        assert!(!accepted);
+        assert_eq!(acknowledgements.get(), 0);
     }
-    Ok(accepted)
+
+    #[test]
+    fn accepted_cancellation_emits_exactly_one_acknowledgement() {
+        let acknowledgements = Cell::new(0);
+        let accepted = acknowledge_accepted_cancellation(true, || {
+            acknowledgements.set(acknowledgements.get() + 1);
+        });
+
+        assert!(accepted);
+        assert_eq!(acknowledgements.get(), 1);
+    }
 }
 
 
