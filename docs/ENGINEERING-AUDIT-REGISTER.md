@@ -2139,3 +2139,11 @@ Evidence source: live GitHub PR heads and workflow/job logs inspected during thi
 3. Continue Public #120 with the next unowned command-level authorization/denial-before-side-effect slice; do not duplicate the global dispatch gate or metadata-only receipt helper.
 4. Continue Enterprise #90 with the next safe service-composition slice; retain customer-controlled OIDC, database, key custody and anchor configuration as explicit deployment dependencies.
 5. Keep all PRs unmerged until exact-head checks, reviews and required protections are satisfied. No release, deployment, device verification or remote execution is claimed.
+
+
+### 8 December follow-up — Public IPC test coverage and exact-head queue
+
+- Extended the existing PR #591 policy-classification fixture to explicitly require `list_recent_local_searches` and `list_execution_receipts` to remain `ScopedLocalRead`, matching the current policy implementation and preventing future reclassification as generic metadata reads.
+- Commit: `8cc03fdb41277c4d0ad3e8e69f0953b90e7a96a2`; current PR #591 head is this SHA.
+- Exact-head workflows at latest poll: IPC manifest parity queued; CI pending; installer-size pending; SBOM in progress; Android, handle-race, CodeQL and security watch queued. Unsigned preview installer skipped by design. No exact-head green claim.
+- The prior #593 macOS handle-race and installer-size jobs were retried; both workflows are queued again. Linux/Windows succeeded on the prior run; retry results remain pending.
