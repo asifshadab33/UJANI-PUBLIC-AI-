@@ -1316,3 +1316,8 @@ Evidence was re-read from the live default branches and open pull requests. This
 ### Public main post-#597 verification — 9 December 2026
 - Current Public main: `0b6307ec8c9a80da4cabc4b501c31bd71ca4f02a`. Post-merge checks are running. At last refresh Rust core tests, Rust lint, React build, frontend dependency audit, workflow lint, JavaScript CodeQL, SBOM and IPC parity passed. Windows native tests and Rust dependency audit were in progress; Ubuntu/macOS native tests and Rust CodeQL were queued/in progress. Do not claim full main CI green until all applicable jobs complete.
 - PR #599 current head: `fcb82d84029a509d972886c3319aa263e0d1bcf8`, synchronized with main through a two-parent merge commit; its feature diff against current main is limited to `lib.rs` and `check_sensitive_command_receipts.py`. Fresh exact-head UJANI CI, Rust lint/tests, platform native tests, Android compile, installer builds, CodeQL, SBOM and dependency audit are in progress/queued. No result claimed yet.
+
+
+### Public #599 lint finding and correction — 9 December 2026
+- First refreshed exact-head lint run on `fcb82d84029a509d972886c3319aa263e0d1bcf8` failed to compile the new async gate tests: `std::cell::Cell` is not Sync and the async dispatch future is required to be Send. The production helper's Send bounds were retained; weakening them would hide a real async-runtime constraint.
+- Corrected the tests to use `AtomicBool` and `AtomicUsize` with sequentially consistent operations. Fix commit: `3eb95560882afcb178a6329e0ffeb4ab042dd5e2`. New exact-head CI is required; no test pass is claimed until the rerun completes.
