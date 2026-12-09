@@ -1054,8 +1054,9 @@ async fn dispatch_document_workflow_after_preflight<T, F, Fut>(
     dispatch: F,
 ) -> Result<T, String>
 where
-    F: FnOnce() -> Fut,
-    Fut: std::future::Future<Output = Result<T, String>>,
+    T: Send,
+    F: FnOnce() -> Fut + Send,
+    Fut: std::future::Future<Output = Result<T, String>> + Send,
 {
     if !accepted {
         return Err(format!("Workflow preflight rejected execution: {reason}"));
