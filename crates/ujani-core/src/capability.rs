@@ -52,6 +52,7 @@ pub fn registered_operations() -> Vec<OperationDescriptor> {
         OperationDescriptor { id: "translate.text".into(), description: "Translate supplied text with a local Ollama model".into(), required_capabilities: vec!["cpu".into(), "ollama.local".into()], minimum_available_memory_mb: 1024, max_runtime_seconds: 240 },
         OperationDescriptor { id: "local.word_count".into(), description: "Count words in user-supplied text".into(), required_capabilities: vec!["cpu".into()], minimum_available_memory_mb: 64, max_runtime_seconds: 60 },
         OperationDescriptor { id: "file.analyze_text".into(), description: "Analyse user-supplied text without a model".into(), required_capabilities: vec!["cpu".into()], minimum_available_memory_mb: 64, max_runtime_seconds: 60 },
+        OperationDescriptor { id: "file.import.selected".into(), description: "Read and analyse a bounded batch of text files in one user-selected folder".into(), required_capabilities: vec!["cpu".into()], minimum_available_memory_mb: 128, max_runtime_seconds: 60 },
         OperationDescriptor { id: "image.inspect".into(), description: "Inspect supported image headers and metadata".into(), required_capabilities: vec!["cpu".into(), "image.header_inspection".into()], minimum_available_memory_mb: 64, max_runtime_seconds: 60 },
         OperationDescriptor { id: "file.search.local".into(), description: "Search metadata and supported text in one user-selected local folder".into(), required_capabilities: vec!["cpu".into()], minimum_available_memory_mb: 128, max_runtime_seconds: 600 },
         OperationDescriptor { id: "file.search.pdf_text".into(), description: "Search text extracted from PDFs in one user-selected local folder".into(), required_capabilities: vec!["cpu".into(), "pdf.text_extraction".into(), "pdf.worker.resource_limits".into(), "pdf.worker.filesystem_isolation".into(), "pdf.worker.network_isolation".into()], minimum_available_memory_mb: 256, max_runtime_seconds: 600 },
@@ -200,12 +201,20 @@ mod tests {
     #[test]
     fn selected_folder_operations_are_registered_and_resource_bounded() {
         let cases = [
+            ("file.import.selected", 128, 60),
             ("file.search.local", 128, 600),
             ("file.search.pdf_text", 256, 600),
             ("file.duplicates.preview", 128, 60),
             ("file.large_files.preview", 64, 60),
             ("file.recent.preview", 64, 60),
         ];
+
+        let mut missing_cpu = capabilities(false);
+        missing_cpu.retain(|capability| capability.id != "cpu");
+        assert!(
+            !plan_local_task("file.import.selected", "smart", 4096, &missing_cpu).accepted,
+            "selected-folder import must fail closed without its CPU capability"
+        );
 
         for (operation_id, minimum_memory_mb, max_runtime_seconds) in cases {
             let operation = registered_operations()

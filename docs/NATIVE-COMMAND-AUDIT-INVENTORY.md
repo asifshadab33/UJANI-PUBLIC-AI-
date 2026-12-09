@@ -159,3 +159,12 @@ This inventory is a starting point, **not completion of issue #120**. Do not clo
 - The static receipt guard checks the reservation/preflight/consent/budget/dispatch order, and unit tests validate preflight receipt shape and privacy minimisation.
 
 This is a targeted improvement to the external-transfer path, not completion of issue #120. The full per-command authorization matrix, alternate IPC surfaces and platform-level evidence remain open.
+
+## 2026-12-09 selected-folder import capability refinement — PR #593
+
+- `folder_import::process_selected_folder` now uses a dedicated `file.import.selected` operation with an explicit CPU capability, 128 MiB minimum available-memory estimate and 60-second policy budget. This separates the pathless, analysis-only import from the model-backed `document.summarize` capability.
+- When the user does not select a model, the command uses the bounded OS-only selected-folder capability snapshot and does not probe Ollama. When a model is explicitly selected, the command uses the bounded full snapshot and derives Ollama availability from that same snapshot rather than issuing a second health request.
+- The command obtains a fresh capability snapshot again after the native folder picker and before the first selected-folder read. A missing, unavailable or duplicate Ollama capability never enables summarization; a missing CPU/import capability prevents traversal.
+- The command still accepts no webview-supplied path, keeps the native picker as the scope boundary, and uses bounded no-follow traversal, cancellation and metadata-only receipts. The feature does not start a runtime, download a model, or send content to cloud.
+- The new source-order checker requires the initial and post-picker capability probes to use the same model-aware helper and pins the dedicated operation ID. Unit tests cover analysis-only runtime independence and fail-closed handling of missing/duplicate capability evidence.
+- This is an implementation/CI candidate, not a completed end-to-end user workflow. Exact-head hosted checks must be rerun after any branch update; Windows/Linux/macOS device verification and independent review remain outstanding.
