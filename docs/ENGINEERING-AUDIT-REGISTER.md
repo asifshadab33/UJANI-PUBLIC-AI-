@@ -1,7 +1,7 @@
 # UJANI Engineering Audit & Implementation Register
 
 **Canonical cross-project register**  
-**Last reconciled:** 5 December 2026  
+**Last reconciled:** 9 December 2026  
 **Canonical location:** `UJANI-PUBLIC-AI-/docs/ENGINEERING-AUDIT-REGISTER.md`  
 **Companion:** UJANI Enterprise AI `docs/ENGINEERING-AUDIT-REGISTER.md` points here and records Enterprise-specific evidence locally.
 
@@ -1264,3 +1264,36 @@ All seven Enterprise PRs above remain unmerged. Exact-head hosted CI success is 
 - Public: exact-head checks for #580, #582 and register #583 passed as listed; unsigned preview installer jobs were skipped. Public #120 and #70 remain open. No installed-device PDF/freeze/recovery pass, complete IPC authorization pass, signing approval or release readiness is claimed.
 - Enterprise: exact-head checks for #435–#441 passed as listed, with #441 still draft and stacked on #437. #353/#356 remain open. No live customer OIDC/JWKS, production PostgreSQL service deployment, KMS/HSM, independent monotonic anchor, backup/restore drill, fleet/agent execution or customer-lab sign-off is claimed.
 - Register discipline: update this register after every meaningful code change, PR closure/merge/rebase, exact-head CI result, regression, dependency finding, decision or blocked external integration. Every entry must distinguish code present, automated checks, platform verification, human verification, integration verification and release readiness. A merged PR is not equivalent to a completed product capability.
+
+
+## 5. Live reconciliation — 9 December 2026
+
+Evidence was re-read from the live default branches and open pull requests. This section records repository state, not an assertion that open work is integrated.
+
+### Public AI
+
+- Default branch: `main`; exact head `f300f2510810e1abfa34c1a5a4a7f59c4a72fe8c`.
+- The current main head includes bounded in-memory IPC payload checks. The default branch remains unprotected (GitHub reports protection disabled and no required status checks), so repository governance is still a release-control gap.
+- Issue [#120](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/issues/120) remains open. The command inventory and static parity guards are present, but they do not establish complete per-command runtime authorization, alternate-invocation coverage or installed-device behavior.
+- High-priority open implementation PRs, all separate from main until merged:
+  - [#591](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/591), head `d4d44a4ff812d5ac153df41cd446752dd2962c3c`: denied peer-preview IPC dispatch is blocked before handler side effects; the PR records exact-head hosted checks green, but independent review and merge are not recorded.
+  - [#592](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/592), head `0c9f1de20bb418ed0902672b133e21cbe192574e`: receipt metadata minimisation and reservation ordering; exact-head hosted checks are recorded green; independent review and merge remain outstanding.
+  - [#594](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/594), head `f57495c3a8499e10ea28d21150e6a2b39643bf47`: history listing/maintenance offloaded from runtime threads; exact-head hosted checks are recorded green; physical responsiveness testing and review remain outstanding.
+  - [#595](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/595), head `71a7baa54dbb832d66d557be3a5928460e19c6d2`: model-pull progress parsing regressions; exact-head hosted checks are recorded green; independent review remains outstanding.
+  - [#590](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/590), head `f3534c3fa22530c4b5765d5b2eeae14631624a73`: PDF capability reports fail closed where platform isolation is unavailable; hosted checks are recorded green, but installed-package and device isolation evidence remains NOT RUN.
+- Main-head workflow evidence: the latest listed CI, CodeQL, SBOM and installer-audit runs are associated with PR branches, not the current main SHA. They must not be counted as main-head verification. No local Rust/Cargo execution or physical-device verification was available in this session.
+- Immediate Public order: (1) independent review/integration of the non-conflicting security/reliability PRs in dependency order; (2) continue #120 with a complete command-by-command authorization and denial-before-side-effect matrix; (3) close Ollama request/pull edge cases and lockfile advisories; (4) PDF OS-enforced isolation and filesystem/device verification; (5) installed-app navigation, cancellation and freeze recovery. Keep PDF extraction unavailable wherever isolation is not proven.
+
+### Enterprise AI coordination snapshot
+
+- Default branch: `main`; exact head `f008dbb45f2d0138cc64872cb883aac32b58fa71`.
+- The latest visible control-plane, CodeQL, SBOM and dependency-audit runs are attached to PR #454 head `8ba05cc77110e8dff42838cc93d6c61a1113747a`, not Enterprise main. Those runs were still in progress/queued at this snapshot; do not transfer them to main.
+- [#455](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/455) adds a least-privilege OIDC membership resolver, but production IdP integration and authoritative membership service evidence remain a gate. [#451](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/451) is a draft async tenant transaction boundary; it is not proof of a deployed customer-hosted service.
+- Enterprise's urgent next blockers remain a real authenticated customer-hosted service, server-derived tenant/role context, authoritative identity membership, transactionally durable audit/consent/lease state, and production key custody. Remote execution and collective response remain disabled.
+
+### Evidence classification
+
+- **Implemented:** source changes present on a branch or default branch, as explicitly identified above.
+- **CI-verified:** only where exact-head hosted workflow completion is recorded on the named PR head.
+- **Integration-verified / Device-verified:** not inferred from source guards or hosted CI; these remain open unless separately evidenced.
+- **Release-ready:** not asserted for either repository.
