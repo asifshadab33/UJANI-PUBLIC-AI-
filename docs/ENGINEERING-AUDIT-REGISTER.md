@@ -2561,3 +2561,10 @@ PR #595's `ollama.rs` change is otherwise a separate implementation path, but it
 - The guard now requires: download preflight; Fortress/Smart mode restrictions; active-task registration; native consent; explicit denial handling; cancellation check; pending-receipt flush; durable receipt-slot reservation; Ollama pull; and outcome receipt persistence, in that order.
 - This closes a specific source-regression gap in issue #120 for model-download authorization and receipt ordering. It is not the full command-by-command authorization audit, and the static guard is not a substitute for runtime consent/receipt durability testing.
 - Commit: `e9a27144fb18e37960c77db0c050164e4a9fb441` on PR #591. Exact-head CI, IPC manifest parity, CodeQL, SBOM and platform checks were queued/in progress at register update; no pass claimed.
+
+
+#### Public PR #591 exact-head CI refresh — 9 December 2026
+
+- Current code head remains `e9a27144fb18e37960c77db0c050164e4a9fb441`.
+- Security-sensitive change watch and SBOM completed successfully. Android native compatibility and filesystem handle-race matrix were still running; core UJANI CI, CodeQL and native IPC manifest parity were queued. Unsigned preview installer workflow was skipped by design.
+- The new model-download receipt-order guard has not yet been marked CI-verified; wait for the parity/core checks to complete.
