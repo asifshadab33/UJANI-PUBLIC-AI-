@@ -262,14 +262,20 @@ mod ipc_origin_gate_tests {
     }
 
     #[test]
-    fn untrusted_origin_denies_registered_command_before_handler_side_effects() {
-        let mut handler_invoked = false;
-        let result = dispatch_registered_if_ipc_trusted(
-            "execute_cloud_ai_task", true, false, false, false,
-            || handler_invoked = true,
-        );
-        assert_eq!(result, Err(IpcDispatchDenial::UntrustedWindowOrOrigin));
-        assert!(!handler_invoked);
+    fn untrusted_window_or_origin_denies_before_handler_side_effects() {
+        for (trusted_window, trusted_origin) in [(false, true), (true, false), (false, false)] {
+            let mut handler_invoked = false;
+            let result = dispatch_registered_if_ipc_trusted(
+                "execute_cloud_ai_task",
+                trusted_window,
+                trusted_origin,
+                false,
+                false,
+                || handler_invoked = true,
+            );
+            assert_eq!(result, Err(IpcDispatchDenial::UntrustedWindowOrOrigin));
+            assert!(!handler_invoked);
+        }
     }
 
     #[test]
