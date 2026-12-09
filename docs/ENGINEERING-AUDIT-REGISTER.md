@@ -2487,3 +2487,13 @@ Still open: Public #120 and #70; Public RustSec issue #542 and major migration #
 - Enterprise #457 exact head `960c390c82ba6c7c3383072b0f197e6a2b140802` and #458 exact head `c081aeb6c15e76ce7c4eba2cc807f938244ad2e2`: all 12 checks passed on each head. #457 adds the Public local-only v2 fixture and validator parity; #458 asserts no-store/cache/CSP/nosniff/referrer/Vary protections on success, 401, 404 and service-error responses. Both remain drafts and carry duplicate lockfile hunks.
 - Enterprise #455 latest head is `d3e2855818e0bd6a36f1310b2b577f71f3a55b7f`; it includes the strict OIDC issuer authority validator and negative cases. Latest exact-head poll: one completed success, two in progress and nine queued. No failure observed; CI is not complete.
 - No merges or releases. All PRs without independent review remain unmerged. Unsigned installer CI is not production signing.
+
+
+### Release-readiness refresh — 9 December 2026
+
+- Public #591 exact head `d4d44a4ff812d5ac153df41cd446752dd2962c3c`: all currently reported workflows completed successfully, including UJANI CI, CodeQL, SBOM, Android compatibility, IPC manifest parity, filesystem handle-race regression, installer-size audit and security-change watch. Unsigned-preview installer workflow is skipped by design. No independent review is recorded; do not merge until reviewed.
+- Public #590 exact head `f3534c3fa22530c4b5765d5b2eeae14631624a73`: required automated workflows completed successfully; unsigned-preview installer workflow skipped. Physical Linux PDF isolation/device verification and independent review remain outstanding. Windows/macOS PDF extraction remains explicitly unavailable pending worker isolation.
+- Public #592 exact head `0c9f1de20bb418ed0902672b133e21cbe192574e`: CI, CodeQL, SBOM, Android, IPC parity, handle-race and security-watch workflows passed. Installer-size audit: Linux and macOS builds passed; Windows build was still running at this refresh. Keep draft until all platform jobs finish and review occurs.
+- Public #593 exact head `df9afd379fd535efee1a4c39c7073ca907de59d1` is current against main SHA `f300f2510810e1abfa34c1a5a4a7f59c4a72fe8c`, but diverges from #592 (22 commits ahead / 37 behind #592 head) and both change `folder_import.rs`. #593 also contains duplicate lockfile hunks. Do not merge before #592; then rebase/reconcile and rerun full CI.
+- Public #595 exact head `71a7baa54dbb832d66d557be3a5928460e19c6d2`: all reported workflows passed except unsigned-preview installer matrix, which is skipped. No independent review is recorded.
+- No Public PR was merged; no release or signed installer was published. All green CI results are commit-specific and do not replace reviewer or physical-device verification.
