@@ -2575,3 +2575,9 @@ PR #595's `ollama.rs` change is otherwise a separate implementation path, but it
 - PR #591 exact head `e9a27144fb18e37960c77db0c050164e4a9fb441`: UJANI CI, CodeQL, SBOM, Android native compatibility, native IPC manifest parity, filesystem handle-race regression, installer-size audit and security-sensitive change watch all passed. Unsigned preview installer skipped by design.
 - PR #591 remains unmerged and requires independent review. Issue #120's full command-by-command capability/consent audit and runtime/device/XSS verification remain open; passing CI does not prove end-to-end runtime security.
 - Related open Public PRs have overlapping source/lockfile areas (notably #590–#595); retain the previously documented integration order and do not merge duplicate lockfile hunks without rebasing and exact-head CI.
+
+## 9 December 2026 — follow-up checker hardening
+
+- Public PR #591 now includes commit `3cb9a927d7f8a84179d0218493755c5e821825f1`: removed a duplicate `("lib.rs", "pull_ollama_model")` key from `REQUIRED_POLICY_MARKERS`. The duplicate key had silently overwritten the longer model-download preflight marker tuple in Python. Added an AST-based self-check that rejects duplicate literal dictionary keys before the receipt/policy checks execute.
+- New exact-head workflows were triggered for #591. Android compatibility and installer-size audit were in progress; SBOM, IPC manifest parity, filesystem race tests and CodeQL were queued at register time. No passing result is claimed for this new head yet. The earlier head's checks remain green but do not validate this follow-up commit.
+- This is a checker-coverage correction, not evidence that all model-download runtime paths have been independently exercised. Keep #120's handler-by-handler and real-device validation open.
