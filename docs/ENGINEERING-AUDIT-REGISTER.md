@@ -1321,3 +1321,7 @@ Evidence was re-read from the live default branches and open pull requests. This
 ### Public #599 lint finding and correction — 9 December 2026
 - First refreshed exact-head lint run on `fcb82d84029a509d972886c3319aa263e0d1bcf8` failed to compile the new async gate tests: `std::cell::Cell` is not Sync and the async dispatch future is required to be Send. The production helper's Send bounds were retained; weakening them would hide a real async-runtime constraint.
 - Corrected the tests to use `AtomicBool` and `AtomicUsize` with sequentially consistent operations. Fix commit: `3eb95560882afcb178a6329e0ffeb4ab042dd5e2`. New exact-head CI is required; no test pass is claimed until the rerun completes.
+
+
+### Public #599 second exact-head correction — 9 December 2026
+- Commit `3eb95560882afcb178a6329e0ffeb4ab042dd5e2` replaces the async test's `Cell` counters with `AtomicBool` and `AtomicUsize`, retaining the Send bounds required by the Tauri async command runtime. The previous failure was a test-only Sync/Send compile error, not a policy-gate failure. Fresh exact-head workflow checks on this commit are queued/in progress; no pass is claimed yet.
