@@ -67,7 +67,7 @@ REQUIRED_POLICY_MARKERS = {
         'require_local_operation(&snapshot, "document.summarize", &mode)?;',
         "plan_task_graph(&graph, &mode, snapshot.available_memory_mb, &snapshot.capabilities)",
         "let plan_accepted = plan.accepted;",
-        "dispatch_document_workflow_after_preflight(plan_accepted, &plan_reason",
+        "dispatch_document_workflow_after_preflight(&token, plan_accepted, &plan_reason",
         "local_document_receipt_context(",
         "run_managed_task_registered(",
     ),
@@ -150,6 +150,7 @@ REQUIRED_POLICY_MARKERS = {
 
 REQUIRED_ORDERED_MARKERS = {
     ("lib.rs", "dispatch_document_workflow_after_preflight"): (
+        "ensure_task_not_cancelled(token)?;",
         "if !accepted",
         "dispatch().await",
     ),
