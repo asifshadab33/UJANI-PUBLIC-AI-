@@ -735,9 +735,9 @@
       "status": "peer-preview only; full review pending",
       "caller": "Registered Tauri frontend IPC command; alternate/native invocation surfaces have not yet been independently audited.",
       "data_classification": "Treat caller-supplied content as untrusted. The shared DataClass policy field is not yet propagated as a trusted, user-selected classification across all native routes.",
-      "consent": "Local state mutation; any required native confirmation is described in boundary. Command-specific elevation/confirmation and revocation semantics still require review.",
+      "consent": "Fresh native Yes/No confirmation names the peer label and SHA-256 fingerprint; decline/cancel or the 120-second timeout returns before receipt reservation or SQLite mutation. This explicitly authorizes local enrollment only, not network discovery or task dispatch.",
       "cancellation": "Short local transaction or key operation; cancellation semantics are not a substitute for transaction rollback.",
-      "resource_limits": "Validate identifiers, schema and storage bounds before mutation; command-specific numeric limits require review.",
+      "resource_limits": "Peer fingerprint must be exactly 64 hexadecimal characters; Ed25519 public key must decode to 32 bytes and its SHA-256 must match the fingerprint; label must be 1–64 printable characters. One SQLite upsert is performed after confirmation.",
       "failure_mode": "Fail closed on invalid input, storage/receipt reservation failure or policy-store error; atomicity across OS vault and SQLite is not claimed."
     },
     "security_store::revoke_trusted_peer": {
@@ -751,9 +751,9 @@
       "status": "peer-preview only; full review pending",
       "caller": "Registered Tauri frontend IPC command; alternate/native invocation surfaces have not yet been independently audited.",
       "data_classification": "Treat caller-supplied content as untrusted. The shared DataClass policy field is not yet propagated as a trusted, user-selected classification across all native routes.",
-      "consent": "Local state mutation; any required native confirmation is described in boundary. Command-specific elevation/confirmation and revocation semantics still require review.",
+      "consent": "Fresh native Yes/No confirmation identifies the trusted peer fingerprint; decline/cancel or the 120-second timeout returns before receipt reservation or database access. Approval revokes only the selected local peer record.",
       "cancellation": "Short local transaction or key operation; cancellation semantics are not a substitute for transaction rollback.",
-      "resource_limits": "Validate identifiers, schema and storage bounds before mutation; command-specific numeric limits require review.",
+      "resource_limits": "Accepts one 64-character hexadecimal peer fingerprint; parameterized UPDATE changes at most one active trusted_peers row. SQLite receipt-backed local mutation; no network action.",
       "failure_mode": "Fail closed on invalid input, storage/receipt reservation failure or policy-store error; atomicity across OS vault and SQLite is not claimed."
     },
     "security_store::list_trusted_peers": {
@@ -783,9 +783,9 @@
       "status": "peer-preview only; full review pending",
       "caller": "Registered Tauri frontend IPC command; alternate/native invocation surfaces have not yet been independently audited.",
       "data_classification": "Treat caller-supplied content as untrusted. The shared DataClass policy field is not yet propagated as a trusted, user-selected classification across all native routes.",
-      "consent": "Local state mutation; any required native confirmation is described in boundary. Command-specific elevation/confirmation and revocation semantics still require review.",
+      "consent": "No separate confirmation is requested: authorization is the active enrolled peer's Ed25519 signature over a recipient-bound envelope, registered operation and requested scopes. Verification rejects revoked/unregistered peers, wrong recipient, expired/replayed envelopes and payload digest mismatch before nonce claim; it does not authorize transport or execution.",
       "cancellation": "Short local transaction or key operation; cancellation semantics are not a substitute for transaction rollback.",
-      "resource_limits": "Validate identifiers, schema and storage bounds before mutation; command-specific numeric limits require review.",
+      "resource_limits": "Peer fingerprint is 64 hexadecimal characters; payload is capped at 10 MiB. Signature, registered operation, recipient identity, payload digest, expiry and nonce are checked in one SQLite IMMEDIATE transaction; only a valid nonce is claimed.",
       "failure_mode": "Fail closed on invalid input, storage/receipt reservation failure or policy-store error; atomicity across OS vault and SQLite is not claimed."
     },
     "device_identity::get_or_create_device_identity": {
@@ -799,9 +799,9 @@
       "status": "peer-preview only; full review pending",
       "caller": "Registered Tauri frontend IPC command; alternate/native invocation surfaces have not yet been independently audited.",
       "data_classification": "Treat caller-supplied content as untrusted. The shared DataClass policy field is not yet propagated as a trusted, user-selected classification across all native routes.",
-      "consent": "Local state mutation; any required native confirmation is described in boundary. Command-specific elevation/confirmation and revocation semantics still require review.",
+      "consent": "Creates or loads this device's local Ed25519 identity in the OS credential vault. No separate confirmation is requested for first-use local identity creation; the private key is not returned to the caller and no peer enrollment or network transfer occurs.",
       "cancellation": "Short local transaction or key operation; cancellation semantics are not a substitute for transaction rollback.",
-      "resource_limits": "Validate identifiers, schema and storage bounds before mutation; command-specific numeric limits require review.",
+      "resource_limits": "Uses one 32-byte OS-random Ed25519 seed, stored as a base64 credential in the OS vault; returns only the derived device fingerprint and public key. Does not accept caller-supplied key material.",
       "failure_mode": "Fail closed on invalid input, storage/receipt reservation failure or policy-store error; atomicity across OS vault and SQLite is not claimed."
     },
     "device_identity::rotate_device_identity": {
@@ -815,9 +815,9 @@
       "status": "peer-preview only; full review pending",
       "caller": "Registered Tauri frontend IPC command; alternate/native invocation surfaces have not yet been independently audited.",
       "data_classification": "Treat caller-supplied content as untrusted. The shared DataClass policy field is not yet propagated as a trusted, user-selected classification across all native routes.",
-      "consent": "Local state mutation; any required native confirmation is described in boundary. Command-specific elevation/confirmation and revocation semantics still require review.",
+      "consent": "Fresh native Yes/No confirmation identifies the current fingerprint and warns that peers must re-enrol the new identity; decline/cancel or the 120-second timeout returns before receipt reservation or key mutation. A locked recheck rejects a changed current identity.",
       "cancellation": "Short local transaction or key operation; cancellation semantics are not a substitute for transaction rollback.",
-      "resource_limits": "Validate identifiers, schema and storage bounds before mutation; command-specific numeric limits require review.",
+      "resource_limits": "Generates one 32-byte OS-random Ed25519 seed and stores it in the OS credential vault; the receipt contains only the new fingerprint/public key. A single serialized local-state operation is performed after confirmation.",
       "failure_mode": "Fail closed on invalid input, storage/receipt reservation failure or policy-store error; atomicity across OS vault and SQLite is not claimed."
     },
     "device_identity::sign_peer_task_envelope": {
