@@ -2513,3 +2513,12 @@ Still open: Public #120 and #70; Public RustSec issue #542 and major migration #
 - #592 all-platform installer-size jobs (Linux, Windows, macOS) passed. #593 remains draft and blocked on sequence: it overlaps #592 in folder-import code and must be rebased/reconciled after #592 integration, with duplicate lockfile hunks removed and full checks rerun.
 - Issue #120 remains open. #591 improves global IPC dispatch denial before handler invocation; it does not complete the full per-command capability/consent/receipt audit. Continue command-by-command review only after the P0 IPC boundary is independently reviewed and safely integrated.
 - Public remains a candidate for controlled test release only after review, integration, device verification and packaging gates. No merge, signed release or publication is claimed.
+
+
+### 9 December 2026 — Enterprise OIDC membership query consolidation
+
+- Enterprise PR [#455](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/455) now includes a narrow migration/query improvement at head `61b6e55800190f4086affe1b0609b61b5e9dc60c`: the authoritative membership resolver computes match cardinality and the selected tenant-local identity fields in one aggregate query, avoiding a second indexed membership lookup.
+- Added a static regression guard in `scripts/validate_customer_hosted_migration.py` requiring the aggregate query shape and rejecting the prior separate value-lookup shape.
+- Exact-head CI at this refresh: device-authority lease revocation and security-change watch passed; Enterprise CI, customer-hosted HTTP adapter, CodeQL, Rust dependency audit and SBOM were still running. No full green result is claimed for this SHA.
+- An earlier intermediate checker revision failed because its text matcher also matched the SELECT inside the aggregate subquery. The matcher was narrowed to the actual second-query assignment pattern and its source newline escaping was corrected. The failed intermediate run is superseded; current-head checks must finish before verification is claimed.
+- This remains a database resolver foundation, not an OIDC provider, production membership service or deployed control plane. No customer IdP/JWKS, production pool, TLS host, protected key custody or external anchor is claimed. PR #455 remains unmerged; remote execution and Collective Defence remain disabled.
