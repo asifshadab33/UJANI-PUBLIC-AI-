@@ -509,9 +509,9 @@
       "status": "native confirmation required before receipt reservation and cache mutation; declined/expired confirmation fails closed; full command denial matrix pending",
       "caller": "Registered Tauri frontend IPC command; alternate/native invocation surfaces have not yet been independently audited.",
       "data_classification": "Treat caller-supplied content as untrusted. The shared DataClass policy field is not yet propagated as a trusted, user-selected classification across all native routes.",
-      "consent": "Local state mutation; any required native confirmation is described in boundary. Command-specific elevation/confirmation and revocation semantics still require review.",
+      "consent": "Fresh native Yes/No confirmation is required before receipt reservation, SQLite open or deletion. The dialog states that only UJANI search results, recent-search history and approved folder-scope records are deleted; original files and models are untouched. Decline, cancellation or 120-second timeout returns without mutation.",
       "cancellation": "Short local transaction or key operation; cancellation semantics are not a substitute for transaction rollback.",
-      "resource_limits": "Validate identifiers, schema and storage bounds before mutation; command-specific numeric limits require review.",
+      "resource_limits": "Deletes only the three cache tables in one SQLite IMMEDIATE transaction; 3-second busy timeout. Cache storage is capped at 50 entries / 10 MiB, retention is 0, 7, 30 or 90 days, and no-result entries expire after 24 hours.",
       "failure_mode": "Fail closed on invalid input, storage/receipt reservation failure or policy-store error; atomicity across OS vault and SQLite is not claimed."
     },
     "history::get_task_history_settings": {
@@ -543,7 +543,7 @@
       "data_classification": "Treat caller-supplied content as untrusted. The shared DataClass policy field is not yet propagated as a trusted, user-selected classification across all native routes.",
       "consent": "Enabling requires native OS confirmation explaining local AES-256-GCM encryption, OS-vault key custody, 30-day retention, 100-entry cap and no cloud transfer; disabling remains direct.",
       "cancellation": "Short local transaction or key operation; cancellation semantics are not a substitute for transaction rollback.",
-      "resource_limits": "Validate identifiers, schema and storage bounds before mutation; command-specific numeric limits require review.",
+      "resource_limits": "Prompt input max 32 KiB; output input max 2 MiB; stored output max 64 KiB; maximum 100 entries with 30-day retention; SQLite busy timeout 3 seconds. Enabling is a native-consent-gated local operation; disabling is immediate.",
       "failure_mode": "Fail closed on invalid input, storage/receipt reservation failure or policy-store error; atomicity across OS vault and SQLite is not claimed."
     },
     "history::save_task_history": {
@@ -589,9 +589,9 @@
       "status": "native confirmation required before receipt reservation and selected-entry deletion; declined/expired confirmation fails closed; full command denial matrix pending",
       "caller": "Registered Tauri frontend IPC command; alternate/native invocation surfaces have not yet been independently audited.",
       "data_classification": "Treat caller-supplied content as untrusted. The shared DataClass policy field is not yet propagated as a trusted, user-selected classification across all native routes.",
-      "consent": "Local state mutation; any required native confirmation is described in boundary. Command-specific elevation/confirmation and revocation semantics still require review.",
+      "consent": "The entry identifier must be positive before prompting. Fresh native Yes/No confirmation names the selected local history entry and explains that deletion is permanent and affects only that record. Decline, cancellation or 120-second timeout returns before receipt reservation or database access.",
       "cancellation": "Short local transaction or key operation; cancellation semantics are not a substitute for transaction rollback.",
-      "resource_limits": "Validate identifiers, schema and storage bounds before mutation; command-specific numeric limits require review.",
+      "resource_limits": "Accepts one positive signed 64-bit entry ID; performs one parameterized SQLite DELETE under the existing 3-second busy timeout. History is bounded to 100 entries and 30 days; no caller-supplied content or path is accepted.",
       "failure_mode": "Fail closed on invalid input, storage/receipt reservation failure or policy-store error; atomicity across OS vault and SQLite is not claimed."
     },
     "history::clear_task_history": {
@@ -605,9 +605,9 @@
       "status": "native confirmation required before receipt reservation and full history deletion; declined/expired confirmation fails closed; full command denial matrix pending",
       "caller": "Registered Tauri frontend IPC command; alternate/native invocation surfaces have not yet been independently audited.",
       "data_classification": "Treat caller-supplied content as untrusted. The shared DataClass policy field is not yet propagated as a trusted, user-selected classification across all native routes.",
-      "consent": "Local state mutation; any required native confirmation is described in boundary. Command-specific elevation/confirmation and revocation semantics still require review.",
+      "consent": "Fresh native Yes/No confirmation explains that all locally saved UJANI task history will be permanently deleted, while original files, models and other application data remain untouched. Decline, cancellation or 120-second timeout returns before receipt reservation or database access.",
       "cancellation": "Short local transaction or key operation; cancellation semantics are not a substitute for transaction rollback.",
-      "resource_limits": "Validate identifiers, schema and storage bounds before mutation; command-specific numeric limits require review.",
+      "resource_limits": "Deletes rows from the task_history table only; no caller-supplied content or path is accepted. SQLite busy timeout is 3 seconds; the store is bounded to 100 entries and 30-day retention.",
       "failure_mode": "Fail closed on invalid input, storage/receipt reservation failure or policy-store error; atomicity across OS vault and SQLite is not claimed."
     },
     "security_store::verify_execution_receipt_ledger": {
@@ -669,9 +669,9 @@
       "status": "Source-reviewed: increases require fresh native confirmation bound to the previous and requested limits; decline returns before receipt reservation and database write; static ordered-marker guard added; full command-level denial matrix remains pending.",
       "caller": "Registered Tauri frontend IPC command; alternate/native invocation surfaces have not yet been independently audited.",
       "data_classification": "Treat caller-supplied content as untrusted. The shared DataClass policy field is not yet propagated as a trusted, user-selected classification across all native routes.",
-      "consent": "Local state mutation; any required native confirmation is described in boundary. Command-specific elevation/confirmation and revocation semantics still require review.",
+      "consent": "Increasing the daily BYOK cloud-token allowance requires fresh native confirmation bound to the previously observed and requested new limits. The dialog explains that a higher allowance can permit more external-provider requests and charges; it sends no prompt or credential. Decline or stale concurrent state prevents the receipt-backed settings mutation. Decreases do not require elevation but cannot go below today's already reserved tokens.",
       "cancellation": "Short local transaction or key operation; cancellation semantics are not a substitute for transaction rollback.",
-      "resource_limits": "Validate identifiers, schema and storage bounds before mutation; command-specific numeric limits require review.",
+      "resource_limits": "Daily token allowance must be 10,000–5,000,000 tokens; it cannot be reduced below today's reserved tokens. The immediate SQLite transaction rechecks the previous and requested values; database busy timeout is 3 seconds. This is a token allowance, not a monetary spending cap.",
       "failure_mode": "Fail closed on invalid input, storage/receipt reservation failure or policy-store error; atomicity across OS vault and SQLite is not claimed."
     },
     "get_security_provider_status": {
