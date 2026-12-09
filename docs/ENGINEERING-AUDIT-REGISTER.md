@@ -1325,3 +1325,25 @@ Evidence was re-read from the live default branches and open pull requests. This
 
 ### Public #599 second exact-head correction — 9 December 2026
 - Commit `3eb95560882afcb178a6329e0ffeb4ab042dd5e2` replaces the async test's `Cell` counters with `AtomicBool` and `AtomicUsize`, retaining the Send bounds required by the Tauri async command runtime. The previous failure was a test-only Sync/Send compile error, not a policy-gate failure. Fresh exact-head workflow checks on this commit are queued/in progress; no pass is claimed yet.
+
+
+## Implementation continuation — 9 December 2026 (19:18 IST)
+
+### Public AI — document workflow dispatch safety
+- Existing PR #599 branch `security/document-workflow-lazy-dispatch-guard-20261209` advanced to `0c925ee0b9ee1200a87e94f6e6df79e28f5c3dde`. Added `ensure_task_not_cancelled(&token)?` after task-graph planning and immediately before the lazy dispatch gate. Extended the source-order regression guard so future edits cannot move receipt reservation/managed dispatch ahead of the cancellation check. This is local-only; it adds no cloud, peer or remote execution.
+- Exact-head workflows: SBOM, native IPC manifest parity and security-sensitive change watch passed; CodeQL, UJANI CI and installer audit were queued/in progress. Android arm64 APK first attempt failed while Gradle fetched Kotlin 2.3.21 artifacts because Maven Central returned HTTP 429. The failed Android job was re-run; do not classify the Android build as passing until the retry completes. This is an external repository rate-limit event, not a proven Rust/Kotlin source failure.
+- PR #599 remains draft. No local Cargo run or physical-device verification is claimed.
+
+### Public AI — issue #120 and dependency audit
+- PR #597's command-specific peer/device audit specificity work is now reflected in current Public `main` at `0b6307ec8c9a80da4cabc4b501c31bd71ca4f02a`; current main Cargo.lock contains serde_json 1.0.157. The historical scheduled RustSec failure was against the older `f300f251...` main and serde_json 1.0.154; obtain a fresh audit against current main before claiming current-main CI verification.
+- Issue #120 remains open. PR #599 adds one fixed document workflow guard only; PR #591 is the separate peer-command denial-before-handler change. Continue handler-specific behavioral tests and preserve separation between read, local mutation, native consent, external transfer and peer-preview operations.
+
+### Enterprise integration status
+- Enterprise PR #451 merged at `0a208447f121de7c785bde2bfe08471314944eb1` after all 13 observed exact-head checks passed, including PostgreSQL 16/17 isolation, HTTP adapter, CodeQL, RustSec and SBOM. It integrates a provider-neutral async tenant transaction boundary, not a production database service.
+- Enterprise PR #453 new head `ccc43ad9e70b5fe9581c57b0ec8995e3d558a2f1` enforces the 15-minute maximum model inventory freshness ceiling and tests the exact boundary and widening rejection. Enterprise CI/HTTP adapter/SBOM passed; CodeQL/RustSec were still running at this update.
+- Enterprise PR #455 was rebased after #451 merged; new head `a560245e7a7d88e1fa350e8f9a4ed49bfb6817d6`. It contains the authoritative OIDC membership resolver and restricted PostgreSQL pre-tenant lookup migration/tests. Exact-head CI was queued/in progress; old-head results do not verify this SHA.
+- Existing Enterprise SQL migrations already implement transactional telemetry/admission and lease lifecycle operations with PostgreSQL concurrency tests. A deployed authenticated customer-hosted service adapter remains unfinished. Operator console remains read-only and labels demo records synthetic until service data exists.
+
+### Cross-project compatibility
+- Shared model/runtime inventory v2 and task-contract v1 remain unchanged in this run. No breaking shared schema/API changes were made. Public remains independently usable; Enterprise does not become a runtime dependency of Public.
+- Remote execution, model downloads, autonomous firewall/containment actions and collective defence remain disabled unless the separately defined trust and dual-consent gates are proven.
