@@ -2568,3 +2568,10 @@ PR #595's `ollama.rs` change is otherwise a separate implementation path, but it
 - Current code head remains `e9a27144fb18e37960c77db0c050164e4a9fb441`.
 - Security-sensitive change watch and SBOM completed successfully. Android native compatibility and filesystem handle-race matrix were still running; core UJANI CI, CodeQL and native IPC manifest parity were queued. Unsigned preview installer workflow was skipped by design.
 - The new model-download receipt-order guard has not yet been marked CI-verified; wait for the parity/core checks to complete.
+
+## 9 December 2026 — open PR and functioning audit
+
+- Live GitHub search returned 22 open pull requests in UJANI Public AI at this audit; 4 are drafts. This is an open-PR count, not a merge-ready count.
+- PR #591 exact head `e9a27144fb18e37960c77db0c050164e4a9fb441`: UJANI CI, CodeQL, SBOM, Android native compatibility, native IPC manifest parity, filesystem handle-race regression, installer-size audit and security-sensitive change watch all passed. Unsigned preview installer skipped by design.
+- PR #591 remains unmerged and requires independent review. Issue #120's full command-by-command capability/consent audit and runtime/device/XSS verification remain open; passing CI does not prove end-to-end runtime security.
+- Related open Public PRs have overlapping source/lockfile areas (notably #590–#595); retain the previously documented integration order and do not merge duplicate lockfile hunks without rebasing and exact-head CI.
