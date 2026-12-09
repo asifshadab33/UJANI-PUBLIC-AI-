@@ -1085,10 +1085,8 @@ async fn execute_document_workflow(
   return Err(format!("Workflow preflight rejected execution: {}", plan.reason));
  }
  let language = translation_language.as_deref().unwrap_or("");
- let receipt = local_receipt_context(
-  "document.workflow",
-  &model,
-  &[file_name.as_bytes(), content.as_bytes(), mode.as_bytes(), language.as_bytes()],
+ let receipt = local_document_receipt_context(
+  "document.workflow", &model, &mode, content.len(), language,
  )?;
  let progress_app = app.clone();
  let progress_task_id = task_id.clone();
@@ -1205,7 +1203,16 @@ async fn execute_cloud_ai_task(
    )),
   };
   if active.contains_key(&task_id) {
-   return Err("Task identifier is already active.".into());
+   // A receipt slot was reserved before policy evaluation. Consume it with a
+   // metadata-only failure receipt rather than leaking an unresolved reservation.
+   drop(active);
+   return Err(record_cloud_preflight_outcome(
+    receipt_slot,
+    &task_id,
+    started_at_unix_ms,
+    ExecutionOutcome::Failed,
+    "Task identifier is already active.".into(),
+   ));
   }
   active.insert(task_id.clone(), token.clone());
  }
@@ -2182,9 +2189,26 @@ mod cloud_preflight_receipt_tests {
     }
 }
 
-/// Execute one local persistent-state mutation only after reserving its audit slot.
-/// The callback must use a transaction and return metadata bytes, never source content.
-pub(crate) fn with_local_state_receipt<T, F>(
+/// Reserve durable receipt capacity before allowing a local persistent-state mutation.
+/// The operation closure is never invoked if reservation fails; its result is retained
+/// so callers can persist a completed or failed outcome against the reservation.
+type ReceiptExecutionOutcome<T> = Result<(T, Vec<u8>), String>;
+type ReceiptReservationResult<R, T> = Result<(R, ReceiptExecutionOutcome<T>), String>;
+
+fn run_after_receipt_reservation<R, T, Reserve, Execute>(
+    reserve: Reserve,
+    execute: Execute,
+) -> ReceiptReservationResult<R, T>
+where
+    Reserve: FnOnce() -> Result<R, String>,
+    Execute: FnOnce() -> Result<(T, Vec<u8>), String>,
+{
+    let reservation = reserve()?;
+    let outcome = execute();
+    Ok((reservation, outcome))
+}
+
+fn with_local_state_receipt<T, F>(
     app: &AppHandle,
     operation_id: &'static str,
     input_metadata: &[u8],
@@ -2210,11 +2234,13 @@ where
             .map(|byte| format!("{byte:02x}"))
             .collect::<String>()
     );
-    let receipt_slot = security_store::reserve_execution_receipt_slot(app, &task_id)?;
+    let (receipt_slot, execution) = run_after_receipt_reservation(
+        || security_store::reserve_execution_receipt_slot(app, &task_id),
+        execute,
+    )?;
     if let Some(warning) = receipt_slot.archive_warning() {
         emit_task_progress(app, &task_id, "receipt_archive_warning", warning, 3);
     }
-    let execution = execute();
     let completed_at_unix_ms = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
@@ -2316,6 +2342,24 @@ fn local_receipt_context(
         model_id: model_id.to_string(),
         input_sha256: sha256_hex(&material),
     })
+}
+
+/// Build a document-operation receipt from non-content metadata only.
+/// Content bytes and filenames are intentionally excluded: hashing private or
+/// low-entropy documents can reveal equality/linkability even when bytes are not stored.
+fn local_document_receipt_context(
+    operation_id: &'static str,
+    model_id: &str,
+    mode: &str,
+    content_bytes: usize,
+    language: &str,
+) -> Result<LocalReceiptContext, String> {
+    let content_length = (content_bytes as u64).to_be_bytes();
+    local_receipt_context(
+        operation_id,
+        model_id,
+        &[mode.as_bytes(), &content_length, language.as_bytes()],
+    )
 }
 
 /// Runs a native task with cancellation, a hard wall-clock budget and a
@@ -2706,7 +2750,7 @@ mod managed_task_liveness_tests {
 
 #[cfg(test)]
 mod local_receipt_context_tests {
-    use super::local_receipt_context;
+    use super::{local_document_receipt_context, local_receipt_context};
 
     #[test]
     fn active_task_guard_cleans_registry_on_scope_exit() {
@@ -2720,6 +2764,26 @@ mod local_receipt_context_tests {
             assert!(control.active.lock().unwrap().contains_key("cancel-me"));
         }
         assert!(!control.active.lock().unwrap().contains_key("cancel-me"));
+    }
+
+    #[test]
+    fn document_receipts_do_not_hash_private_content_or_filenames() {
+        let first = local_document_receipt_context(
+            "document.summarize", "llama3.2", "smart", 64, "",
+        ).unwrap();
+        let same_shape_different_content = local_document_receipt_context(
+            "document.summarize", "llama3.2", "smart", 64, "",
+        ).unwrap();
+        let different_size = local_document_receipt_context(
+            "document.summarize", "llama3.2", "smart", 65, "",
+        ).unwrap();
+        let different_language = local_document_receipt_context(
+            "document.summarize", "llama3.2", "smart", 64, "hi",
+        ).unwrap();
+
+        assert_eq!(first.input_sha256, same_shape_different_content.input_sha256);
+        assert_ne!(first.input_sha256, different_size.input_sha256);
+        assert_ne!(first.input_sha256, different_language.input_sha256);
     }
 
     #[test]
@@ -2927,14 +2991,52 @@ fn request_task_cancellation(control: &TaskControlState, task_id: &str) -> Resul
     pending.insert(task_id.to_string(), now); Ok(true)
 }
 
+/// Invoke the acknowledgement only when cancellation was accepted.
+fn acknowledge_accepted_cancellation<F>(accepted: bool, acknowledge: F) -> bool
+where
+    F: FnOnce(),
+{
+    if accepted {
+        acknowledge();
+    }
+    accepted
+}
+
 /// Cancels a registered task and emits a metadata-only acknowledgement when accepted.
 #[tauri::command]
 fn cancel_active_task(app: AppHandle, control: State<'_, TaskControlState>, task_id: String) -> Result<bool, String> {
     let accepted = request_task_cancellation(&control, &task_id)?;
-    if accepted {
+    Ok(acknowledge_accepted_cancellation(accepted, || {
         emit_task_progress(&app, &task_id, "cancel_requested", "Cancellation request accepted.", 0);
+    }))
+}
+
+#[cfg(test)]
+mod cancellation_acknowledgement_tests {
+    use super::acknowledge_accepted_cancellation;
+    use std::cell::Cell;
+
+    #[test]
+    fn rejected_or_unknown_cancellation_never_emits_an_acknowledgement() {
+        let acknowledgements = Cell::new(0);
+        let accepted = acknowledge_accepted_cancellation(false, || {
+            acknowledgements.set(acknowledgements.get() + 1);
+        });
+
+        assert!(!accepted);
+        assert_eq!(acknowledgements.get(), 0);
     }
-    Ok(accepted)
+
+    #[test]
+    fn accepted_cancellation_emits_exactly_one_acknowledgement() {
+        let acknowledgements = Cell::new(0);
+        let accepted = acknowledge_accepted_cancellation(true, || {
+            acknowledgements.set(acknowledgements.get() + 1);
+        });
+
+        assert!(accepted);
+        assert_eq!(acknowledgements.get(), 1);
+    }
 }
 
 
@@ -2988,10 +3090,8 @@ async fn summarize_selected_text(
     ensure_task_not_cancelled(&token)?;
     require_local_operation(&snapshot, "document.summarize", &mode)?;
 
-    let receipt = local_receipt_context(
-        "document.summarize",
-        &model,
-        &[file_name.as_bytes(), content.as_bytes(), mode.as_bytes()],
+    let receipt = local_document_receipt_context(
+        "document.summarize", &model, &mode, content.len(), "",
     )?;
     run_managed_task_registered(
         app,
@@ -3034,10 +3134,8 @@ async fn process_selected_document(
     require_local_operation(&snapshot, "document.summarize", &mode)?;
 
     let language = translation_language.as_deref().unwrap_or("");
-    let receipt = local_receipt_context(
-        "document.summarize",
-        &model,
-        &[file_name.as_bytes(), content.as_bytes(), mode.as_bytes(), language.as_bytes()],
+    let receipt = local_document_receipt_context(
+        "document.summarize", &model, &mode, content.len(), language,
     )?;
     let progress_app = app.clone();
     let progress_task_id = task_id.clone();
@@ -3366,10 +3464,8 @@ async fn process_selected_pdf(
     ).await?;
 
     let language = translation_language.as_deref().unwrap_or("");
-    let receipt = local_receipt_context(
-        "pdf.extract_and_summarize",
-        &model,
-        &[file_name.as_bytes(), data.as_slice(), mode.as_bytes(), language.as_bytes()],
+    let receipt = local_document_receipt_context(
+        "pdf.extract_and_summarize", &model, &mode, data.len(), language,
     )?;
     let progress_app = app.clone();
     let progress_task_id = task_id.clone();
@@ -3412,10 +3508,8 @@ async fn translate_text_local(
     ensure_task_not_cancelled(&token)?;
     require_local_operation(&snapshot, "translate.text", &mode)?;
 
-    let receipt = local_receipt_context(
-        "translate.text",
-        &model,
-        &[text.as_bytes(), target_language.as_bytes(), mode.as_bytes()],
+    let receipt = local_document_receipt_context(
+        "translate.text", &model, &mode, text.len(), &target_language,
     )?;
     run_managed_task_registered(
         app,
@@ -3788,6 +3882,44 @@ pub fn run() {
 }
 
 #[cfg(test)]
+mod local_state_receipt_gate_tests {
+    use super::run_after_receipt_reservation;
+    use std::cell::Cell;
+
+    #[test]
+    fn receipt_reservation_failure_prevents_the_state_change_closure() {
+        let mutation_started = Cell::new(false);
+        let result = run_after_receipt_reservation(
+            || Err::<(), _>("receipt store unavailable".to_string()),
+            || {
+                mutation_started.set(true);
+                Ok::<_, String>(((), Vec::new()))
+            },
+        );
+
+        assert_eq!(result.unwrap_err(), "receipt store unavailable");
+        assert!(!mutation_started.get());
+    }
+
+    #[test]
+    fn reserved_state_change_runs_once_and_preserves_failure_for_receipt_recording() {
+        let calls = Cell::new(0);
+        let (reservation, outcome) = run_after_receipt_reservation(
+            || Ok::<_, String>("reserved-slot"),
+            || {
+                calls.set(calls.get() + 1);
+                Err::<((), Vec<u8>), _>("state transaction failed".to_string())
+            },
+        )
+        .expect("reservation succeeds");
+
+        assert_eq!(reservation, "reserved-slot");
+        assert_eq!(calls.get(), 1);
+        assert_eq!(outcome.unwrap_err(), "state transaction failed");
+    }
+}
+
+#[cfg(test)]
 mod pending_receipt_retry_tests {
     use super::{next_receipt_retry_attempt, MAX_RECEIPT_RETRY_ATTEMPTS};
 
@@ -4058,5 +4190,42 @@ mod configured_dev_authority_validation_tests {
         ] {
             assert_eq!(configured_dev_authority(host), None, "accepted invalid host: {host}");
         }
+    }
+}
+
+
+#[cfg(test)]
+mod cloud_dispatch_boundary_tests {
+    const SOURCE: &str = include_str!("lib.rs");
+
+    #[test]
+    fn cloud_transfer_requires_receipt_policy_validation_and_native_consent_before_dispatch() {
+        let start = SOURCE
+            .find("async fn execute_cloud_ai_task(")
+            .expect("cloud command must exist");
+        let tail = &SOURCE[start..];
+        let end = tail
+            .find("\n#[tauri::command]")
+            .expect("cloud command must end before the next Tauri command");
+        let command = &tail[..end];
+        let markers = [
+            "reserve_execution_receipt_slot(&app, &task_id)?",
+            "evaluate_registered_external_transfer(",
+            "cloud_gateway::validate_request(",
+            "native_consent::confirm_native(",
+            "reserve_cloud_tokens(&app, prompt.len(), 8_192)",
+            "cloud_gateway::execute(",
+        ];
+        let mut previous = 0;
+        for marker in markers {
+            let offset = command[previous..]
+                .find(marker)
+                .unwrap_or_else(|| panic!("expected {marker:?} after byte {previous}"));
+            previous += offset + marker.len();
+        }
+        assert!(command.contains("GateDecision::RequireReview"));
+        assert!(command.contains("GateDecision::Deny"));
+        assert!(command.contains("No provider request was dispatched"));
+        assert!(command.contains("dispatch_started = true"));
     }
 }

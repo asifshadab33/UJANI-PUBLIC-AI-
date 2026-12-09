@@ -66,7 +66,9 @@ REQUIRED_POLICY_MARKERS = {
         "get_capability_snapshot_for_task(&token).await?",
         'require_local_operation(&snapshot, "document.summarize", &mode)?;',
         "plan_task_graph(&graph, &mode, snapshot.available_memory_mb, &snapshot.capabilities)",
-        "local_receipt_context(",
+        "if !plan.accepted",
+        "Workflow preflight rejected execution:",
+        "local_document_receipt_context(",
         "run_managed_task_registered(",
     ),
     ("lib.rs", "execute_cloud_ai_task"): (
@@ -147,6 +149,25 @@ REQUIRED_POLICY_MARKERS = {
 }
 
 REQUIRED_ORDERED_MARKERS = {
+    # Model pulls are external side effects: reject unsupported modes/models,
+    # obtain explicit user approval, reserve durable receipt capacity, and only
+    # then invoke the Ollama daemon. This is a source-order guard, not proof of
+    # artifact provenance or a verified model download.
+    ("lib.rs", "pull_ollama_model"): (
+        "with_verified_model_download_preflight(|| ())?",
+        'if mode == "fortress"',
+        'if mode != "smart"',
+        "ollama::valid_pull_model(&model)",
+        'local_receipt_context("model.download"',
+        "register_active_task(&control, &task_id)?",
+        "native_consent::confirm_native(",
+        "if !approved",
+        "ensure_task_not_cancelled(&registration.token)?;",
+        "flush_pending_receipts(&app).await;",
+        "reserve_execution_receipt_slot(&app, &task_id)?;",
+        "ollama::pull_model(&model",
+        'persist_receipt_or_warn("Model download"',
+    ),
     ("security_store.rs", "set_cloud_budget_limit"): (
         "let approved_previous_limit = if daily_limit_tokens > before.daily_limit_tokens",
         "confirm_native(",
@@ -196,6 +217,16 @@ REQUIRED_ORDERED_MARKERS = {
         "let mut db = open(&app)?",
         "if !is_enabled(&db)?",
     ),
+    ("history.rs", "list_task_history"): (
+        "settings_read_only(&app)?",
+        "if !settings.enabled",
+        "with_local_state_receipt(",
+        "let db = open(&app)?",
+        "migrate_plaintext_rows(&db, &key)?",
+        "DELETE FROM task_history WHERE created_at < ?1",
+        "list_secure(&db, &key)?",
+        "serde_json::to_vec(&entries.len())",
+    ),
     ("lib.rs", "execute_local_ai_task"): (
         "ollama::validate_chat_input(&model, &prompt)?;",
         "let started_at_unix_ms = SystemTime::now()",
@@ -225,7 +256,7 @@ REQUIRED_ORDERED_MARKERS = {
         "get_capability_snapshot_for_task(&token).await?",
         'require_local_operation(&snapshot, "document.summarize", &mode)?;',
         "plan_task_graph(&graph, &mode, snapshot.available_memory_mb, &snapshot.capabilities)",
-        "local_receipt_context(",
+        "local_document_receipt_context(",
         "run_managed_task_registered(",
         "LocalTaskEngine::process_document(",
     ),
@@ -235,6 +266,7 @@ REQUIRED_ORDERED_MARKERS = {
         "get_capability_snapshot_for_task(&token).await?",
         "ensure_task_not_cancelled(&token)?;",
         'require_local_operation(&snapshot, "document.summarize"',
+        "local_document_receipt_context(",
         "run_managed_task_registered(",
     ),
     ("lib.rs", "process_selected_document"): (
@@ -243,6 +275,7 @@ REQUIRED_ORDERED_MARKERS = {
         "get_capability_snapshot_for_task(&token).await?",
         "ensure_task_not_cancelled(&token)?;",
         'require_local_operation(&snapshot, "document.summarize"',
+        "local_document_receipt_context(",
         "run_managed_task_registered(",
     ),
     ("lib.rs", "process_selected_pdf"): (
@@ -252,6 +285,7 @@ REQUIRED_ORDERED_MARKERS = {
         "ensure_task_not_cancelled(&token)?;",
         'require_local_operation(&snapshot, "pdf.extract_and_summarize"',
         "decode_pdf_upload_off_thread(",
+        "local_document_receipt_context(",
         "run_managed_task_registered(",
     ),
     ("lib.rs", "translate_text_local"): (
@@ -260,6 +294,7 @@ REQUIRED_ORDERED_MARKERS = {
         "get_capability_snapshot_for_task(&token).await?",
         "ensure_task_not_cancelled(&token)?;",
         'require_local_operation(&snapshot, "translate.text"',
+        "local_document_receipt_context(",
         "run_managed_task_registered(",
     ),
     ("folder_import.rs", "process_selected_folder"): (
@@ -322,6 +357,10 @@ REQUIRED_MARKERS = {
         "execution_outcome(&result",
         "outcome: Some(outcome)",
         'persist_receipt_or_warn("Local inference"',
+    ),
+    ("lib.rs", "with_local_state_receipt"): (
+        "run_after_receipt_reservation(",
+        "persist_receipt_or_warn",
     ),
     ("lib.rs", "run_managed_task_registered"): (
         "execution_outcome(&result",
@@ -434,6 +473,8 @@ def main() -> None:
             "cache_store_receipt_input_uses_only_non_sensitive_flags",
         ),
         "lib.rs": (
+            "receipt_reservation_failure_prevents_the_state_change_closure",
+            "reserved_state_change_runs_once_and_preserves_failure_for_receipt_recording",
             "malformed_cancellation_ids_are_denied_before_registry_mutation",
             "failed_model_download_preflight_does_not_start_side_effecting_work",
             "local_preflight_receipt_excludes_prompt_and_model_and_marks_network_unknown",

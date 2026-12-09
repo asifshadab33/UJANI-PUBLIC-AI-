@@ -999,3 +999,72 @@ mod history_receipt_metadata_privacy_tests {
         assert!(!serialized.contains(output));
     }
 }
+
+
+#[cfg(test)]
+mod history_command_boundary_tests {
+    const SOURCE: &str = include_str!("history.rs");
+
+    fn command_body(signature: &str) -> &'static str {
+        let start = SOURCE.find(signature).expect("command signature must exist");
+        let tail = &SOURCE[start..];
+        let end = tail
+            .find("\n#[tauri::command]")
+            .unwrap_or(tail.len());
+        &tail[..end]
+    }
+
+    fn assert_ordered(command: &str, markers: &[&str]) {
+        let mut previous = 0;
+        for marker in markers {
+            let offset = command[previous..]
+                .find(marker)
+                .unwrap_or_else(|| panic!("expected {marker:?} after byte {previous}"));
+            previous += offset + marker.len();
+        }
+    }
+
+    #[test]
+    fn history_enable_requires_native_consent_before_receipt_or_storage_mutation() {
+        let command = command_body("pub async fn set_task_history_enabled(");
+        assert_ordered(command, &[
+            "confirm_native(",
+            "with_local_state_receipt(",
+            "let db = open(&app)?;",
+            "migrate_plaintext_rows(&db, &key)?;",
+            "UPDATE history_settings SET value=?1",
+        ]);
+        assert!(command.contains("skip_disabled_history_write"));
+        assert!(command.contains("No history settings were changed"));
+    }
+
+    #[test]
+    fn history_save_rejects_invalid_or_disabled_requests_before_receipt_reservation() {
+        let command = command_body("pub fn save_task_history(");
+        assert_ordered(command, &[
+            "validate_history_values(",
+            "settings_read_only(&app)?",
+            "require_history_enabled(&current_settings)?",
+            "with_local_state_receipt(",
+            "let mut db = open(&app)?;",
+            "save_secure(",
+        ]);
+    }
+
+    #[test]
+    fn destructive_history_commands_require_native_consent_then_receipt_before_delete() {
+        for (signature, delete_statement) in [
+            ("pub async fn delete_task_history(", "DELETE FROM task_history WHERE id=?1"),
+            ("pub async fn clear_task_history(", "DELETE FROM task_history"),
+        ] {
+            let command = command_body(signature);
+            assert_ordered(command, &[
+                "confirm_native(",
+                "with_local_state_receipt(",
+                "let db = open(&app)?;",
+                delete_statement,
+            ]);
+            assert!(command.contains("No data was changed"));
+        }
+    }
+}

@@ -8,6 +8,7 @@ authorization proof, or substitute for handler-level negative tests.
 from __future__ import annotations
 
 from pathlib import Path
+import re
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "apps/desktop/src-tauri/src/lib.rs"
@@ -91,7 +92,7 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
         task_limiter,
         ("tokio::select! {", "biased;", "_ = token.cancelled()", "outcome = tokio::time::timeout"),
     )
-    cloud = command_body(source, "execute_cloud_ai_task")
+    cloud = async_function_body(source, "execute_cloud_ai_task")
     require_order(
         "execute_cloud_ai_task",
         cloud,
@@ -109,6 +110,17 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
             "outcome = tokio::time::timeout",
         ),
     )
+
+    reservation = cloud.find("let receipt_slot = security_store::reserve_execution_receipt_slot(")
+    if reservation < 0:
+        raise ValueError("execute_cloud_ai_task: receipt reservation is missing")
+    cloud_after_reservation = cloud[reservation:]
+    for match in re.finditer(r"return Err\(", cloud_after_reservation):
+        if "record_cloud_preflight_outcome(" not in cloud_after_reservation[match.start() : match.start() + 128]:
+            raise ValueError(
+                "execute_cloud_ai_task: every early return after receipt reservation "
+                "must consume the reservation with a metadata-only outcome receipt"
+            )
 
     model_pull = command_body(source, "pull_ollama_model")
     require_order(
@@ -152,6 +164,16 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
         ("validate_image_inspection_ipc(", "LocalTaskEngine::inspect_image("),
     )
 
+    document_receipt = source.find("fn local_document_receipt_context(")
+    document_receipt_end = source.find("\n}\n", document_receipt)
+    if document_receipt < 0 or document_receipt_end < 0:
+        raise ValueError("document receipt: metadata-only helper is missing or unbounded")
+    document_receipt_body = source[document_receipt:document_receipt_end]
+    if "(content_bytes as u64).to_be_bytes()" not in document_receipt_body:
+        raise ValueError("document receipt: content length must be recorded as bounded metadata")
+    if any(marker in document_receipt_body for marker in ("file_name", "content.as_bytes()", "data.as_slice()")):
+        raise ValueError("document receipt: raw document identifiers or content must not enter the digest")
+
     document = command_body(source, "execute_document_workflow")
     require_order(
         "execute_document_workflow",
@@ -164,7 +186,7 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
             "get_capability_snapshot_for_task(",
             "require_local_operation(&snapshot, \"document.summarize\", &mode)?",
             "plan_task_graph(",
-            "local_receipt_context(",
+            "local_document_receipt_context(",
             "run_managed_task_registered(",
             "LocalTaskEngine::process_document(",
         ),
@@ -203,7 +225,7 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
             "register_active_task(&control, &task_id)?;\n    let token = registration.token.clone();\n    ensure_task_not_cancelled(&token)?;",
             "let snapshot = get_capability_snapshot_for_task(&token).await?;\n    ensure_task_not_cancelled(&token)?;",
             'require_local_operation(&snapshot, "document.summarize", &mode)?',
-            "local_receipt_context(",
+            "local_document_receipt_context(",
             "run_managed_task_registered(",
         ),
     )
@@ -218,7 +240,7 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
             "register_active_task(&control, &task_id)?;\n    let token = registration.token.clone();\n    ensure_task_not_cancelled(&token)?;",
             "let snapshot = get_capability_snapshot_for_task(&token).await?;\n    ensure_task_not_cancelled(&token)?;",
             'require_local_operation(&snapshot, "document.summarize", &mode)?',
-            "local_receipt_context(",
+            "local_document_receipt_context(",
             "run_managed_task_registered(",
         ),
     )
@@ -233,7 +255,7 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
             "register_active_task(&control, &task_id)?;\n    let token = registration.token.clone();\n    ensure_task_not_cancelled(&token)?;",
             "let snapshot = get_capability_snapshot_for_task(&token).await?;\n    ensure_task_not_cancelled(&token)?;",
             'require_local_operation(&snapshot, "translate.text", &mode)?',
-            "local_receipt_context(",
+            "local_document_receipt_context(",
             "run_managed_task_registered(",
         ),
     )
@@ -275,7 +297,7 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
             "get_capability_snapshot_for_task(",
             "require_local_operation(",
             "decode_pdf_upload_off_thread(",
-            "local_receipt_context(",
+            "local_document_receipt_context(",
             "run_managed_task_registered(",
         ),
     )
@@ -372,7 +394,7 @@ def main() -> int:
         return 1
     print(
         "Native IPC sensitive-boundary ordering passed for cloud transfer, "
-        "managed model pull, document workflows, local summaries, translation, "
+        "managed model pull, metadata-only document workflows, local summaries, translation, "
         "local chat, PDF processing and history operations. This is a source-order guard "
         "only; runtime denial-before-side-effect tests and OS/device evidence "
         "remain separate requirements."

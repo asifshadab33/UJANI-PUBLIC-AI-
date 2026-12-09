@@ -77,6 +77,33 @@ struct CollectedFolder {
     skipped_file_names: Vec<String>,
 }
 
+/// Build privacy-minimised receipt inputs for a selected-folder import.
+///
+/// Deliberately excludes filenames, paths and document bytes (including their
+/// content hashes). File count, byte lengths and the selected local mode/model
+/// are sufficient operational metadata; the task ID separately identifies the
+/// managed operation. Equal-sized documents therefore do not become linkable
+/// through a stable content-derived receipt digest.
+fn folder_import_receipt_fields(
+    mode: &str,
+    model: &str,
+    files: &[SelectedTextFile],
+    skipped_file_count: usize,
+) -> Vec<Vec<u8>> {
+    let mut fields = vec![
+        mode.as_bytes().to_vec(),
+        model.as_bytes().to_vec(),
+        (files.len() as u64).to_be_bytes().to_vec(),
+        (skipped_file_count as u64).to_be_bytes().to_vec(),
+    ];
+    fields.extend(
+        files
+            .iter()
+            .map(|file| (file.size_bytes as u64).to_be_bytes().to_vec()),
+    );
+    fields
+}
+
 #[derive(Serialize)]
 pub struct FolderFileResult {
     file_name: String,
@@ -212,25 +239,23 @@ pub async fn process_selected_folder(
     let skipped_file_count = collected.skipped_file_count;
     let skipped_file_names = collected.skipped_file_names;
 
-    // Bind the receipt to the exact selected filenames and contents, without
-    // copying document data into the receipt ledger.
+    // Receipts intentionally contain operational metadata only. Never hash or
+    // record selected paths, filenames or document bytes: even a digest can leak
+    // equality/linkability for private or low-entropy documents.
     let receipt_model = if model.trim().is_empty() {
         "analysis-only"
     } else {
         model.as_str()
     };
-    // Preserve the caller-supplied model value separately so an actual model named
-    // "analysis-only" cannot collide with the empty-model fallback above.
-    let mut receipt_fields: Vec<&[u8]> = vec![mode.as_bytes(), model.as_bytes()];
-    for file in &files {
-        receipt_fields.push(file.name.as_bytes());
-        receipt_fields.push(file.content.as_bytes());
-    }
+    let receipt_fields =
+        folder_import_receipt_fields(&mode, &model, &files, skipped_file_count);
+    let receipt_field_refs: Vec<&[u8]> =
+        receipt_fields.iter().map(Vec::as_slice).collect();
     crate::ensure_task_not_cancelled(&task_token)?;
     let receipt = crate::local_receipt_context(
         "folder.import",
         receipt_model,
-        &receipt_fields,
+        &receipt_field_refs,
     )?;
 
     crate::run_managed_task_registered(
@@ -432,6 +457,80 @@ mod tests {
         }
     }
 
+    #[test]
+    fn folder_import_receipt_fields_exclude_names_and_document_content() {
+        let first = super::SelectedTextFile {
+            name: "private-invoice-001.txt".into(),
+            content: "secret-a".into(),
+            size_bytes: 8,
+        };
+        let second = super::SelectedTextFile {
+            name: "confidential-notes.txt".into(),
+            content: "secret-b".into(),
+            size_bytes: 8,
+        };
+        let fields = super::folder_import_receipt_fields(
+            "smart",
+            "analysis-only",
+            &[first],
+            2,
+        );
+        let changed_private_content = super::folder_import_receipt_fields(
+            "smart",
+            "analysis-only",
+            &[second],
+            2,
+        );
+
+        // Same operational shape yields the same receipt inputs regardless of
+        // private filename/content, preventing content-derived equality leakage.
+        assert_eq!(fields, changed_private_content);
+        assert_eq!(fields.len(), 5);
+        assert_eq!(fields[0].as_slice(), b"smart");
+        assert_eq!(fields[1].as_slice(), b"analysis-only");
+        assert_eq!(fields[2], 1_u64.to_be_bytes().to_vec());
+        assert_eq!(fields[3], 2_u64.to_be_bytes().to_vec());
+        assert_eq!(fields[4], 8_u64.to_be_bytes().to_vec());
+        assert!(!fields.iter().any(|field| field.as_slice() == b"private-invoice-001.txt"));
+        assert!(!fields.iter().any(|field| field.as_slice() == b"secret-a"));
+        assert!(!fields.iter().any(|field| field.as_slice() == b"confidential-notes.txt"));
+        assert!(!fields.iter().any(|field| field.as_slice() == b"secret-b"));
+    }
+
+    #[test]
+    fn folder_import_receipt_fields_bind_only_operational_shape() {
+        let make_file = || super::SelectedTextFile {
+            name: "private.txt".into(),
+            content: "private content".into(),
+            size_bytes: 8,
+        };
+        let baseline =
+            super::folder_import_receipt_fields("smart", "model-a", &[make_file()], 1);
+
+        let larger_file = super::SelectedTextFile {
+            name: "private.txt".into(),
+            content: "private content".into(),
+            size_bytes: 9,
+        };
+        let larger =
+            super::folder_import_receipt_fields("smart", "model-a", &[larger_file], 1);
+        assert_ne!(baseline, larger, "file byte length must bind the receipt shape");
+
+        let additional_file = super::folder_import_receipt_fields(
+            "smart",
+            "model-a",
+            &[make_file(), make_file()],
+            1,
+        );
+        assert_ne!(baseline, additional_file, "file count must bind the receipt shape");
+
+        let different_skipped_count =
+            super::folder_import_receipt_fields("smart", "model-a", &[make_file()], 2);
+        assert_ne!(
+            baseline, different_skipped_count,
+            "skipped-file count must bind the receipt shape"
+        );
+    }
     #[test]
     fn optional_model_identifier_allows_analysis_only_and_valid_models() {
         assert!(validate_optional_model_identifier("").is_ok());

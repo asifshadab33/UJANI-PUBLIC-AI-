@@ -1302,3 +1302,39 @@ mod tests {
     }
 
 }
+
+
+#[cfg(test)]
+mod cache_command_boundary_tests {
+    const SOURCE: &str = include_str!("search_cache.rs");
+
+    #[test]
+    fn destructive_cache_clear_requires_consent_and_receipt_before_transactional_deletion() {
+        let start = SOURCE
+            .find("pub async fn clear_local_search_cache(")
+            .expect("cache clear command must exist");
+        let tail = &SOURCE[start..];
+        let end = tail
+            .find("\n#[tauri::command]")
+            .unwrap_or(tail.len());
+        let command = &tail[..end];
+        let markers = [
+            "confirm_native(",
+            "with_local_state_receipt(",
+            "let mut db = open(&app)?;",
+            "transaction_with_behavior(TransactionBehavior::Immediate)",
+            "DELETE FROM search_cache",
+            "DELETE FROM recent_searches",
+            "DELETE FROM approved_scopes",
+            "tx.commit()",
+        ];
+        let mut previous = 0;
+        for marker in markers {
+            let offset = command[previous..]
+                .find(marker)
+                .unwrap_or_else(|| panic!("expected {marker:?} after byte {previous}"));
+            previous += offset + marker.len();
+        }
+        assert!(command.contains("No data was changed"));
+    }
+}

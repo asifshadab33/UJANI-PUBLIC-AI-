@@ -159,3 +159,46 @@ This inventory is a starting point, **not completion of issue #120**. Do not clo
 - The static receipt guard checks the reservation/preflight/consent/budget/dispatch order, and unit tests validate preflight receipt shape and privacy minimisation.
 
 This is a targeted improvement to the external-transfer path, not completion of issue #120. The full per-command authorization matrix, alternate IPC surfaces and platform-level evidence remain open.
+
+
+## 2026-12-08 command-level audit slice — document workflow and model download
+
+The following entries record the current source behavior on the Public #592 working branch. They are implementation notes, not independent security sign-off.
+
+| Audit field | `execute_document_workflow` | `pull_ollama_model` |
+|---|---|---|
+| Caller | Registered Tauri IPC command; a trusted-origin renderer is not itself a substitute for handler authorization. | Registered Tauri IPC command; direct invocation still reaches the native handler and must satisfy its preflight. |
+| Capability / policy | Requires a fresh task capability snapshot and the registered `document.summarize` operation; a fixed analyse → summarise → optional translate graph is planned against the snapshot before execution. | No model-download capability is currently sufficient to enable the command. `with_verified_model_download_preflight` deliberately fails closed until artifact provenance and Ollama-store preflight are verifiable. |
+| Input and scope | User-selected document name/content, local mode, model identifier and optional translation language. Request, content, model and language are validated before task registration. | Model identifier and mode only. Fortress is denied; only Smart mode is otherwise eligible. |
+| Side effects | Local task execution through the local engine and loopback Ollama; no generic cloud/peer route is accepted. No arbitrary task graph is executed—the handler constructs the fixed graph itself. | **Currently no download, prompt or receipt reservation occurs:** the verified-download preflight rejects before task registration. If that gate is ever safely enabled, Ollama's daemon would perform registry traffic and mutate its own model store. |
+| Consent | User-initiated local document processing; no external transfer consent is expected because cloud/peer modes are rejected. | The conditional download path requires native task-scoped confirmation and cancellation before the Ollama call. The prompt discloses that UJANI cannot independently verify the final digest, exact download size, licence or daemon-managed storage/free-space state. |
+| Cancellation / bounds | Registers a managed task, checks cancellation around capability discovery, and runs through the managed-task cancellation/timeout boundary. Request and workflow validators bound accepted inputs. | Conditional path registers before the native prompt, supports cancellation while waiting, and applies a 20-minute task budget. The daemon's downstream abort behavior remains unverified. |
+| Failure behavior | Invalid mode/model/document/language, stale/unavailable capability, missing operation, or rejected graph returns before receipt construction and task dispatch. | Fail-closed at verified-download preflight until upstream artifact identity/licence and daemon-store capacity can be independently checked. |
+| Receipt / privacy | Uses `local_document_receipt_context` with operation, model, mode, content byte length and language; does not pass filename or document bytes/content hashes to the receipt digest. | Conditional path reserves durable receipt capacity before Ollama mutation and records a metadata-only outcome; network activity and final model version remain Unknown. No download receipt is created while the preflight gate rejects. |
+| Automated regression | Sensitive-command guard requires local mode/content validation, task registration, capability snapshot, operation authorization, graph planning, explicit rejection of an unaccepted graph before receipt construction, and managed-task dispatch. | Sensitive-command guard requires fail-closed preflight, mode/model validation, task registration, native consent, cancellation, receipt reservation, Ollama call and outcome receipt in order. A Rust regression separately verifies failed preflight does not start side-effecting work. |
+
+**Remaining acceptance work:** these source-order guards do not replace runtime invocation tests for forged IPC calls, stale/corrupt capability state, consent timeout/cancellation on each supported OS, receipt-store failure, or alternate Tauri entry points. Keep issue #120 open. Do not enable UJANI-managed model downloads until a verifiable model artifact digest/licence/size and the daemon's actual model-store path/free-space preflight are available.
+
+
+### 2026-12-08 document/PDF/translation receipt-order guard
+
+- Extended `scripts/check_sensitive_command_receipts.py` on the #592 branch to require `local_document_receipt_context` after the relevant local operation capability check and before managed dispatch for `summarize_selected_text`, `process_selected_document`, `process_selected_pdf` and `translate_text_local`.
+- The PDF path must complete bounded decode before constructing its metadata-only receipt; receipt creation remains after `pdf.extract_and_summarize` authorization and before managed processing. Translation similarly validates input and model metadata, checks the fresh `translate.text` capability, then creates a receipt containing only operation/model/mode, byte length and target language before local dispatch.
+- The existing `document_receipts_do_not_hash_private_content_or_filenames` regression verifies equal-shaped inputs produce the same digest while size/language changes alter the digest. The helper accepts only byte length, not document bytes or filenames.
+- This is a static source-order regression guard, not a runtime forged-IPC test or proof of receipt-store durability. Exact-head CI on the new #592 commit is required before counting the guard as validated.
+
+
+### 2026-12-08 task-history listing maintenance boundary
+
+- Audited `history::list_task_history` on the #592 working branch. When history is disabled, it uses the read-only settings probe and returns without opening/creating the history database or initializing the key.
+- When enabled, listing performs legacy-row migration and retention cleanup; these are persistent mutations even though the IPC operation is named “list”. The handler reserves a metadata-only `history.entry.list` receipt before opening the mutating database path, then migrates, prunes expired rows, lists encrypted entries and records only the resulting entry count as output metadata.
+- Extended `scripts/check_sensitive_command_receipts.py` to enforce the sequence: read-only disabled-state check → receipt reservation → database open → migration/retention deletion → secure listing/count metadata. This prevents a future refactor from treating the operation as a pure read and moving maintenance ahead of audit reservation.
+- This is a source-order regression guard, not proof of SQLite/receipt crash atomicity or runtime invocation authorization. Issue #120 remains open.
+
+
+
+### 2026-12-08 cancellation acknowledgement regression
+
+- `cancel_active_task` delegates identifier validation and cancellation state changes to `request_task_cancellation`. It now routes its progress acknowledgement through `acknowledge_accepted_cancellation`, which invokes the event-emission closure only when the cancellation was actually accepted.
+- Added Rust regressions proving rejected/unknown cancellation emits zero acknowledgements and accepted cancellation emits exactly one.
+- This closes a narrow IPC feedback-integrity gap: the UI cannot be told that an unaccepted cancellation was accepted. It does not prove renderer invocation authorization, event delivery, or cancellation of an OS-level operation; those remain runtime/device validation items under issue #120.
