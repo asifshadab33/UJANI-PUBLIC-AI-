@@ -1347,3 +1347,16 @@ Evidence was re-read from the live default branches and open pull requests. This
 ### Cross-project compatibility
 - Shared model/runtime inventory v2 and task-contract v1 remain unchanged in this run. No breaking shared schema/API changes were made. Public remains independently usable; Enterprise does not become a runtime dependency of Public.
 - Remote execution, model downloads, autonomous firewall/containment actions and collective defence remain disabled unless the separately defined trust and dual-consent gates are proven.
+
+
+## Follow-on integration update — 9 December 2026 (19:22 IST)
+
+### Public AI — PR #599 strengthened cancellation gate
+- PR #599 latest head is `30c21f297cfa2aa16e39dea8a5403d66b691fdc9`. The lazy document-workflow dispatch helper now receives the active cancellation token and checks it inside the gate before invoking the closure. A new async regression test proves that an already-cancelled token blocks dispatch even when the graph plan was accepted; the existing tests prove rejected plans never dispatch and accepted plans dispatch exactly once. The source-order checker now requires cancellation-before-rejection/dispatch ordering and the call site rechecks cancellation after graph planning.
+- Exact-head CI for `30c21f...` is queued/in progress. The preceding head `0c925ee...` had an Android build attempt fail because Maven Central returned HTTP 429 for Kotlin 2.3.21 artifacts; the job was re-run, but no Android success is claimed until the latest head completes its Android workflow.
+- This remains a local-only guard; no cloud, peer or remote dispatch was added. Issue #120 remains open.
+
+### Enterprise integration
+- Enterprise PR #455 merged as `c5ba8056d1aee7160c74d1fbcd72ec84fcf3ec8a` after all seven observed exact-head workflows passed on `a560245e7a7d88e1fa350e8f9a4ed49bfb6817d6`, including PostgreSQL/customer-hosted adapter, lease revocation, CodeQL, RustSec and SBOM. The result is a restricted pre-tenant membership lookup foundation, not a deployed customer OIDC service.
+- Enterprise PR #453 was rebased onto the new mainline; new head `ad0ef205684d55ae341f2b48bd6b2d2593a4741d`. Its previous head had all checks pass, but the rebased head is queued for fresh verification. Do not reuse predecessor green checks.
+- Enterprise main now points to `c5ba805...`. Its SQL migrations already cover telemetry/dual-consent/lease lifecycle foundations, while the real deployed Postgres runtime adapter and customer OIDC verifier remain incomplete.
