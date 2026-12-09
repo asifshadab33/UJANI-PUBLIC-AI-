@@ -2529,3 +2529,11 @@ Still open: Public #120 and #70; Public RustSec issue #542 and major migration #
 - Current PR #455 head remains `61b6e55800190f4086affe1b0609b61b5e9dc60c`.
 - Enterprise CI passed on Ubuntu, macOS and Windows; PostgreSQL 16 and 17 tenant-isolation jobs passed; customer-hosted HTTP adapter tests and dependency-audit job passed; RustSec, SBOM, device-authority lease-revocation and security-change-watch workflows passed.
 - Enterprise CodeQL was still in progress at this poll. Therefore the complete workflow set is not yet marked green. No merge or independent review is recorded.
+
+
+#### Enterprise #455 final exact-head CI result — 9 December 2026
+
+- Enterprise #455 head `61b6e55800190f4086affe1b0609b61b5e9dc60c` now has all seven reported PR workflows completed successfully: Enterprise CI, customer-hosted HTTP adapter, RustSec dependency audit, CodeQL, SBOM, device-authority lease revocation and security-sensitive change watch.
+- Enterprise CI includes successful Ubuntu, macOS and Windows policy test jobs and PostgreSQL 16/17 tenant-isolation jobs. The HTTP adapter workflow's test and dependency-audit jobs passed.
+- PR #455 remains open and unmerged, marked ready for review. GitHub reports mergeable=true, but no independent SQL/RLS/security review is recorded. Do not merge solely because CI is green.
+- The aggregate membership query and validator are CI-verified on this head; this is not evidence of customer IdP/JWKS, production membership repository/pool, production HTTPS service, protected key custody or independent rollback anchor.
