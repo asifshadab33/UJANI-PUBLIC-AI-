@@ -1264,3 +1264,52 @@ All seven Enterprise PRs above remain unmerged. Exact-head hosted CI success is 
 - Public: exact-head checks for #580, #582 and register #583 passed as listed; unsigned preview installer jobs were skipped. Public #120 and #70 remain open. No installed-device PDF/freeze/recovery pass, complete IPC authorization pass, signing approval or release readiness is claimed.
 - Enterprise: exact-head checks for #435–#441 passed as listed, with #441 still draft and stacked on #437. #353/#356 remain open. No live customer OIDC/JWKS, production PostgreSQL service deployment, KMS/HSM, independent monotonic anchor, backup/restore drill, fleet/agent execution or customer-lab sign-off is claimed.
 - Register discipline: update this register after every meaningful code change, PR closure/merge/rebase, exact-head CI result, regression, dependency finding, decision or blocked external integration. Every entry must distinguish code present, automated checks, platform verification, human verification, integration verification and release readiness. A merged PR is not equivalent to a completed product capability.
+
+
+## 9 December 2026 — late-run live evidence refresh
+
+This section supersedes older PR/head snapshots above where they differ. Evidence was read from GitHub after the earlier Public, Enterprise and integration automation sessions. It does not change the product release gates.
+
+### Current default branches
+
+| Repository | Default branch SHA | Exact-head automated evidence |
+|---|---|---|
+| Public AI | 0b6307ec8c9a80da4cabc4b501c31bd71ca4f02a | Main push CI, SBOM, native IPC policy/manifest parity and CodeQL passed. |
+| Enterprise AI | c5ba8056d1aee7160c74d1fbcd72ec84fcf3ec8a | Main push CI, customer-hosted HTTP adapter, SBOM, CodeQL and Rust dependency audit passed. |
+
+### Open Public PR evidence
+
+| PR | Head SHA | Evidence / disposition |
+|---|---|---|
+| #591 | d56b372ecb3e4568f0f3475c5470b8348478fd36 | UJANI CI, handle-race, Android compatibility, CodeQL, installer-size, IPC parity, security watch and SBOM passed; unsigned preview installer skipped. Base is stale versus current main; GitHub reports not mergeable. No submitted review recorded. |
+| #593 | aaf1e099b3b714a26e59e4b927db30dd27146d73 | UJANI CI, handle-race, Android compatibility, CodeQL, installer-size, IPC parity, security watch and SBOM passed; unsigned preview installer skipped. Base is stale/diverged from current main (25 ahead, 2 behind); not mergeable. Do not merge without careful rebase/integration because #600 and #599 changed overlapping native surfaces. |
+| #596 | c65c7e750c4f03ada2859e6f56f82d2dbea36522 | Documentation snapshot is stale against current main and should be superseded by this refresh; keep unmerged. |
+| #599 | e381b8f285ea7995d7fef544bf368cb241feb2f0 | UJANI CI, CodeQL, SBOM, Android compatibility, IPC parity, installer-size and security watch passed; unsigned preview installer skipped. Base SHA is stale; review and rebase still required. No submitted review recorded. |
+| #600 | 61f6c66132111269cd422f0495fbcf07a943ad87 | UJANI CI, CodeQL, SBOM, Android compatibility, IPC parity, installer-size and security watch passed; unsigned preview installer skipped. Based on current main and reported mergeable, but still draft and no submitted review recorded. |
+
+The #591 lockfile remediation, #593 selected-folder operation and #600 global dispatch gate are complementary but overlapping on lib.rs/security-checker surfaces. Avoid independent lockfile copies and reconcile changes against current main before integration. Issue #120 remains open: these are first-layer and selected-command improvements, not completion of every command's capability, consent, scope, cancellation and receipt boundary.
+
+### Open Enterprise PR evidence
+
+| PR | Head SHA | Evidence / disposition |
+|---|---|---|
+| #453 | ad0ef205684d55ae341f2b48bd6b2d2593a4741d | Current base SHA matches Enterprise main and PR is reported mergeable; exact-head workflow evidence was not retrievable in this refresh. Do not infer green CI. |
+| #458 | e7d808de205906b0eccaae337ca6916d6aa77fcd | Enterprise CI, HTTP adapter, SBOM, CodeQL, RustSec and security watch passed on this head. Its base SHA is stale; rebase and rerun before review/merge. |
+| #460 | 40126b589ef114a8438d409cc54b9098eca8a9cc | HTTP adapter, SBOM, CodeQL, RustSec and security watch passed. Enterprise CI's macOS policy job was cancelled; failed-job rerun was accepted and is queued. Not green until the rerun completes. Draft; no submitted review recorded. |
+
+Enterprise #451 is closed/merged and its transaction-boundary code is on main; that is a provider-neutral seam, not a production PostgreSQL adapter. #353 (authenticated service identity) and #356 (independently administered monotonic checkpoint anchor) remain open. No production OIDC IdP, external anchor, protected deployment key custody or customer-hosted deployment validation is evidenced. Remote execution remains disabled.
+
+### Ordered master backlog — current
+
+1. Public P0 — #120: complete per-command native authorization and consent matrix; integrate the dedicated file.import.selected change only after resolving #593's two-commit main divergence and re-running exact-head checks; verify denial-before-side-effect and receipt coverage for every sensitive handler.
+2. Enterprise P0 — #353/#356: implement the production customer-hosted identity and transaction composition plus independently administered monotonic checkpoint provider; keep all authority transitions fail-closed pending end-to-end evidence.
+3. Enterprise P0 — lease/admission: connect authenticated device identity, owner/admin consent, replay claims, resource limits, transactional leases, cancellation/revocation and signed receipts in one authoritative path. Keep remote execution disabled.
+4. Integration P1: exercise shared task-contract v1 and model-inventory v2 with real cross-language canonicalization/signature/receipt verification; schemas are fixtures/contracts, not a live service.
+5. Model intelligence P1: Public user-selected Ollama model-to-inference workflow; Enterprise authenticated, enrolled-device-only inventory intake/read projection. Preserve privacy and owner choice.
+6. Release P0: PDF worker OS isolation, filesystem/platform tests, signed installer/reproducible release and physical-device verification for Public; production key custody, isolation and recovery for Enterprise.
+
+### Evidence labels and restrictions
+
+- CI-verified applies only to the exact SHA and named workflow above. Skipped unsigned preview installers are not signed release evidence.
+- Integration-verified and Device-verified are not claimed for the cross-product workflow or physical devices.
+- No PR was merged in this refresh. No branch was deleted. No release was published.
