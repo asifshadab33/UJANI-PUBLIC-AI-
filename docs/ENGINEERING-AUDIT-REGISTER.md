@@ -2504,3 +2504,12 @@ Still open: Public #120 and #70; Public RustSec issue #542 and major migration #
 - Public #592 exact head `0c9f1de20bb418ed0902672b133e21cbe192574e` has now completed all reported required workflows successfully: UJANI CI, CodeQL, SBOM, Android compatibility, IPC manifest parity, filesystem handle-race regression, installer-size audit (Linux/Windows/macOS) and security-sensitive change watch. The unsigned-preview installer workflow is skipped by design.
 - #592 was moved from draft to ready-for-review. It is not merged and has no recorded independent review.
 - #593 must remain sequenced after #592 because the branches diverge and overlap in `folder_import.rs`; #593 needs rebase/reconciliation and duplicate lockfile cleanup after #592 integration. Green checks on #593's earlier head do not validate the combined changes.
+
+
+### Release gate refresh — 9 December 2026 (second verification pass)
+
+- Re-polled exact PR heads. Public #590 `f3534c3fa22530c4b5765d5b2eeae14631624a73`, #591 `d4d44a4ff812d5ac153df41cd446752dd2962c3c`, #592 `0c9f1de20bb418ed0902672b133e21cbe192574e`, #594 `f57495c3a8499e10ea28d21150e6a2b39643bf47`, and #595 `71a7baa54dbb832d66d557be3a5928460e19c6d2` each show all reported applicable required workflows completed successfully. Unsigned-preview installer workflow is skipped by design; it is not a signed release artifact.
+- #591, #592, #594 and #595 are ready for review; #590 is also ready for review. No independent review submissions were present at this poll. Do not merge solely on CI.
+- #592 all-platform installer-size jobs (Linux, Windows, macOS) passed. #593 remains draft and blocked on sequence: it overlaps #592 in folder-import code and must be rebased/reconciled after #592 integration, with duplicate lockfile hunks removed and full checks rerun.
+- Issue #120 remains open. #591 improves global IPC dispatch denial before handler invocation; it does not complete the full per-command capability/consent/receipt audit. Continue command-by-command review only after the P0 IPC boundary is independently reviewed and safely integrated.
+- Public remains a candidate for controlled test release only after review, integration, device verification and packaging gates. No merge, signed release or publication is claimed.
