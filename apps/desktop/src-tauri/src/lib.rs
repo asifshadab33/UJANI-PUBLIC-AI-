@@ -1044,6 +1044,64 @@ mod document_workflow_input_tests {
 }
 
 
+/// Dispatch only after the fixed document workflow plan has been accepted.
+////
+//// The closure is lazy by contract: rejected plans cannot start managed execution,
+//// reserve a receipt, or invoke the local task engine.
+async fn dispatch_document_workflow_after_preflight<T, F, Fut>(
+    accepted: bool,
+    reason: &str,
+    dispatch: F,
+) -> Result<T, String>
+where
+    F: FnOnce() -> Fut,
+    Fut: std::future::Future<Output = Result<T, String>>,
+{
+    if !accepted {
+        return Err(format!("Workflow preflight rejected execution: {reason}"));
+    }
+    dispatch().await
+}
+
+#[cfg(test)]
+mod document_workflow_dispatch_tests {
+    use std::cell::Cell;
+
+    #[tokio::test]
+    async fn rejected_plan_never_invokes_managed_dispatch() {
+        let dispatched = Cell::new(false);
+        let result = super::dispatch_document_workflow_after_preflight(
+            false,
+            "required local capability unavailable",
+            || async {
+                dispatched.set(true);
+                Ok(())
+            },
+        )
+        .await;
+
+        assert!(result.is_err());
+        assert!(!dispatched.get());
+    }
+
+    #[tokio::test]
+    async fn accepted_plan_invokes_managed_dispatch_exactly_once() {
+        let dispatch_count = Cell::new(0);
+        let result = super::dispatch_document_workflow_after_preflight(
+            true,
+            "",
+            || async {
+                dispatch_count.set(dispatch_count.get() + 1);
+                Ok("dispatched")
+            },
+        )
+        .await;
+
+        assert_eq!(result, Ok("dispatched"));
+        assert_eq!(dispatch_count.get(), 1);
+    }
+}
+
 /// Validates and executes only the fixed local analyse → summarise → optional translate workflow.
 #[tauri::command]
 #[allow(clippy::too_many_arguments)] // Preserve the stable named Tauri IPC argument contract.
@@ -1081,31 +1139,32 @@ async fn execute_document_workflow(
   TaskNode { id: "translate".into(), operation_id: "translate.text".into(), depends_on: vec!["summarise".into()] },
  ] };
  let plan = plan_task_graph(&graph, &mode, snapshot.available_memory_mb, &snapshot.capabilities);
- if !plan.accepted {
-  return Err(format!("Workflow preflight rejected execution: {}", plan.reason));
- }
- let language = translation_language.as_deref().unwrap_or("");
- let receipt = local_document_receipt_context(
-  "document.workflow", &model, &mode, content.len(), language,
- )?;
+ let plan_accepted = plan.accepted;
+ let plan_reason = plan.reason.clone();
+ let language = translation_language.as_deref().unwrap_or("").to_string();
  let progress_app = app.clone();
  let progress_task_id = task_id.clone();
- run_managed_task_registered(
-  app,
-  task_id,
-  "Document workflow",
-  receipt,
-  NetworkActivity::inferred(vec!["127.0.0.1:11434".into()]),
-  async move {
-   // Only the fixed validated sequence is executable; arbitrary graph data is never interpreted as code.
-   let result = LocalTaskEngine::process_document(
-    file_name, content, mode, model, translation_language,
-    move |stage, percent| emit_task_progress(&progress_app, &progress_task_id, stage, stage, percent),
-   ).await?;
-   Ok(WorkflowExecutionResult { plan, result })
-  },
-  registration,
- ).await
+ dispatch_document_workflow_after_preflight(plan_accepted, &plan_reason, || async move {
+  let receipt = local_document_receipt_context(
+   "document.workflow", &model, &mode, content.len(), &language,
+  )?;
+  run_managed_task_registered(
+   app,
+   task_id,
+   "Document workflow",
+   receipt,
+   NetworkActivity::inferred(vec!["127.0.0.1:11434".into()]),
+   async move {
+    // Only the fixed validated sequence is executable; arbitrary graph data is never interpreted as code.
+    let result = LocalTaskEngine::process_document(
+     file_name, content, mode, model, translation_language,
+     move |stage, percent| emit_task_progress(&progress_app, &progress_task_id, stage, stage, percent),
+    ).await?;
+    Ok(WorkflowExecutionResult { plan, result })
+   },
+   registration,
+  ).await
+ }).await
 }
 
 
