@@ -4,11 +4,35 @@
 This is a source-wiring guard, not proof that a receipt is cryptographically
 anchored or that every command's authorization policy is correct.
 """
+import ast
 from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
 TAURI = ROOT / "apps/desktop/src-tauri/src"
+
+
+def duplicate_literal_dict_keys(source: str) -> list[tuple[object, int, int]]:
+    """Find duplicate literal keys before Python silently overwrites them."""
+    tree = ast.parse(source)
+    duplicates: list[tuple[object, int, int]] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Dict):
+            continue
+        seen: dict[object, int] = {}
+        for key in node.keys:
+            if key is None:
+                continue
+            try:
+                value = ast.literal_eval(key)
+                hash(value)
+            except (ValueError, TypeError, SyntaxError):
+                continue
+            if value in seen:
+                duplicates.append((value, seen[value], key.lineno))
+            else:
+                seen[value] = key.lineno
+    return duplicates
 
 
 def function_body(relative_path: str, name: str) -> str:
@@ -69,6 +93,19 @@ REQUIRED_POLICY_MARKERS = {
         "local_receipt_context(",
         "run_managed_task_registered(",
     ),
+    ("lib.rs", "pull_ollama_model"): (
+        "with_verified_model_download_preflight(|| ())?",
+        'if mode == "fortress"',
+        'if mode != "smart"',
+        "register_active_task(&control, &task_id)?",
+        "native_consent::confirm_native(",
+        "if !approved",
+        "ensure_task_not_cancelled(&registration.token)?",
+        "flush_pending_receipts(&app).await",
+        "security_store::reserve_execution_receipt_slot(&app, &task_id)?",
+        "ollama::pull_model(&model, &registration.token",
+        "persist_receipt_or_warn(\"Model download\"",
+    ),
     ("lib.rs", "execute_cloud_ai_task"): (
         "security_store::reserve_execution_receipt_slot",
         "ujani_core::policy_gate::parse_data_class",
@@ -77,11 +114,6 @@ REQUIRED_POLICY_MARKERS = {
         "native_consent::confirm_native",
         "reserve_cloud_tokens",
         "record_cloud_preflight_outcome",
-    ),
-    ("lib.rs", "pull_ollama_model"): (
-        'mode == "fortress"',
-        "native_consent::confirm_native",
-        "reserve_execution_receipt_slot",
     ),
     ("lib.rs", "summarize_selected_text"): ('require_local_operation(&snapshot, "document.summarize"',),
     ("lib.rs", "process_selected_document"): ('require_local_operation(&snapshot, "document.summarize"',),
@@ -147,6 +179,42 @@ REQUIRED_POLICY_MARKERS = {
 }
 
 REQUIRED_ORDERED_MARKERS = {
+    ("security_store.rs", "enroll_trusted_peer"): (
+        "confirm_native(",
+        "if !approved",
+        "crate::with_local_state_receipt(",
+        "INSERT INTO trusted_peers",
+    ),
+    ("security_store.rs", "revoke_trusted_peer"): (
+        "confirm_native(",
+        "if !approved",
+        "crate::with_local_state_receipt(",
+        "UPDATE trusted_peers",
+    ),
+    ("security_store.rs", "verify_and_claim_peer_envelope"): (
+        "crate::with_local_state_receipt(",
+        "transaction_with_behavior(TransactionBehavior::Immediate)",
+        "signed.verify_payload(&payload)",
+        "signed.verify(&key",
+        "claim_nonce_tx(",
+        "tx.commit()",
+    ),
+    ("device_identity.rs", "rotate_device_identity"): (
+        "confirm_native(",
+        "if !approved",
+        "crate::with_local_state_receipt(",
+        "with_local_state_lock(",
+        "let latest = load_existing_device_identity()?",
+        "if latest.device_id != current.device_id",
+        "entry.set_password(",
+    ),
+    ("device_identity.rs", "sign_peer_task_envelope"): (
+        "confirm_native(",
+        "if !approved",
+        "os_random_bytes::<16>()?",
+        "SignedTaskEnvelope::sign(",
+        "load_or_create_signing_key(&app)?",
+    ),
     ("security_store.rs", "set_cloud_budget_limit"): (
         "let approved_previous_limit = if daily_limit_tokens > before.daily_limit_tokens",
         "confirm_native(",
@@ -375,6 +443,14 @@ def require_ordered_markers(
 
 
 def main() -> None:
+    duplicates = duplicate_literal_dict_keys(Path(__file__).read_text(encoding="utf-8"))
+    if duplicates:
+        details = "; ".join(
+            f"{key!r} at lines {first} and {second}"
+            for key, first, second in duplicates
+        )
+        raise SystemExit("duplicate literal dictionary key(s): " + details)
+
     for (path, name), markers in REQUIRED_MARKERS.items():
         body = function_body(path, name)
         missing = [marker for marker in markers if marker not in body]

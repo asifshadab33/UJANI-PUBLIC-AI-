@@ -68,10 +68,14 @@ fn ipc_command_policy(command: &str) -> Option<IpcCommandPolicy> {
         "get_device_info" | "get_capability_snapshot" | "get_tool_catalogue"
         | "plan_local_operation" | "plan_task_workflow" | "list_local_models"
         | "evaluate_task_route" | "get_ollama_status" | "get_model_recommendation"
-        | "get_local_search_cache_settings" | "list_recent_local_searches"
-        | "get_local_clock" | "get_task_history_settings"
-        | "verify_execution_receipt_ledger" | "list_execution_receipts"
+        | "get_local_search_cache_settings" | "get_local_clock"
+        | "get_task_history_settings" | "verify_execution_receipt_ledger"
         | "get_cloud_budget_status" => ReadOnly,
+        // These commands disclose user-owned local data and must not be treated
+        // as generic metadata reads by policy review or future dispatch layers.
+        "list_recent_local_searches" | "list_execution_receipts" => ScopedLocalRead,
+        // History listing also performs bounded legacy migration/retention cleanup;
+        // classify the command by its mutating side effects, not its display intent.
         "get_security_provider_status" | "get_defender_status" => NativeConsent,
         "find_local_files" | "find_duplicate_files" | "find_large_files"
         | "find_recent_files" => ScopedLocalRead,
@@ -94,6 +98,53 @@ fn ipc_command_policy(command: &str) -> Option<IpcCommandPolicy> {
 
 fn ipc_policy_allowed(policy: IpcCommandPolicy, peer_feature_enabled: bool, debug_build: bool) -> bool {
     !matches!(policy, IpcCommandPolicy::PeerPreview) || (peer_feature_enabled && debug_build)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum IpcDispatchDenial {
+    UnknownCommand,
+    UntrustedWindowOrOrigin,
+    PeerPreviewDisabled,
+}
+
+/// Run a native handler only after all global IPC trust and feature gates pass.
+/// The closure is never evaluated for an untrusted renderer or disabled peer feature.
+fn dispatch_if_ipc_trusted<T>(
+    trusted_window: bool,
+    trusted_origin: bool,
+    policy: IpcCommandPolicy,
+    peer_feature_enabled: bool,
+    debug_build: bool,
+    dispatch: impl FnOnce() -> T,
+) -> Result<T, IpcDispatchDenial> {
+    if !trusted_window || !trusted_origin {
+        return Err(IpcDispatchDenial::UntrustedWindowOrOrigin);
+    }
+    if !ipc_policy_allowed(policy, peer_feature_enabled, debug_build) {
+        return Err(IpcDispatchDenial::PeerPreviewDisabled);
+    }
+    Ok(dispatch())
+}
+
+/// Resolve the explicit command policy before evaluating the handler closure.
+/// Unknown or newly added commands therefore fail closed before any side effect.
+fn dispatch_registered_if_ipc_trusted<T>(
+    command: &str,
+    trusted_window: bool,
+    trusted_origin: bool,
+    peer_feature_enabled: bool,
+    debug_build: bool,
+    dispatch: impl FnOnce() -> T,
+) -> Result<T, IpcDispatchDenial> {
+    let policy = ipc_command_policy(command).ok_or(IpcDispatchDenial::UnknownCommand)?;
+    dispatch_if_ipc_trusted(
+        trusted_window,
+        trusted_origin,
+        policy,
+        peer_feature_enabled,
+        debug_build,
+        dispatch,
+    )
 }
 
 /// Only the packaged application origin (or the exact Vite dev origin in debug builds)
@@ -165,25 +216,74 @@ fn guard_ipc_invoke<R: tauri::Runtime>(
         .ok()
         .is_some_and(|url| is_trusted_ipc_origin(url.as_str(), cfg!(debug_assertions), option_env!("TAURI_DEV_HOST")));
 
-    let Some(command_policy) = ipc_command_policy(invoke.message.command()) else {
-        invoke.resolver.reject("UJANI blocked native IPC: command has no explicit policy classification.");
-        return true;
-    };
-    if !trusted_window || !trusted_origin {
-        invoke.resolver.reject("UJANI blocked native IPC from an untrusted window or origin.");
-        return true;
+    let command = invoke.message.command().to_owned();
+    let mut pending_invoke = Some(invoke);
+    match dispatch_registered_if_ipc_trusted(
+        &command,
+        trusted_window,
+        trusted_origin,
+        cfg!(feature = "peer-preview"),
+        cfg!(debug_assertions),
+        || handler(pending_invoke.take().expect("permitted IPC dispatch owns its invoke")),
+    ) {
+        Ok(result) => result,
+        Err(denial) => {
+            let message = match denial {
+                IpcDispatchDenial::UnknownCommand =>
+                    "UJANI blocked native IPC: command has no explicit policy classification.",
+                IpcDispatchDenial::UntrustedWindowOrOrigin =>
+                    "UJANI blocked native IPC from an untrusted window or origin.",
+                IpcDispatchDenial::PeerPreviewDisabled =>
+                    "UJANI peer-preview IPC is available only in explicitly enabled debug builds.",
+            };
+            pending_invoke
+                .expect("denied IPC must retain its invoke for rejection")
+                .resolver
+                .reject(message);
+            true
+        }
     }
-    if !ipc_policy_allowed(command_policy, cfg!(feature = "peer-preview"), cfg!(debug_assertions)) {
-        invoke.resolver.reject("UJANI peer-preview IPC is available only in explicitly enabled debug builds.");
-        return true;
-    }
-
-    handler(invoke)
 }
 
 #[cfg(test)]
 mod ipc_origin_gate_tests {
-    use super::{ipc_command_policy, ipc_policy_allowed, is_trusted_ipc_origin, IpcCommandPolicy};
+    use super::{
+        dispatch_registered_if_ipc_trusted, ipc_command_policy, ipc_policy_allowed,
+        is_trusted_ipc_origin, IpcCommandPolicy, IpcDispatchDenial,
+    };
+
+    #[test]
+    fn unknown_command_is_denied_before_handler_side_effects() {
+        let mut handler_invoked = false;
+        let result = dispatch_registered_if_ipc_trusted(
+            "unregistered_native_command",
+            true,
+            true,
+            false,
+            false,
+            || handler_invoked = true,
+        );
+        assert_eq!(result, Err(IpcDispatchDenial::UnknownCommand));
+        assert!(!handler_invoked, "unknown IPC must be denied before handler side effects");
+    }
+
+    #[test]
+    fn registered_cloud_transfer_from_untrusted_origin_never_reaches_handler() {
+        let mut handler_invoked = false;
+        let result = super::dispatch_registered_if_ipc_trusted(
+            "execute_cloud_ai_task",
+            true,
+            false,
+            false,
+            false,
+            || handler_invoked = true,
+        );
+        assert_eq!(
+            result,
+            Err(IpcDispatchDenial::UntrustedWindowOrOrigin),
+        );
+        assert!(!handler_invoked, "untrusted cloud IPC must be denied before handler side effects");
+    }
 
     #[test]
     fn peer_preview_commands_require_explicit_feature_and_debug_build() {
@@ -191,6 +291,70 @@ mod ipc_origin_gate_tests {
         assert!(!ipc_policy_allowed(IpcCommandPolicy::PeerPreview, false, true));
         assert!(!ipc_policy_allowed(IpcCommandPolicy::PeerPreview, true, false));
         assert!(ipc_policy_allowed(IpcCommandPolicy::PeerPreview, true, true));
+    }
+
+    #[test]
+    fn untrusted_window_or_origin_never_dispatches_handler() {
+        for (trusted_window, trusted_origin) in [(false, true), (true, false), (false, false)] {
+            let mut handler_invoked = false;
+            let result = super::dispatch_if_ipc_trusted(
+                trusted_window,
+                trusted_origin,
+                IpcCommandPolicy::ReadOnly,
+                false,
+                false,
+                || handler_invoked = true,
+            );
+            assert_eq!(
+                result,
+                Err(super::IpcDispatchDenial::UntrustedWindowOrOrigin),
+            );
+            assert!(!handler_invoked, "untrusted IPC must be denied before handler side effects");
+        }
+    }
+
+    #[test]
+    fn denied_peer_preview_command_never_dispatches_its_handler() {
+        let mut handler_invoked = false;
+        let result = super::dispatch_if_ipc_trusted(
+            true,
+            true,
+            IpcCommandPolicy::PeerPreview,
+            false,
+            true,
+            || handler_invoked = true,
+        );
+        assert_eq!(result, Err(super::IpcDispatchDenial::PeerPreviewDisabled));
+        assert!(!handler_invoked, "denied IPC must not reach handler side effects");
+    }
+
+    #[test]
+    fn trusted_command_dispatches_exactly_once() {
+        let mut dispatch_count = 0;
+        let result = super::dispatch_if_ipc_trusted(
+            true,
+            true,
+            IpcCommandPolicy::ReadOnly,
+            false,
+            false,
+            || { dispatch_count += 1; "dispatched" },
+        );
+        assert_eq!(result, Ok("dispatched"));
+        assert_eq!(dispatch_count, 1);
+    }
+
+    #[test]
+    fn read_only_data_listing_commands_are_classified_as_scoped_local_reads() {
+        for command in [
+            "list_recent_local_searches",
+            "list_execution_receipts",
+        ] {
+            assert_eq!(
+                ipc_command_policy(command),
+                Some(IpcCommandPolicy::ScopedLocalRead),
+                "user-data listing must retain scoped-read classification: {command}",
+            );
+        }
     }
 
     #[test]
@@ -225,6 +389,43 @@ mod ipc_origin_gate_tests {
         assert_eq!(ipc_command_policy("process_selected_pdf"), Some(IpcCommandPolicy::LocalMutation));
         assert_eq!(ipc_command_policy("list_task_history"), Some(IpcCommandPolicy::LocalMutation));
         assert_eq!(ipc_command_policy("get_task_history_settings"), Some(IpcCommandPolicy::ReadOnly));
+        // Prevent security-sensitive commands from being silently downgraded to read-only.
+        // This is a classification regression guard, not a substitute for handler-level gates.
+        for command in [
+            "pull_ollama_model",
+            "execute_cloud_ai_task",
+        ] {
+            assert_eq!(
+                ipc_command_policy(command),
+                Some(IpcCommandPolicy::ExternalTransfer),
+                "external side-effect command lost its transfer classification: {command}",
+            );
+        }
+        for command in [
+            "run_local_model_task", "run_local_task", "execute_document_workflow",
+            "execute_local_ai_task", "cancel_active_task", "analyze_text_file",
+            "summarize_selected_text", "process_selected_document", "process_selected_pdf",
+            "translate_text_local", "inspect_image_file", "process_selected_folder",
+            "set_local_search_cache_settings", "clear_local_search_cache",
+            "set_task_history_enabled", "save_task_history", "list_task_history",
+            "delete_task_history", "clear_task_history", "manage_local_reminders",
+            "set_cloud_budget_limit",
+        ] {
+            assert_eq!(
+                ipc_command_policy(command),
+                Some(IpcCommandPolicy::LocalMutation),
+                "state-changing command lost its mutation classification: {command}",
+            );
+        }
+        for command in [
+            "find_local_files", "find_duplicate_files", "find_large_files", "find_recent_files",
+        ] {
+            assert_eq!(
+                ipc_command_policy(command),
+                Some(IpcCommandPolicy::ScopedLocalRead),
+                "filesystem-scoped command lost its scoped-read classification: {command}",
+            );
+        }
     }
 
     #[test]
