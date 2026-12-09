@@ -2522,3 +2522,10 @@ Still open: Public #120 and #70; Public RustSec issue #542 and major migration #
 - Exact-head CI at this refresh: device-authority lease revocation and security-change watch passed; Enterprise CI, customer-hosted HTTP adapter, CodeQL, Rust dependency audit and SBOM were still running. No full green result is claimed for this SHA.
 - An earlier intermediate checker revision failed because its text matcher also matched the SELECT inside the aggregate subquery. The matcher was narrowed to the actual second-query assignment pattern and its source newline escaping was corrected. The failed intermediate run is superseded; current-head checks must finish before verification is claimed.
 - This remains a database resolver foundation, not an OIDC provider, production membership service or deployed control plane. No customer IdP/JWKS, production pool, TLS host, protected key custody or external anchor is claimed. PR #455 remains unmerged; remote execution and Collective Defence remain disabled.
+
+
+#### Enterprise #455 current-head CI refresh — 9 December 2026
+
+- Current PR #455 head remains `61b6e55800190f4086affe1b0609b61b5e9dc60c`.
+- Enterprise CI passed on Ubuntu, macOS and Windows; PostgreSQL 16 and 17 tenant-isolation jobs passed; customer-hosted HTTP adapter tests and dependency-audit job passed; RustSec, SBOM, device-authority lease-revocation and security-change-watch workflows passed.
+- Enterprise CodeQL was still in progress at this poll. Therefore the complete workflow set is not yet marked green. No merge or independent review is recorded.
