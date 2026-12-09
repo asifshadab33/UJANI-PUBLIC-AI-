@@ -4,11 +4,35 @@
 This is a source-wiring guard, not proof that a receipt is cryptographically
 anchored or that every command's authorization policy is correct.
 """
+import ast
 from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
 TAURI = ROOT / "apps/desktop/src-tauri/src"
+
+
+def duplicate_literal_dict_keys(source: str) -> list[tuple[object, int, int]]:
+    """Find duplicate literal keys before Python silently overwrites them."""
+    tree = ast.parse(source)
+    duplicates: list[tuple[object, int, int]] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Dict):
+            continue
+        seen: dict[object, int] = {}
+        for key in node.keys:
+            if key is None:
+                continue
+            try:
+                value = ast.literal_eval(key)
+                hash(value)
+            except (ValueError, TypeError, SyntaxError):
+                continue
+            if value in seen:
+                duplicates.append((value, seen[value], key.lineno))
+            else:
+                seen[value] = key.lineno
+    return duplicates
 
 
 def function_body(relative_path: str, name: str) -> str:
@@ -90,11 +114,6 @@ REQUIRED_POLICY_MARKERS = {
         "native_consent::confirm_native",
         "reserve_cloud_tokens",
         "record_cloud_preflight_outcome",
-    ),
-    ("lib.rs", "pull_ollama_model"): (
-        'mode == "fortress"',
-        "native_consent::confirm_native",
-        "reserve_execution_receipt_slot",
     ),
     ("lib.rs", "summarize_selected_text"): ('require_local_operation(&snapshot, "document.summarize"',),
     ("lib.rs", "process_selected_document"): ('require_local_operation(&snapshot, "document.summarize"',),
@@ -424,6 +443,14 @@ def require_ordered_markers(
 
 
 def main() -> None:
+    duplicates = duplicate_literal_dict_keys(Path(__file__).read_text(encoding="utf-8"))
+    if duplicates:
+        details = "; ".join(
+            f"{key!r} at lines {first} and {second}"
+            for key, first, second in duplicates
+        )
+        raise SystemExit("duplicate literal dictionary key(s): " + details)
+
     for (path, name), markers in REQUIRED_MARKERS.items():
         body = function_body(path, name)
         missing = [marker for marker in markers if marker not in body]
