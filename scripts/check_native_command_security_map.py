@@ -937,6 +937,39 @@ def manifest_mapping_errors(groups: dict, required: tuple[str, ...]) -> list[str
     return errors
 
 
+def manifest_specificity_errors(groups: dict[str, tuple[list[str], dict]]) -> list[str]:
+    """Reject generic consent/resource prose on commands with persistent or external effects."""
+    generic_markers = {
+        "consent": (
+            "any required native confirmation is described in boundary",
+            "command-specific elevation/confirmation and revocation semantics still require review",
+        ),
+        "resource_limits": (
+            "command-specific numeric limits require review",
+            "validate identifiers, schema and storage bounds before mutation",
+        ),
+    }
+    errors: list[str] = []
+    for group_name, (_registered, mappings) in groups.items():
+        if not isinstance(mappings, dict):
+            continue
+        for command, entry in mappings.items():
+            if not isinstance(entry, dict):
+                continue
+            classification = entry.get("classification", "")
+            if classification.startswith("read_only") or "debug-only" in classification:
+                continue
+            for field, markers in generic_markers.items():
+                value = entry.get(field)
+                if not isinstance(value, str) or not value.strip():
+                    continue
+                if any(marker in value.lower() for marker in markers):
+                    errors.append(
+                        f"{group_name}:{command}: {field} must describe this command's actual boundary, not generic review boilerplate"
+                    )
+    return errors
+
+
 def main() -> int:
     source = SOURCE.read_text(encoding="utf-8")
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
@@ -968,6 +1001,7 @@ def main() -> int:
         errors.append("native IPC policy entries not registered: " + ", ".join(stale_policy))
     required = ("classification", "capability", "scope", "effects", "boundary", "receipt", "tests", "status", "caller", "data_classification", "consent", "cancellation", "resource_limits", "failure_mode")
     errors.extend(manifest_mapping_errors(groups, required))
+    errors.extend(manifest_specificity_errors(groups))
     task_engine_source = TASK_ENGINE.read_text(encoding="utf-8")
     missing_os_probe_guards = missing_async_os_probe_offload_guards(source, task_engine_source)
     if missing_os_probe_guards:
