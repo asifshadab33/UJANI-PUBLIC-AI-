@@ -1140,6 +1140,8 @@ async fn execute_document_workflow(
   TaskNode { id: "translate".into(), operation_id: "translate.text".into(), depends_on: vec!["summarise".into()] },
  ] };
  let plan = plan_task_graph(&graph, &mode, snapshot.available_memory_mb, &snapshot.capabilities);
+ // Re-check cancellation after planning and immediately before the lazy dispatch gate.
+ ensure_task_not_cancelled(&token)?;
  let plan_accepted = plan.accepted;
  let plan_reason = plan.reason.clone();
  let language = translation_language.as_deref().unwrap_or("").to_string();
