@@ -2497,3 +2497,10 @@ Still open: Public #120 and #70; Public RustSec issue #542 and major migration #
 - Public #593 exact head `df9afd379fd535efee1a4c39c7073ca907de59d1` is current against main SHA `f300f2510810e1abfa34c1a5a4a7f59c4a72fe8c`, but diverges from #592 (22 commits ahead / 37 behind #592 head) and both change `folder_import.rs`. #593 also contains duplicate lockfile hunks. Do not merge before #592; then rebase/reconcile and rerun full CI.
 - Public #595 exact head `71a7baa54dbb832d66d557be3a5928460e19c6d2`: all reported workflows passed except unsigned-preview installer matrix, which is skipped. No independent review is recorded.
 - No Public PR was merged; no release or signed installer was published. All green CI results are commit-specific and do not replace reviewer or physical-device verification.
+
+
+### Release-readiness correction — Public #592 completed
+
+- Public #592 exact head `0c9f1de20bb418ed0902672b133e21cbe192574e` has now completed all reported required workflows successfully: UJANI CI, CodeQL, SBOM, Android compatibility, IPC manifest parity, filesystem handle-race regression, installer-size audit (Linux/Windows/macOS) and security-sensitive change watch. The unsigned-preview installer workflow is skipped by design.
+- #592 was moved from draft to ready-for-review. It is not merged and has no recorded independent review.
+- #593 must remain sequenced after #592 because the branches diverge and overlap in `folder_import.rs`; #593 needs rebase/reconciliation and duplicate lockfile cleanup after #592 integration. Green checks on #593's earlier head do not validate the combined changes.
