@@ -2553,3 +2553,11 @@ The following open PRs have successful independent exact-head checks where recor
 | #591, #592, #593, #595 | root and desktop Cargo lockfiles | Consolidate the patched `serde_json` and any other dependency updates once; regenerate and audit the final lockfiles, do not hand-edit or duplicate hunks. |
 
 PR #595's `ollama.rs` change is otherwise a separate implementation path, but its lockfile edits still need the shared dependency reconciliation. Keep all PRs open and unmerged until the combined branch passes required checks and review. Public #120 remains open; #591 is a global dispatch-denial slice, not completion of the command-by-command consent/receipt audit.
+
+
+### 9 December 2026 — IPC authorization/receipt audit increment (Public PR #591)
+
+- Added an ordered source-regression contract for `pull_ollama_model` in `scripts/check_sensitive_command_receipts.py`.
+- The guard now requires: download preflight; Fortress/Smart mode restrictions; active-task registration; native consent; explicit denial handling; cancellation check; pending-receipt flush; durable receipt-slot reservation; Ollama pull; and outcome receipt persistence, in that order.
+- This closes a specific source-regression gap in issue #120 for model-download authorization and receipt ordering. It is not the full command-by-command authorization audit, and the static guard is not a substitute for runtime consent/receipt durability testing.
+- Commit: `e9a27144fb18e37960c77db0c050164e4a9fb441` on PR #591. Exact-head CI, IPC manifest parity, CodeQL, SBOM and platform checks were queued/in progress at register update; no pass claimed.
