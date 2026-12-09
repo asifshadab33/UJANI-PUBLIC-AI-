@@ -2537,3 +2537,19 @@ Still open: Public #120 and #70; Public RustSec issue #542 and major migration #
 - Enterprise CI includes successful Ubuntu, macOS and Windows policy test jobs and PostgreSQL 16/17 tenant-isolation jobs. The HTTP adapter workflow's test and dependency-audit jobs passed.
 - PR #455 remains open and unmerged, marked ready for review. GitHub reports mergeable=true, but no independent SQL/RLS/security review is recorded. Do not merge solely because CI is green.
 - The aggregate membership query and validator are CI-verified on this head; this is not evidence of customer IdP/JWKS, production membership repository/pool, production HTTPS service, protected key custody or independent rollback anchor.
+
+
+### 9 December 2026 — active Public PR integration overlap matrix
+
+The following open PRs have successful independent exact-head checks where recorded above, but their file overlap requires controlled sequencing and combined target-branch CI. No merge is authorised by this register entry.
+
+| PRs | Shared paths / overlap | Integration rule |
+|---|---|---|
+| #590, #591, #592, #593 | `apps/desktop/src-tauri/src/lib.rs` | Reconcile all handler/policy changes on one target branch; rerun full CI and IPC/security guards after each combined integration. |
+| #592, #593 | `folder_import.rs`, `lib.rs`, lockfiles and IPC/security checker scripts | Integrate #592 first only after review; rebase/reconcile #593 afterwards and remove duplicate lockfile changes. |
+| #592, #594 | `history.rs` and security checker scripts | Combine the history maintenance and runtime-thread offload changes; preserve receipt-before-write ordering and async worker checks. |
+| #590, #593 | native command security-map checker/test paths | Retain both the PDF capability behavior and command-map guard; rerun parser/manifest parity on the combined tree. |
+| #591, #592, #593, #594 | security receipt / IPC boundary checker scripts | Resolve checker changes without dropping any required command coverage or weakening fail-closed assertions. |
+| #591, #592, #593, #595 | root and desktop Cargo lockfiles | Consolidate the patched `serde_json` and any other dependency updates once; regenerate and audit the final lockfiles, do not hand-edit or duplicate hunks. |
+
+PR #595's `ollama.rs` change is otherwise a separate implementation path, but its lockfile edits still need the shared dependency reconciliation. Keep all PRs open and unmerged until the combined branch passes required checks and review. Public #120 remains open; #591 is a global dispatch-denial slice, not completion of the command-by-command consent/receipt audit.
