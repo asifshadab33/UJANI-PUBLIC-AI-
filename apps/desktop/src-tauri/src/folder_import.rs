@@ -499,17 +499,18 @@ mod tests {
 
     #[test]
     fn folder_import_receipt_fields_bind_only_operational_shape() {
-        let file = super::SelectedTextFile {
+        let make_file = || super::SelectedTextFile {
             name: "private.txt".into(),
             content: "private content".into(),
             size_bytes: 8,
         };
         let baseline =
-            super::folder_import_receipt_fields("smart", "model-a", &[file.clone()], 1);
+            super::folder_import_receipt_fields("smart", "model-a", &[make_file()], 1);
 
         let larger_file = super::SelectedTextFile {
+            name: "private.txt".into(),
+            content: "private content".into(),
             size_bytes: 9,
-            ..file.clone()
         };
         let larger =
             super::folder_import_receipt_fields("smart", "model-a", &[larger_file], 1);
@@ -518,19 +519,18 @@ mod tests {
         let additional_file = super::folder_import_receipt_fields(
             "smart",
             "model-a",
-            &[file.clone(), file.clone()],
+            &[make_file(), make_file()],
             1,
         );
         assert_ne!(baseline, additional_file, "file count must bind the receipt shape");
 
         let different_skipped_count =
-            super::folder_import_receipt_fields("smart", "model-a", &[file], 2);
+            super::folder_import_receipt_fields("smart", "model-a", &[make_file()], 2);
         assert_ne!(
             baseline, different_skipped_count,
             "skipped-file count must bind the receipt shape"
         );
     }
-
     #[test]
     fn optional_model_identifier_allows_analysis_only_and_valid_models() {
         assert!(validate_optional_model_identifier("").is_ok());
