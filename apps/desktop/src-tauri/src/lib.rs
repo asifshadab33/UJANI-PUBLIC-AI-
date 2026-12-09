@@ -1066,40 +1066,40 @@ where
 
 #[cfg(test)]
 mod document_workflow_dispatch_tests {
-    use std::cell::Cell;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
     #[tokio::test]
     async fn rejected_plan_never_invokes_managed_dispatch() {
-        let dispatched = Cell::new(false);
+        let dispatched = AtomicBool::new(false);
         let result = super::dispatch_document_workflow_after_preflight(
             false,
             "required local capability unavailable",
             || async {
-                dispatched.set(true);
+                dispatched.store(true, Ordering::SeqCst);
                 Ok(())
             },
         )
         .await;
 
         assert!(result.is_err());
-        assert!(!dispatched.get());
+        assert!(!dispatched.load(Ordering::SeqCst));
     }
 
     #[tokio::test]
     async fn accepted_plan_invokes_managed_dispatch_exactly_once() {
-        let dispatch_count = Cell::new(0);
+        let dispatch_count = AtomicUsize::new(0);
         let result = super::dispatch_document_workflow_after_preflight(
             true,
             "",
             || async {
-                dispatch_count.set(dispatch_count.get() + 1);
+                dispatch_count.fetch_add(1, Ordering::SeqCst);
                 Ok("dispatched")
             },
         )
         .await;
 
         assert_eq!(result, Ok("dispatched"));
-        assert_eq!(dispatch_count.get(), 1);
+        assert_eq!(dispatch_count.load(Ordering::SeqCst), 1);
     }
 }
 
