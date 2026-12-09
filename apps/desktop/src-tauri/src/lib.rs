@@ -1049,6 +1049,7 @@ mod document_workflow_input_tests {
 /// The closure is lazy by contract: rejected plans cannot start managed execution,
 /// reserve a receipt, or invoke the local task engine.
 async fn dispatch_document_workflow_after_preflight<T, F, Fut>(
+    token: &CancellationToken,
     accepted: bool,
     reason: &str,
     dispatch: F,
@@ -1058,6 +1059,8 @@ where
     F: FnOnce() -> Fut + Send,
     Fut: std::future::Future<Output = Result<T, String>> + Send,
 {
+    // Cancellation wins even when the plan was accepted; the lazy closure must not run.
+    ensure_task_not_cancelled(token)?;
     if !accepted {
         return Err(format!("Workflow preflight rejected execution: {reason}"));
     }
@@ -1072,8 +1075,29 @@ mod document_workflow_dispatch_tests {
     async fn rejected_plan_never_invokes_managed_dispatch() {
         let dispatched = AtomicBool::new(false);
         let result = super::dispatch_document_workflow_after_preflight(
+            &tokio_util::sync::CancellationToken::new(),
             false,
             "required local capability unavailable",
+            || async {
+                dispatched.store(true, Ordering::SeqCst);
+                Ok(())
+            },
+        )
+        .await;
+
+        assert!(result.is_err());
+        assert!(!dispatched.load(Ordering::SeqCst));
+    }
+
+    #[tokio::test]
+    async fn cancelled_plan_never_invokes_managed_dispatch_even_when_accepted() {
+        let token = tokio_util::sync::CancellationToken::new();
+        token.cancel();
+        let dispatched = AtomicBool::new(false);
+        let result = super::dispatch_document_workflow_after_preflight(
+            &token,
+            true,
+            "",
             || async {
                 dispatched.store(true, Ordering::SeqCst);
                 Ok(())
@@ -1089,6 +1113,7 @@ mod document_workflow_dispatch_tests {
     async fn accepted_plan_invokes_managed_dispatch_exactly_once() {
         let dispatch_count = AtomicUsize::new(0);
         let result = super::dispatch_document_workflow_after_preflight(
+            &tokio_util::sync::CancellationToken::new(),
             true,
             "",
             || async {
@@ -1147,7 +1172,7 @@ async fn execute_document_workflow(
  let language = translation_language.as_deref().unwrap_or("").to_string();
  let progress_app = app.clone();
  let progress_task_id = task_id.clone();
- dispatch_document_workflow_after_preflight(plan_accepted, &plan_reason, || async move {
+ dispatch_document_workflow_after_preflight(&token, plan_accepted, &plan_reason, || async move {
   let receipt = local_document_receipt_context(
    "document.workflow", &model, &mode, content.len(), &language,
   )?;
