@@ -501,6 +501,46 @@ def missing_cloud_transfer_preflight_guards(source: str) -> list[str]:
     return []
 
 
+def folder_import_snapshot_branch_errors(source: str) -> list[str]:
+    """Keep analysis-only imports on the OS-only snapshot branch."""
+    try:
+        helper = strip_rust_noncode(
+            rust_function_body(source, "folder_import_capability_snapshot")
+        )
+    except ValueError:
+        return ["folder_import_capability_snapshot:not-found"]
+
+    condition = "if folder_import_needs_model_runtime"
+    condition_at = helper.find(condition)
+    opening = helper.find("{", condition_at) if condition_at >= 0 else -1
+    if opening < 0:
+        return ["folder_import_capability_snapshot:conditional-missing"]
+    try:
+        closing = find_matching_delimiter(helper, opening, "{", "}")
+    except ValueError:
+        return ["folder_import_capability_snapshot:conditional-invalid"]
+
+    else_at = helper.find("else", closing + 1)
+    else_opening = helper.find("{", else_at) if else_at >= 0 else -1
+    if else_opening < 0:
+        return ["folder_import_capability_snapshot:else-branch-missing"]
+    try:
+        else_closing = find_matching_delimiter(helper, else_opening, "{", "}")
+    except ValueError:
+        return ["folder_import_capability_snapshot:else-branch-invalid"]
+
+    model_branch = helper[opening + 1:closing]
+    analysis_branch = helper[else_opening + 1:else_closing]
+    if (
+        "get_capability_snapshot_for_task" not in model_branch
+        or "get_selected_folder_capability_snapshot_for_task" in model_branch
+        or "get_selected_folder_capability_snapshot_for_task" not in analysis_branch
+        or "get_capability_snapshot_for_task" in analysis_branch
+    ):
+        return ["folder_import_capability_snapshot:branch-mapping"]
+    return []
+
+
 def missing_folder_import_preflight_guards(source: str) -> list[str]:
     """Require a pre-picker check and a fresh post-picker check before folder traversal."""
     try:
@@ -533,20 +573,9 @@ def missing_folder_import_preflight_guards(source: str) -> list[str]:
         return ["process_selected_folder:post-picker-order"]
 
     if "folder_import_capability_snapshot" in body:
-        try:
-            capability_helper = strip_rust_noncode(
-                rust_function_body(source, "folder_import_capability_snapshot")
-            )
-        except ValueError:
-            return ["folder_import_capability_snapshot:not-found"]
-        helper_order = (
-            "folder_import_needs_model_runtime",
-            "get_capability_snapshot_for_task",
-            "get_selected_folder_capability_snapshot_for_task",
-        )
-        helper_positions = [capability_helper.find(token) for token in helper_order]
-        if any(position < 0 for position in helper_positions) or helper_positions != sorted(helper_positions):
-            return ["folder_import_capability_snapshot:conditional-probe-order"]
+        branch_errors = folder_import_snapshot_branch_errors(source)
+        if branch_errors:
+            return branch_errors
 
     try:
         read_gate = rust_function_body(source, "run_folder_read_preflight")
