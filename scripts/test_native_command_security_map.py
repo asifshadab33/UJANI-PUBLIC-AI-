@@ -25,6 +25,7 @@ from check_native_command_security_map import (
     missing_model_recommendation_probe_offload_guards,
     missing_ollama_status_probe_offload_guards,
     manifest_entry_errors,
+    manifest_specificity_errors,
 )
 
 
@@ -261,6 +262,38 @@ class NativeCommandManifestContractTests(unittest.TestCase):
         errors = manifest_mapping_errors(groups, self.REQUIRED_FIELDS)
         self.assertIn("default_commands:command: missing non-empty consent", errors)
         self.assertIn("default_commands:command: disabled mutation must say so in status", errors)
+
+
+class ManifestSpecificityRegressionTests(unittest.TestCase):
+    def test_side_effecting_commands_reject_generic_consent_and_resource_limits(self):
+        entry = {
+            "classification": "persistent_local_mutation",
+            "consent": "Local state mutation; any required native confirmation is described in boundary.",
+            "resource_limits": "Validate identifiers, schema and storage bounds before mutation; command-specific numeric limits require review.",
+        }
+        groups = {"default_commands": (["clear_state"], {"clear_state": entry})}
+        errors = manifest_specificity_errors(groups)
+        self.assertEqual(len(errors), 2)
+        self.assertTrue(any(": consent " in error for error in errors))
+        self.assertTrue(any(": resource_limits " in error for error in errors))
+
+    def test_command_specific_limits_and_consent_are_accepted(self):
+        entry = {
+            "classification": "persistent_local_mutation",
+            "consent": "Fresh native confirmation before the three-table deletion; decline has no side effects.",
+            "resource_limits": "Three-table IMMEDIATE transaction; SQLite busy timeout 3 seconds; 50 entries / 10 MiB.",
+        }
+        groups = {"default_commands": (["clear_state"], {"clear_state": entry})}
+        self.assertEqual(manifest_specificity_errors(groups), [])
+
+    def test_read_only_commands_are_not_required_to_have_mutation_consent(self):
+        entry = {
+            "classification": "read_only_local",
+            "consent": "No per-call approval expected for this read-only operation; confirm that no hidden state mutation or external transfer is introduced.",
+            "resource_limits": "Read-only output and underlying OS/runtime calls must remain bounded; command-specific numeric limits require review.",
+        }
+        groups = {"default_commands": (["read_state"], {"read_state": entry})}
+        self.assertEqual(manifest_specificity_errors(groups), [])
 
 
 class AsyncOsProbeOffloadRegressionTests(unittest.TestCase):
