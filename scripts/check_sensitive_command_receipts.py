@@ -260,6 +260,8 @@ REQUIRED_ORDERED_MARKERS = {
         "get_capability_snapshot_for_task(&token).await?",
         'require_local_operation(&snapshot, "document.summarize", &mode)?;',
         "plan_task_graph(&graph, &mode, snapshot.available_memory_mb, &snapshot.capabilities)",
+        "ensure_task_not_cancelled(&token)?;",
+        "dispatch_document_workflow_after_preflight(plan_accepted, &plan_reason",
         "local_document_receipt_context(",
         "run_managed_task_registered(",
         "LocalTaskEngine::process_document(",
