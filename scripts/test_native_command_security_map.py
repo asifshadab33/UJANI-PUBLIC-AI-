@@ -18,6 +18,7 @@ from check_native_command_security_map import (
     manifest_mapping_errors,
     missing_cloud_transfer_preflight_guards,
     missing_folder_import_preflight_guards,
+    folder_import_snapshot_branch_errors,
     missing_local_state_mutation_receipt_guards,
     missing_reminder_destructive_confirmation_guards,
     missing_async_os_probe_offload_guards,
@@ -533,6 +534,16 @@ class NativeCommandSideEffectOrderingTests(unittest.TestCase):
         }
         """
         self.assertEqual(missing_folder_import_preflight_guards(source), [])
+        self.assertEqual(folder_import_snapshot_branch_errors(source), [])
+        wrong_branch = source.replace(
+            "get_capability_snapshot_for_task().await;\n            } else {\n                get_selected_folder_capability_snapshot_for_task().await;",
+            "get_selected_folder_capability_snapshot_for_task().await;\n            } else {\n                get_capability_snapshot_for_task().await;",
+            1,
+        )
+        self.assertEqual(
+            folder_import_snapshot_branch_errors(wrong_branch),
+            ["folder_import_capability_snapshot:branch-mapping"],
+        )
         wrong_operation = source.replace('"file.import.selected"', '"file.analyze_text"')
         self.assertEqual(missing_folder_import_preflight_guards(wrong_operation), ["process_selected_folder:operation-mapping"])
         unsafe = source.replace(
