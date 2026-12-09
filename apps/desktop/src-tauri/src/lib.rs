@@ -1045,9 +1045,9 @@ mod document_workflow_input_tests {
 
 
 /// Dispatch only after the fixed document workflow plan has been accepted.
-////
-//// The closure is lazy by contract: rejected plans cannot start managed execution,
-//// reserve a receipt, or invoke the local task engine.
+///
+/// The closure is lazy by contract: rejected plans cannot start managed execution,
+/// reserve a receipt, or invoke the local task engine.
 async fn dispatch_document_workflow_after_preflight<T, F, Fut>(
     accepted: bool,
     reason: &str,
