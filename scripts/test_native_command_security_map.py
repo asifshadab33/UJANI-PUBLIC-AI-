@@ -1256,7 +1256,7 @@ class UpdaterPluginConsentTests(unittest.TestCase):
             window.addEventListener("ujani-check-updates", onManualCheck);
             return () => window.removeEventListener("ujani-check-updates", onManualCheck);
         }, []);
-        async function installUpdate() { await available.downloadAndInstall(); }
+        async function installUpdate() { await available.downloadAndInstall(); await relaunch(); }
         <button onClick={installUpdate} />
         """
         app_source = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
@@ -1272,7 +1272,7 @@ class UpdaterPluginConsentTests(unittest.TestCase):
             void runInitialCheck();
             return () => window.removeEventListener("ujani-check-updates", onManualCheck);
         }, []);
-        async function installUpdate() { await available.downloadAndInstall(); }
+        async function installUpdate() { await available.downloadAndInstall(); await relaunch(); }
         <button onClick={installUpdate} />
         """
         app_source = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
