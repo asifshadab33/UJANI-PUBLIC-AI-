@@ -36,6 +36,7 @@ fn run_folder_read_preflight<T>(
     let snapshot = snapshot?;
     crate::ensure_task_not_cancelled(token)?;
     crate::require_local_operation(snapshot, "file.import.selected", mode)?;
+    crate::require_local_operation(snapshot, "file.analyze_text", mode)?;
     if ollama_available {
         crate::require_local_operation(snapshot, "document.summarize", mode)?;
     }
@@ -193,6 +194,7 @@ pub async fn process_selected_folder(
         folder_import_capability_snapshot(&task_token, &model).await?;
     crate::ensure_task_not_cancelled(&task_token)?;
     crate::require_local_operation(&capability_snapshot, "file.import.selected", &mode)?;
+    crate::require_local_operation(&capability_snapshot, "file.analyze_text", &mode)?;
     let ollama_available = local_ollama_available(&capability_snapshot);
     crate::ensure_task_not_cancelled(&task_token)?;
     if ollama_available {
