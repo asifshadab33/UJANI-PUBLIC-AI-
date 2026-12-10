@@ -17,6 +17,17 @@ This is a first-layer origin/command-coverage boundary, not proof of per-operati
 
 The current `ujani_invoke_handler!` registration contains **45 statically named command entries**, plus a feature-supplied peer-command expansion. The main native source also contains 24 directly annotated command functions; module-level commands are registered by qualified module path. The inventory must be refreshed whenever the handler or command modules change.
 
+## Tauri plugin invocation surfaces outside the app command registry
+
+The following APIs are exposed through Tauri plugin capability files rather than the 45-command u j a n i handler inventory. They are separate permission-gated invocation surfaces and must not be assumed covered merely because the app-command manifest is complete.
+
+| Plugin surface | Capability grant | Caller / effect | Consent and receipt status |
+|---|---|---|---|
+| Updater | updater:default in apps/desktop/src-tauri/capabilities/desktop-updater.json (desktop only) | apps/desktop/src/UpdateNotice.tsx; check() contacts the configured update endpoint; downloadAndInstall() downloads and installs the signed update. | Update metadata checks are user-initiated from Updates & releases only. Installation remains a separate explicit Install and restart action. The updater plugin path is not yet integrated with the local execution-receipt ledger; this remains an issue #120 acceptance gap. |
+| Process restart | process:allow-restart in apps/desktop/src-tauri/capabilities/default.json | UpdateNotice.tsx calls relaunch() only after a successful explicit update installation; no shell or arbitrary process execution is exposed. | Inherits the explicit update-install action. A dedicated updater/install receipt boundary is still required. |
+
+A static regression guard requires exactly one updater metadata-check call site, reachable through the explicit user-action event, rejects startup checks, and preserves the separate install click. This is source-level CI evidence only; it does not replace Tauri runtime permission tests, signed-update device testing or receipt integration.
+
 ## Registered command inventory
 
 | Area | Registered command |

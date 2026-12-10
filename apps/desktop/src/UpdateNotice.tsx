@@ -46,31 +46,11 @@ export default function UpdateNotice() {
 
   useEffect(() => {
     if (!isTauri() || isDevBuild) return;
-    let active = true;
-    const runInitialCheck = async () => {
-      if (checkingRef.current) return;
-      checkingRef.current = true;
-      setChecking(true);
-      try {
-        const update = await checkWithTimeout();
-        if (active) {
-          setAvailable(update);
-          setMessage(update ? "" : "No update available. UJANI is up to date.");
-        } else {
-          await update?.close();
-        }
-      } catch (error) {
-        if (active) setMessage("Automatic update check failed: " + String(error));
-      } finally {
-        checkingRef.current = false;
-        if (active) setChecking(false);
-      }
-    };
+    // Update metadata is fetched only after the user activates "Updates & releases".
+    // Do not contact the update endpoint merely because the app was launched.
     const onManualCheck = () => { void checkForUpdates(); };
     window.addEventListener("ujani-check-updates", onManualCheck);
-    void runInitialCheck();
     return () => {
-      active = false;
       window.removeEventListener("ujani-check-updates", onManualCheck);
     };
   }, []);

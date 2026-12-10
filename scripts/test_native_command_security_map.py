@@ -26,6 +26,8 @@ from check_native_command_security_map import (
     missing_ollama_status_probe_offload_guards,
     manifest_entry_errors,
     manifest_specificity_errors,
+    missing_update_network_consent_guards,
+    plugin_surface_mapping_errors,
 )
 
 
@@ -1242,6 +1244,56 @@ class HistoryDeleteInputValidationTests(unittest.TestCase):
         self.assertEqual(missing_history_delete_input_guards(source), ["delete_task_history"])
         no_message = source.replace("Invalid history entry identifier.", "bad input")
         self.assertEqual(missing_history_delete_input_guards(no_message), ["delete_task_history"])
+
+
+class UpdaterPluginConsentTests(unittest.TestCase):
+    def test_update_metadata_check_is_manual_and_install_is_separate(self):
+        source = """
+        async function checkForUpdates() { await checkWithTimeout(); }
+        useEffect(() => {
+            const onManualCheck = () => { void checkForUpdates(); };
+            window.addEventListener("ujani-check-updates", onManualCheck);
+            return () => window.removeEventListener("ujani-check-updates", onManualCheck);
+        }, []);
+        async function installUpdate() { await available.downloadAndInstall(); }
+        <button onClick={installUpdate} />
+        """
+        self.assertEqual(missing_update_network_consent_guards(source), [])
+
+    def test_automatic_startup_check_is_rejected(self):
+        source = """
+        async function checkForUpdates() { await checkWithTimeout(); }
+        useEffect(() => {
+            const onManualCheck = () => { void checkForUpdates(); };
+            window.addEventListener("ujani-check-updates", onManualCheck);
+            const runInitialCheck = async () => { await checkWithTimeout(); };
+            void runInitialCheck();
+            return () => window.removeEventListener("ujani-check-updates", onManualCheck);
+        }, []);
+        async function installUpdate() { await available.downloadAndInstall(); }
+        <button onClick={installUpdate} />
+        """
+        self.assertTrue(missing_update_network_consent_guards(source))
+
+    def test_plugin_surfaces_must_be_mapped_and_receipt_gap_visible(self):
+        manifest = {
+            "plugin_surfaces": {
+                "updater": {
+                    "permission": "updater:default", "permission_file": "apps/desktop/src-tauri/capabilities/desktop-updater.json",
+                    "caller": "UpdateNotice.tsx", "network_effect": "check", "network_consent": "manual",
+                    "install_effect": "download and install", "install_consent": "separate click",
+                    "receipt": "not-integrated", "status": "partial", "startup_network_check": False,
+                },
+                "process": {
+                    "permission": "process:allow-restart", "permission_file": "apps/desktop/src-tauri/capabilities/default.json",
+                    "caller": "UpdateNotice.tsx", "effects": "restart after install",
+                    "receipt": "inherits update operation gap", "status": "partial",
+                },
+            }
+        }
+        self.assertEqual(plugin_surface_mapping_errors(manifest), [])
+        manifest["plugin_surfaces"]["updater"]["startup_network_check"] = True
+        self.assertTrue(plugin_surface_mapping_errors(manifest))
 
 
 if __name__ == "__main__":
