@@ -1300,3 +1300,11 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 - Commit `10ce71092a9ec23086af007b71f46c4d4623e200` rejects negative `receipt_checkpoint.archived_entries` before iterating retained rows and adds a regression proving a negative checkpoint fails closed without returning a negative entry count.
 - The preceding #609 head's Android, SBOM, CodeQL, security watch and Ubuntu native checks passed; macOS/Windows native tests and installer-size audit were still running/queued. This new commit resets exact-head CI; no green status is carried forward.
 - Separate P1 review remains: aggregate archive-index/file-count and total archive-retention bounds over the ledger's lifetime have not yet been established. Do not infer that per-file 64 MiB and per-line bounds cap the total archive corpus.
+
+
+### Archive writer/verifier bound alignment — Public #609
+
+- Commit `17008aa47eaffd683a16fee3e77b243130af8a0f` caps the number of receipts in one archive batch using the maximum accepted JSONL line size, ensuring the writer's worst-case output remains at or below the verifier's 64 MiB per-file bound.
+- The same constant now controls archive-file verification, and a regression checks the computed maximum and the next-record overflow boundary.
+- This fixes a theoretical mismatch where the archive writer could batch 5,000 maximum-size receipts into a file larger than the verifier would accept. The exact-head CI has reset; do not inherit results from prior #609 commits.
+- Lifetime archive-index/file-count and total archive storage remain unbounded pending a retention policy; no old audit records are deleted or pruned by this change.
