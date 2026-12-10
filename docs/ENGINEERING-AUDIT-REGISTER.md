@@ -1737,3 +1737,11 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 ### Status discipline
 
 Implementation, focused unit tests, exact-head CI, cross-repository integration, physical-device verification and release readiness are separate states. This update records code commits and current workflow state only. No production service, remote execution, worker dispatch, signed release or human testing is claimed.
+
+
+## Follow-up correction — 10 December 2026
+
+- PR #610 exact head `434fcfe66a690f4816f9dc8dd4d5b123c7926552` failed its overall UJANI CI only at the sensitive-command receipt source checker: the checker expected the former direct `get_capability_snapshot_for_task` and Ollama probe calls after folder import had moved to a bounded `folder_import_capability_snapshot` helper. The platform native test jobs, Rust lint, dependency audit, frontend build/audit, IPC parity, Android, CodeQL, SBOM, handle-race, installer-size and security-watch jobs passed on that head.
+- Corrected the existing #610 branch in commit `b27f434b6c0c9111a3b750d7085a7a6b8d398590`. The checker now verifies the model-vs-OS snapshot branch, separate `file.import.selected` and `file.analyze_text` requirements, the fresh post-picker snapshot, and the dedicated snapshot-selection regression tests.
+- New exact-head workflows on `b27f434...` are queued/in progress. No pass is claimed for the correction until the complete applicable workflow set succeeds.
+- Issue #120 remains open: the complete native handler-by-handler capability/consent/scope/receipt audit, runtime denial-before-side-effect tests and updater receipt integration are not complete. No device-level or signed-release verification is claimed.
