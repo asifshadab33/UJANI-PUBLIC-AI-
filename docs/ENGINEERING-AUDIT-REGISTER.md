@@ -1694,8 +1694,8 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 
 ### Current exact repository baselines
 
-- Public AI `main`: `ee0c4f485f553c0b2d1ed175dd7d6f5e066c9950`. Main CI, CodeQL and SBOM passed on this exact SHA. This is not physical-device or release verification.
-- Enterprise AI `main`: `222667727ffd853dfab171e7ac89e6f2dcddc108`. Main CI, CodeQL, SBOM and RustSec passed on this exact SHA.
+- Public AI `main`: `55d039ad3d4dea46909f29482e36c4e493e4ebdf` after PR #609 merged. PR #609 exact head `330195a6854ba8cd3d7df2ff7b913759f799c29e` passed CI, CodeQL, SBOM, Android, installer-size and security-watch before merge; fresh push workflows on the merge SHA (CodeQL `48547075237`, SBOM `48547075219`) were queued/in progress at this update. The previous `ee0c4f...` main SHA had passed its own checks. This is not physical-device or release verification.
+- Enterprise AI `main`: `3ef46218dec788c442a52e487f4edb30bbcc164d` after PR #473 merged. Parent SHA `222667...` had CI, CodeQL, SBOM and RustSec pass; fresh push workflows on the new main SHA (CI `48546785646`, CodeQL `48546785588`, SBOM `48546785863`, RustSec `48546785653`) were queued at this update.
 - Shared model/runtime inventory v2 schema is byte-identical in both repositories (blob `6f1d5a6dd3b70a4b5e78203a20a67b71ed35a489`). Enterprise's v2 intake preflight exists, but its legacy typed model matcher still uses schema version 1; full schema validation and atomic durable ingestion remain service duties. No shared wire-contract change was made in this batch.
 
 ### Public issue #120 and PR #610 — latest code work
