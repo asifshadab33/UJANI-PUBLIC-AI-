@@ -1725,11 +1725,10 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 
 ### Enterprise cross-repository evidence
 
-- Enterprise PR #472 is a draft master-backlog reconciliation, latest head `c7a0f532294ee86755769b90e2fc7586c236c490`; exact-head workflows need to complete.
-- Enterprise PR #473 is a draft Dependabot configuration correction, head `dd5edf28e09ff2667803cd9217599537f313e33b`; it removes nonexistent optional labels so dependency automation can manage PRs. Exact-head workflows need to complete.
-- Enterprise PR #456's stale head `8647cd3b4cef4ef7269da4ecb30d712383a72f37` failed RustSec with serde_json 1.0.154 findings and a yanked pin-project-lite 0.2.17; current Enterprise main already contains serde_json 1.0.157 and pin-project-lite 0.2.19. Its remaining keyring/Secret Service unmaintained warnings are tracked in Enterprise issue #414. Do not reuse stale-head failure as current-main evidence or merge without a rebase and fresh exact-head audit.
-- Enterprise issues #90 and #353 remain open: the current transaction boundary is provider-neutral and unit-tested, but no production PostgreSQL pool/repository adapter, production OIDC/JWKS verifier, deployable server or atomic authenticated telemetry+audit persistence is established.
-
+- Enterprise `main` advanced to `3ef46218dec788c442a52e487f4edb30bbcc164d` when PR #473 merged. Its change removes non-existent optional Dependabot labels; schedules and CodeQL grouping remain.
+- Enterprise PR #472 is a draft master-backlog reconciliation, latest head `dbed935a3b01e29cd976dfa29e216a9af4292d98`; exact-head workflows need to complete.
+- Enterprise PR #456 was rebased to `04800f4cf572ce5048a419a4678f1356fc249388`; CI, CodeQL, RustSec, SBOM and security watch all passed on that exact head. After #473 merged, main advanced one commit; a fresh Dependabot rebase and exact-head rerun were requested. Do not reuse the earlier green checks.
+- Enterprise current main's remaining keyring/Secret Service unmaintained warnings are tracked in issue #414. Enterprise issues #90 and #353 remain open: the current transaction boundary is provider-neutral and unit-tested, but no production PostgreSQL pool/repository adapter, production OIDC/JWKS verifier, deployable server or atomic authenticated telemetry+audit persistence is established.
 ### Duplicate register-branch reconciliation
 
 - PR #596 was closed unmerged after a full comparison showed its register file had no substantive lines or headings absent from current `main`; only its stale 9 December reconciliation header differed. The branch was left intact. No unmerged branch was deleted.
