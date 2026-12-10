@@ -1415,7 +1415,7 @@ No PR was merged in this pass. No physical device, signed installer, PDF isolati
 
 ## 10 December 2026 — late exact-head integration and duplicate audit
 
-Snapshot: GitHub open-PR search returned 30 Public and 17 Enterprise open PRs after closing duplicate Public #590 (superseded by #602) and Enterprise #458 (superseded by #463). These are inventory counts, not merge-ready counts.
+Snapshot: GitHub open-PR search returned 31 Public and 17 Enterprise open PRs after closing duplicate Public #590 (superseded by #602) and Enterprise #458 (superseded by #463). These are inventory counts, not merge-ready counts.
 
 ### Public exact-head evidence
 
@@ -1462,3 +1462,9 @@ Snapshot: GitHub open-PR search returned 30 Public and 17 Enterprise open PRs af
 - Public open inventory is now 30; Enterprise open inventory is 17. Counts include documentation and draft PRs and are not merge-ready counts.
 
 - PR #607 received one more test-strengthening commit `fb5125756ebf3c1cfd867d1eb00d18e979d68776`: the Unix symlink regression now directly attempts SQLite open with the shared `READ_ONLY | NOFOLLOW` flags and asserts that SQLite rejects the final-component symlink, in addition to the application metadata precheck. This validates the no-follow flag itself rather than only the early metadata branch. New exact-head CI had not appeared at first poll.
+
+
+### Current-main local-state hardening integration
+
+- Draft PR [#609](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/609), head `05b27798ac8523166abf794f48a488b3b7afd002`, ports the bounded receipt archive reader from #604 and SQLite `NOFOLLOW` cache open plus bounded Maven retry from #607 onto current main after #600 merged. It preserves #600's IPC gate and has not yet produced an exact-head workflow run at first poll. Keep #604/#607 open until #609 validates, then close them as superseded if no unique changes remain.
+- Public open inventory is now 31; Enterprise remains 17.
