@@ -204,7 +204,7 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
         (
             "validate_optional_model_identifier(",
             "register_active_task(",
-            "get_capability_snapshot_for_task(",
+            "folder_import_capability_snapshot(",
             "require_local_operation(",
             "blocking_pick_folder(",
             "fresh_capability_snapshot",
@@ -212,6 +212,17 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
             "collect_selected_folder(",
             "local_receipt_context(",
             "run_managed_task_registered(",
+        ),
+    )
+
+    folder_snapshot = async_function_body(folder_source, "folder_import_capability_snapshot")
+    require_order(
+        "folder_import_capability_snapshot",
+        folder_snapshot,
+        (
+            "if folder_import_needs_model_runtime(model)",
+            "get_capability_snapshot_for_task(token).await",
+            "get_selected_folder_capability_snapshot_for_task(token).await",
         ),
     )
 
