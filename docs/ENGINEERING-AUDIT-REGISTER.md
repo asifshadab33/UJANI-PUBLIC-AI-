@@ -1397,3 +1397,9 @@ No PR was merged in this pass. No physical device, signed installer, PDF isolati
 - Public PR #603 head `b30784035470f7b6ba8daf5f9ce7d3c9286ba224`: predecessor CI failed in `check_sensitive_command_receipts.py` because the checker still expected the old inline `list_task_history` implementation. The implementation now delegates to `list_task_history_blocking`; the checker now separately asserts the async `spawn_blocking` handoff and the blocking helper's read-only settings preflight → receipt → DB open → migration/retention → list sequence. New exact-head workflows are in progress; no pass yet.
 - Public PR #604 head `033115412205651d6a8bf80618e08acc35b7068c`: predecessor Rust lint failed on one unnecessary `mut` in the oversized-receipt regression setup. Removed the mutability; Rust tests and all platform native tests had passed on the predecessor, but the correction requires fresh exact-head CI. The previous CI also passed Android, SBOM, IPC parity, CodeQL, installer-size and security watch.
 - Both PRs remain unmerged. Their fresh exact-head CI is authoritative; predecessor successes are not transferred.
+
+
+### Follow-up exact-head CI progress — 10 December 2026, 09:15 IST
+
+- Public #603 head `b30784035470f7b6ba8daf5f9ce7d3c9286ba224`: the corrected sensitive-command receipt checker passed (Rust core tests job passed), React build, workflow lint, frontend dependency audit, SBOM, IPC parity and security watch passed. Native Windows/macOS/Linux, Rust lint/dependency audit, Android, CodeQL and installer-size checks remained in progress.
+- Public #604 head `033115412205651d6a8bf80618e08acc35b7068c`: Android and CodeQL in progress; CI, Rust tests/lint, native platform tests, SBOM, IPC parity, installer-size and security watch queued. Unsigned preview installer job skipped by design. No full pass claimed.
