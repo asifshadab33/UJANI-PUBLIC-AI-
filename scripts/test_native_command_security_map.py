@@ -1258,7 +1258,8 @@ class UpdaterPluginConsentTests(unittest.TestCase):
         async function installUpdate() { await available.downloadAndInstall(); }
         <button onClick={installUpdate} />
         """
-        self.assertEqual(missing_update_network_consent_guards(source), [])
+        app_source = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
+        self.assertEqual(missing_update_network_consent_guards(source, app_source), [])
 
     def test_automatic_startup_check_is_rejected(self):
         source = """
@@ -1273,7 +1274,24 @@ class UpdaterPluginConsentTests(unittest.TestCase):
         async function installUpdate() { await available.downloadAndInstall(); }
         <button onClick={installUpdate} />
         """
-        self.assertTrue(missing_update_network_consent_guards(source))
+        app_source = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
+        self.assertTrue(missing_update_network_consent_guards(source, app_source))
+
+
+    def test_update_event_must_be_dispatched_from_one_explicit_button(self):
+        source = """
+        async function checkWithTimeout() { return check({ timeout: 8000 }); }
+        async function checkForUpdates() { await checkWithTimeout(); }
+        useEffect(() => {
+            const onManualCheck = () => { void checkForUpdates(); };
+            window.addEventListener("ujani-check-updates", onManualCheck);
+            return () => window.removeEventListener("ujani-check-updates", onManualCheck);
+        }, []);
+        async function installUpdate() { await available.downloadAndInstall(); await relaunch(); }
+        <button onClick={installUpdate} />
+        """
+        duplicate_trigger = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))} ' * 2
+        self.assertTrue(missing_update_network_consent_guards(source, duplicate_trigger))
 
     def test_plugin_surfaces_must_be_mapped_and_receipt_gap_visible(self):
         manifest = {

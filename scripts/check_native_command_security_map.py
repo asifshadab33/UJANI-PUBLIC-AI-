@@ -972,11 +972,11 @@ def manifest_specificity_errors(groups: dict[str, tuple[list[str], dict]]) -> li
 
 
 
-def missing_update_network_consent_guards(source: str) -> list[str]:
+def missing_update_network_consent_guards(source: str, app_source: str) -> list[str]:
     """Require updater network checks to be reachable only through an explicit user action."""
     errors: list[str] = []
-    if source.count("await checkWithTimeout();") != 1:
-        errors.append("update metadata check must have exactly one call site inside the manual check handler")
+    if source.count("return check({ timeout: 8_000 });") != 1 or source.count("await checkWithTimeout();") != 1:
+        errors.append("update metadata network access must have one bounded check call site inside the manual check handler")
     if "const onManualCheck = () => { void checkForUpdates(); };" not in source:
         errors.append("update metadata check must be initiated by the explicit Updates & releases action")
     if 'window.addEventListener("ujani-check-updates", onManualCheck);' not in source:
@@ -985,7 +985,12 @@ def missing_update_network_consent_guards(source: str) -> list[str]:
         errors.append("update event listener must be removed on component cleanup")
     if "runInitialCheck" in source or "Automatic update check" in source:
         errors.append("automatic startup update checks are not permitted")
-    if "onClick={installUpdate}" not in source or "await available.downloadAndInstall(" not in source:
+    manual_trigger = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
+    if app_source.count('window.dispatchEvent(new Event("ujani-check-updates"))') != 1 or manual_trigger not in app_source:
+        errors.append("the updater event must be dispatched exactly once from the explicit Updates & releases click")
+    if source.count("await available.downloadAndInstall(") != 1 or source.count("await relaunch()") != 1:
+        errors.append("update download/install and relaunch must have a single audited call site")
+    if "onClick={installUpdate}" not in source:
         errors.append("signed update installation must remain a separate explicit user action")
     return errors
 
