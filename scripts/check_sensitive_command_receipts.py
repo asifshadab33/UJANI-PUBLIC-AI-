@@ -66,8 +66,8 @@ REQUIRED_POLICY_MARKERS = {
         "get_capability_snapshot_for_task(&token).await?",
         'require_local_operation(&snapshot, "document.summarize", &mode)?;',
         "plan_task_graph(&graph, &mode, snapshot.available_memory_mb, &snapshot.capabilities)",
-        "if !plan.accepted",
-        "Workflow preflight rejected execution:",
+        "let plan_accepted = plan.accepted;",
+        "dispatch_document_workflow_after_preflight(&token, plan_accepted, &plan_reason",
         "local_document_receipt_context(",
         "run_managed_task_registered(",
     ),
@@ -149,6 +149,11 @@ REQUIRED_POLICY_MARKERS = {
 }
 
 REQUIRED_ORDERED_MARKERS = {
+    ("lib.rs", "dispatch_document_workflow_after_preflight"): (
+        "ensure_task_not_cancelled(token)?;",
+        "if !accepted",
+        "dispatch().await",
+    ),
     # Model pulls are external side effects: reject unsupported modes/models,
     # obtain explicit user approval, reserve durable receipt capacity, and only
     # then invoke the Ollama daemon. This is a source-order guard, not proof of
@@ -256,6 +261,8 @@ REQUIRED_ORDERED_MARKERS = {
         "get_capability_snapshot_for_task(&token).await?",
         'require_local_operation(&snapshot, "document.summarize", &mode)?;',
         "plan_task_graph(&graph, &mode, snapshot.available_memory_mb, &snapshot.capabilities)",
+        "ensure_task_not_cancelled(&token)?;",
+        "dispatch_document_workflow_after_preflight(&token, plan_accepted, &plan_reason",
         "local_document_receipt_context(",
         "run_managed_task_registered(",
         "LocalTaskEngine::process_document(",

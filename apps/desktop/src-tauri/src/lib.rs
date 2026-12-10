@@ -1160,6 +1160,90 @@ mod document_workflow_input_tests {
 }
 
 
+/// Dispatch only after the fixed document workflow plan has been accepted.
+///
+/// The closure is lazy by contract: rejected plans cannot start managed execution,
+/// reserve a receipt, or invoke the local task engine.
+async fn dispatch_document_workflow_after_preflight<T, F, Fut>(
+    token: &CancellationToken,
+    accepted: bool,
+    reason: &str,
+    dispatch: F,
+) -> Result<T, String>
+where
+    T: Send,
+    F: FnOnce() -> Fut + Send,
+    Fut: std::future::Future<Output = Result<T, String>> + Send,
+{
+    // Cancellation wins even when the plan was accepted; the lazy closure must not run.
+    ensure_task_not_cancelled(token)?;
+    if !accepted {
+        return Err(format!("Workflow preflight rejected execution: {reason}"));
+    }
+    dispatch().await
+}
+
+#[cfg(test)]
+mod document_workflow_dispatch_tests {
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+    #[tokio::test]
+    async fn rejected_plan_never_invokes_managed_dispatch() {
+        let dispatched = AtomicBool::new(false);
+        let result = super::dispatch_document_workflow_after_preflight(
+            &tokio_util::sync::CancellationToken::new(),
+            false,
+            "required local capability unavailable",
+            || async {
+                dispatched.store(true, Ordering::SeqCst);
+                Ok(())
+            },
+        )
+        .await;
+
+        assert!(result.is_err());
+        assert!(!dispatched.load(Ordering::SeqCst));
+    }
+
+    #[tokio::test]
+    async fn cancelled_plan_never_invokes_managed_dispatch_even_when_accepted() {
+        let token = tokio_util::sync::CancellationToken::new();
+        token.cancel();
+        let dispatched = AtomicBool::new(false);
+        let result = super::dispatch_document_workflow_after_preflight(
+            &token,
+            true,
+            "",
+            || async {
+                dispatched.store(true, Ordering::SeqCst);
+                Ok(())
+            },
+        )
+        .await;
+
+        assert!(result.is_err());
+        assert!(!dispatched.load(Ordering::SeqCst));
+    }
+
+    #[tokio::test]
+    async fn accepted_plan_invokes_managed_dispatch_exactly_once() {
+        let dispatch_count = AtomicUsize::new(0);
+        let result = super::dispatch_document_workflow_after_preflight(
+            &tokio_util::sync::CancellationToken::new(),
+            true,
+            "",
+            || async {
+                dispatch_count.fetch_add(1, Ordering::SeqCst);
+                Ok("dispatched")
+            },
+        )
+        .await;
+
+        assert_eq!(result, Ok("dispatched"));
+        assert_eq!(dispatch_count.load(Ordering::SeqCst), 1);
+    }
+}
+
 /// Validates and executes only the fixed local analyse → summarise → optional translate workflow.
 #[tauri::command]
 #[allow(clippy::too_many_arguments)] // Preserve the stable named Tauri IPC argument contract.
@@ -1197,31 +1281,34 @@ async fn execute_document_workflow(
   TaskNode { id: "translate".into(), operation_id: "translate.text".into(), depends_on: vec!["summarise".into()] },
  ] };
  let plan = plan_task_graph(&graph, &mode, snapshot.available_memory_mb, &snapshot.capabilities);
- if !plan.accepted {
-  return Err(format!("Workflow preflight rejected execution: {}", plan.reason));
- }
- let language = translation_language.as_deref().unwrap_or("");
- let receipt = local_document_receipt_context(
-  "document.workflow", &model, &mode, content.len(), language,
- )?;
+ // Re-check cancellation after planning and immediately before the lazy dispatch gate.
+ ensure_task_not_cancelled(&token)?;
+ let plan_accepted = plan.accepted;
+ let plan_reason = plan.reason.clone();
+ let language = translation_language.as_deref().unwrap_or("").to_string();
  let progress_app = app.clone();
  let progress_task_id = task_id.clone();
- run_managed_task_registered(
-  app,
-  task_id,
-  "Document workflow",
-  receipt,
-  NetworkActivity::inferred(vec!["127.0.0.1:11434".into()]),
-  async move {
-   // Only the fixed validated sequence is executable; arbitrary graph data is never interpreted as code.
-   let result = LocalTaskEngine::process_document(
-    file_name, content, mode, model, translation_language,
-    move |stage, percent| emit_task_progress(&progress_app, &progress_task_id, stage, stage, percent),
-   ).await?;
-   Ok(WorkflowExecutionResult { plan, result })
-  },
-  registration,
- ).await
+ dispatch_document_workflow_after_preflight(&token, plan_accepted, &plan_reason, || async move {
+  let receipt = local_document_receipt_context(
+   "document.workflow", &model, &mode, content.len(), &language,
+  )?;
+  run_managed_task_registered(
+   app,
+   task_id,
+   "Document workflow",
+   receipt,
+   NetworkActivity::inferred(vec!["127.0.0.1:11434".into()]),
+   async move {
+    // Only the fixed validated sequence is executable; arbitrary graph data is never interpreted as code.
+    let result = LocalTaskEngine::process_document(
+     file_name, content, mode, model, translation_language,
+     move |stage, percent| emit_task_progress(&progress_app, &progress_task_id, stage, stage, percent),
+    ).await?;
+    Ok(WorkflowExecutionResult { plan, result })
+   },
+   registration,
+  ).await
+ }).await
 }
 
 
