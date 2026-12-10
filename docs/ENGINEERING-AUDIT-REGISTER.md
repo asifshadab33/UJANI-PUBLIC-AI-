@@ -1403,3 +1403,11 @@ No PR was merged in this pass. No physical device, signed installer, PDF isolati
 
 - Public #603 head `b30784035470f7b6ba8daf5f9ce7d3c9286ba224`: the corrected sensitive-command receipt checker passed (Rust core tests job passed), React build, workflow lint, frontend dependency audit, SBOM, IPC parity and security watch passed. Native Windows/macOS/Linux, Rust lint/dependency audit, Android, CodeQL and installer-size checks remained in progress.
 - Public #604 head `033115412205651d6a8bf80618e08acc35b7068c`: Android and CodeQL in progress; CI, Rust tests/lint, native platform tests, SBOM, IPC parity, installer-size and security watch queued. Unsigned preview installer job skipped by design. No full pass claimed.
+
+
+## Additional implementation evidence — 10 December 2026
+
+- PR #603 history-listing worker change: exact head `b30784035470f7b6ba8daf5f9ce7d3c9286ba224`; all returned exact-head workflows completed successfully (Rust/native CI, Android compatibility, CodeQL, SBOM, IPC parity, installer-size audit and security watch). Unsigned preview installer workflow was skipped by design.
+- PR #604 receipt verification bounds: exact head `033115412205651d6a8bf80618e08acc35b7068c`; all returned exact-head workflows completed successfully (Rust/native CI, Android compatibility, CodeQL, SBOM, IPC parity, installer-size audit and security watch). Unsigned preview installer workflow was skipped by design.
+- PR #605 adds a source-level CI guard requiring selected-folder import to emit a content-free `folder.import` execution receipt after bounded collection and before document processing; tests reject missing/late receipts and filename/content leakage. Head `9a1a4b5f6d85a1d69f83bacfa292401558f31dd4`; exact-head workflows had not yet appeared at this register update. Issue #120 remains open; this guard does not prove runtime invocation authorization or alternate-path coverage.
+- No application PR was merged by this work. Independent review and device-level evidence remain outstanding.
