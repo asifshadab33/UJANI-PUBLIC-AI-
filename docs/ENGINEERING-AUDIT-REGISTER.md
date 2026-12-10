@@ -1331,7 +1331,7 @@ Enterprise #451 is closed/merged and its transaction-boundary code is on main; t
 - Files: `apps/desktop/src-tauri/src/lib.rs`, `scripts/check_native_command_security_map.py`, `scripts/test_native_command_security_map.py`.
 - The PDF capability now reports `Unavailable` on Android, Windows and macOS where the required worker isolation is not implemented; Linux remains `Unknown` pending device-level enforcement probes. It does not claim PDF isolation is available.
 - CI checker now enforces that the existing off-thread PDF decode is wrapped by the cancellation token and 30-second deadline. A regression test verifies an unbounded decode wait is rejected.
-- Exact-head workflows were still running at the latest refresh: UJANI CI (including Linux/macOS/Windows native tests, Rust core/lint/dependency audit), Android compatibility, SBOM, CodeQL and installer-size audit. Security watch and IPC manifest parity had passed; unsigned preview installer was skipped by design. Do not call PR #602 green until all required jobs finish.
+- Exact-head workflow state at 10 Dec 07:13 IST refresh: SBOM, security watch and IPC manifest parity passed; UJANI CI (including Linux/macOS/Windows native tests, Rust core/lint/dependency audit), Android compatibility, CodeQL and installer-size audit remained in progress. Unsigned preview installer was skipped by design. Do not call PR #602 green until all required jobs finish.
 - This is a focused current-main integration of the safety slice from stale PR #590. #590 itself remains unmerged and non-mergeable because its base is stale; no wholesale old-file copy was made.
 
 ### Existing Public PR evidence
