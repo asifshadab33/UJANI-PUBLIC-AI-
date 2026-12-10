@@ -1730,6 +1730,10 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 - Enterprise PR #456's stale head `8647cd3b4cef4ef7269da4ecb30d712383a72f37` failed RustSec with serde_json 1.0.154 findings and a yanked pin-project-lite 0.2.17; current Enterprise main already contains serde_json 1.0.157 and pin-project-lite 0.2.19. Its remaining keyring/Secret Service unmaintained warnings are tracked in Enterprise issue #414. Do not reuse stale-head failure as current-main evidence or merge without a rebase and fresh exact-head audit.
 - Enterprise issues #90 and #353 remain open: the current transaction boundary is provider-neutral and unit-tested, but no production PostgreSQL pool/repository adapter, production OIDC/JWKS verifier, deployable server or atomic authenticated telemetry+audit persistence is established.
 
+### Duplicate register-branch reconciliation
+
+- PR #596 was closed unmerged after a full comparison showed its register file had no substantive lines or headings absent from current `main`; only its stale 9 December reconciliation header differed. The branch was left intact. No unmerged branch was deleted.
+
 ### Status discipline
 
 Implementation, focused unit tests, exact-head CI, cross-repository integration, physical-device verification and release readiness are separate states. This update records code commits and current workflow state only. No production service, remote execution, worker dispatch, signed release or human testing is claimed.
