@@ -1308,3 +1308,9 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 - The same constant now controls archive-file verification, and a regression checks the computed maximum and the next-record overflow boundary.
 - This fixes a theoretical mismatch where the archive writer could batch 5,000 maximum-size receipts into a file larger than the verifier would accept. The exact-head CI has reset; do not inherit results from prior #609 commits.
 - Lifetime archive-index/file-count and total archive storage remain unbounded pending a retention policy; no old audit records are deleted or pruned by this change.
+
+
+### Latest exact-head status — Public #609
+
+- Current code head: `17008aa47eaffd683a16fee3e77b243130af8a0f`. Security-sensitive change watch passed; Android compatibility and installer-size audit were running; CodeQL was running; UJANI CI and SBOM were queued; unsigned preview installers were skipped by design.
+- These checks are on the current head; earlier successful checks from `0455efc...` are not carried forward. The new receipt checkpoint and archive-batch changes require their own exact-head verification.
