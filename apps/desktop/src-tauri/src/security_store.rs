@@ -462,6 +462,7 @@ fn read_bounded_archive_line(reader: &mut impl BufRead) -> std::io::Result<Optio
         }
     }
 }
+
 fn verify_archive_index(
     db: &Connection, archive_dir: &Path,
 ) -> Result<(bool, i64, String), String> {
