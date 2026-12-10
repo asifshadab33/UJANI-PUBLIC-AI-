@@ -1369,3 +1369,10 @@ No PR was merged in this pass. No physical device, signed installer, PDF isolati
 - #603 is draft/unmerged; physical-device responsiveness and UI-freeze behavior remain unverified.
 - #602 remains ready for independent review with its exact-head hosted checks passed; it is unmerged and does not close issue #120.
 - Issue #120 remains open: runtime denial-before-side-effect evidence for every sensitive handler, alternate invocation review, and full capability/consent/scope/receipt matrix remain incomplete.
+
+
+## 10 December 2026 — register correction after new PR runs
+
+- Public #602 exact head `d149aa6bd21b9bb3644e40c79adb1f12fee45ab8` is fully hosted-green (native CI, Android compatibility, CodeQL, SBOM, IPC parity, installer-size and security watch); unsigned preview installers skipped. It is ready for independent review, with no submitted review/merge recorded.
+- Public #603 exact head `2aec16de5ed637ed4c8c3294421f3edceb9e5221`: security watch, IPC manifest parity and SBOM passed; Android compatibility and installer-size were in progress; UJANI CI and CodeQL queued at latest refresh. The unsigned preview workflow was skipped. Draft and unmerged.
+- Public register refresh PR #601 now carries this 10 Dec update on its docs branch; its own CI was still queued/in progress. The default-branch register has not changed until the docs PR is reviewed and merged.
