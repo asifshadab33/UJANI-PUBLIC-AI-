@@ -1504,3 +1504,5 @@ Snapshot: GitHub open-PR search returned 32 Public and 16 Enterprise open PRs af
 - Enterprise open PR search after superseding #452/#464/#465 and merging #466/#467: **10 Enterprise open PRs**. Current-main readiness candidate #468 remains pending exact-head CI.
 
 - Enterprise PR #450 was closed unmerged as an exact duplicate of merged #467; full `consent_anchor.rs` comparison found only four redundant documentation lines. Enterprise open inventory is now 9 (Public remains 24).
+
+- PR #610 latest head is now `17c8507e9a306aa2b80c68751c75125667259909`. In addition to the folder/updater/history/PDF boundaries, it ports the native IPC policy-map parser/tests and policy-class regression coverage from #591, plus AST-based duplicate literal-key detection and tests for the sensitive receipt checker. It also enforces the ordered `pull_ollama_model` preflight→consent→denial/cancellation→receipt reservation→Ollama pull→outcome receipt sequence. The #600 global dispatch gate remains the merged runtime first layer; no duplicate gate was reintroduced. Exact-head CI has restarted and is pending.
