@@ -584,9 +584,11 @@ def missing_folder_import_preflight_guards(source: str) -> list[str]:
     gate_positions = [
         read_gate.find("ensure_task_not_cancelled"),
         read_gate.find("require_local_operation"),
+        read_gate.find('"file.import.selected"'),
+        read_gate.find('"file.analyze_text"'),
         read_gate.find("start_read()"),
     ]
-    if not (0 <= gate_positions[0] < gate_positions[1] < gate_positions[2]):
+    if not (0 <= gate_positions[0] < gate_positions[1] < gate_positions[2] < gate_positions[3] < gate_positions[4]):
         return ["run_folder_read_preflight:lazy-gate"]
 
     try:
