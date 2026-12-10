@@ -524,11 +524,9 @@ fn verify_receipts_db_with_archive(
         });
     }
     let mut statement = db.prepare(
-        "SELECT receipt_json,previous_hash,record_hash FROM execution_receipts ORDER BY id ASC"
+        "SELECT length(CAST(receipt_json AS BLOB)),receipt_json,previous_hash,record_hash FROM execution_receipts ORDER BY id ASC"
     ).map_err(|e| e.to_string())?;
-    let rows = statement.query_map([], |r| Ok((
-        r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?
-    ))).map_err(|e| e.to_string())?;
+    let mut rows = statement.query([]).map_err(|e| e.to_string())?;
     let (mut previous, mut valid) = (checkpoint_head.clone(), true);
     if archived_entries > 0 {
         match archive_dir {
@@ -544,8 +542,16 @@ fn verify_receipts_db_with_archive(
         if archive_count != 0 || checkpoint_head != GENESIS_HASH { valid = false; }
     }
     let mut entries = 0_i64;
-    for row in rows {
-        let (receipt_json, previous_hash, record_hash) = row.map_err(|e| e.to_string())?;
+    while let Some(row) = rows.next().map_err(|e| e.to_string())? {
+        // Check SQLite's byte length before copying the TEXT value into a Rust String.
+        let receipt_json_bytes: i64 = row.get(0).map_err(|e| e.to_string())?;
+        if receipt_json_bytes < 0 || receipt_json_bytes > MAX_RECEIPT_JSON_BYTES as i64 {
+            valid = false;
+            break;
+        }
+        let receipt_json: String = row.get(1).map_err(|e| e.to_string())?;
+        let previous_hash: String = row.get(2).map_err(|e| e.to_string())?;
+        let record_hash: String = row.get(3).map_err(|e| e.to_string())?;
         if receipt_json.len() > MAX_RECEIPT_JSON_BYTES {
             valid = false;
             break;
