@@ -1765,8 +1765,10 @@ mod tests {
         }
 
         reserve_receipt_slot_db(&mut db, "task-new", 3_000, &archive_dir).unwrap();
+        let archived_batch = (ARCHIVE_TRIGGER - KEEP_AFTER_ARCHIVE)
+            .min(MAX_ARCHIVE_RECEIPTS_PER_FILE);
         let retained: i64 = db.query_row("SELECT COUNT(*) FROM execution_receipts", [], |r| r.get(0)).unwrap();
-        assert_eq!(retained, KEEP_AFTER_ARCHIVE);
+        assert_eq!(retained, ARCHIVE_TRIGGER - archived_batch);
         let status = verify_receipts_db_with_archive(&db, Some(&archive_dir)).unwrap();
         assert!(status.valid);
         assert_eq!(status.entries, ARCHIVE_TRIGGER);
@@ -1784,7 +1786,7 @@ mod tests {
             archive_previous = row.record_hash;
             archived_count += 1;
         }
-        assert_eq!(archived_count, ARCHIVE_TRIGGER - KEEP_AFTER_ARCHIVE);
+        assert_eq!(archived_count, archived_batch);
         let checkpoint_head: String = db.query_row(
             "SELECT head_hash FROM receipt_checkpoint WHERE id=1", [], |row| row.get(0)
         ).unwrap();
