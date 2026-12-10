@@ -1677,3 +1677,14 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 - Exact-head Ubuntu native tests on `17008aa47eaffd683a16fee3e77b243130af8a0f` ran 389 tests successfully and failed one stale assertion that expected 4,900 rows in one archive file. The new worst-case file-size cap intentionally limits a single archive batch to 3,971 records.
 - Commit `330195a6854ba8cd3d7df2ff7b913759f799c29e` updates the test to derive the expected archived batch from `min(ARCHIVE_TRIGGER - KEEP_AFTER_ARCHIVE, MAX_ARCHIVE_RECEIPTS_PER_FILE)` and verifies the retained count accordingly. This is a test expectation correction, not a relaxation of the archive size guard.
 - Current #609 head is `330195a...`; exact-head CI has reset and must rerun. Do not treat the previous 389/1 result as green or merge until Linux, macOS, Windows, installer-size, CodeQL, SBOM, Android and security-watch workflows pass.
+
+
+## Latest repository snapshot — 10 December 2026, afternoon
+
+**Public main:** `6df725d371b7912b61bd89a40d10cd8216bace1b`.
+
+- Current open-PR search: **21 open** (5 draft, 16 non-draft). This is not a merge-ready count.
+- PR #610 head `c1fd842ae1fbda62fb1e9df28454d9ecdfb39a06`: IPC policy parity, SBOM, Android compatibility, CodeQL, filesystem handle-race tests and security watch passed; cross-platform native CI and installer-size audit remained in progress. Unsigned preview installers skipped by design.
+- PR #609 head `330195a6854ba8cd3d7df2ff7b913759f799c29e`: SBOM and security watch passed; Android and CodeQL were in progress; native CI and installer-size audit queued. The previous Ubuntu run had 389 passing tests and one stale archive-batch expectation; the test was corrected on this head and needs fresh Linux/macOS/Windows verification.
+- PRs #596 and #591 remain open as fallback branches until the current-main ports #609/#610 pass exact-head CI and integration review. Their unique code/test changes have been reconciled into the current ports; close them only after successful verification.
+- Issue #120 remains incomplete: the full handler-by-handler authorization/consent/scope/receipt audit, runtime denial-before-side-effect tests and updater receipt integration are still pending. No installed-device, signed-release or human verification is claimed.
