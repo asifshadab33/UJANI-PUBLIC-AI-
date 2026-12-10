@@ -535,10 +535,18 @@ pub fn save_task_history(
 }
 
 #[tauri::command]
-pub fn list_task_history(app: AppHandle) -> Result<Vec<HistoryEntry>, String> {
+pub async fn list_task_history(app: AppHandle) -> Result<Vec<HistoryEntry>, String> {
+    // SQLite, credential-vault access, bounded legacy migration and retention
+    // cleanup must not execute on an async runtime worker or block the UI thread.
+    tauri::async_runtime::spawn_blocking(move || list_task_history_blocking(&app))
+        .await
+        .map_err(|error| format!("History listing worker failed: {error}"))?
+}
+
+fn list_task_history_blocking(app: &AppHandle) -> Result<Vec<HistoryEntry>, String> {
     // A disabled-history read must not create the database or initialize its key.
     // This read-only probe has no migration or persistent side effects.
-    let settings = settings_read_only(&app)?;
+    let settings = settings_read_only(app)?;
     if !settings.enabled {
         return Ok(Vec::new());
     }
@@ -547,11 +555,11 @@ pub fn list_task_history(app: AppHandle) -> Result<Vec<HistoryEntry>, String> {
     // audit slot before the first mutating database open; receipt metadata
     // contains no history content, identifiers, paths or key material.
     crate::with_local_state_receipt(
-        &app,
+        app,
         "history.entry.list",
         b"history.entry.list-maintenance.v1",
         || {
-            let db = open(&app)?;
+            let db = open(app)?;
             if !is_enabled(&db)? {
                 return Ok((Vec::new(), b"history-disabled".to_vec()));
             }
@@ -569,6 +577,7 @@ pub fn list_task_history(app: AppHandle) -> Result<Vec<HistoryEntry>, String> {
         },
     )
 }
+
 
 #[tauri::command]
 pub async fn delete_task_history(app: AppHandle, entry_id: i64) -> Result<(), String> {
