@@ -1415,7 +1415,7 @@ No PR was merged in this pass. No physical device, signed installer, PDF isolati
 
 ## 10 December 2026 — late exact-head integration and duplicate audit
 
-Snapshot: GitHub open-PR search returned 30 Public and 17 Enterprise open PRs. These are inventory counts, not merge-ready counts.
+Snapshot: GitHub open-PR search returned 29 Public and 17 Enterprise open PRs after closing duplicate Public PR #590 as superseded by #602. These are inventory counts, not merge-ready counts.
 
 ### Public exact-head evidence
 
@@ -1428,6 +1428,9 @@ Snapshot: GitHub open-PR search returned 30 Public and 17 Enterprise open PRs. T
 - PR [#606](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/606), head `c2311f5d87e5653b68a7b9f3da70e128228d86ad`: UJANI CI, CodeQL, SBOM, installer-size audit, IPC policy parity and security watch passed; unsigned preview installers skipped. Draft; updater checks are explicitly user-initiated, but installed-app/network consent behavior still needs platform validation.
 - PR [#607](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/607), head `6a9336decf9ec7ee56be61e704f3371c1a41e9c2`: UJANI CI, Android compatibility, CodeQL, SBOM, installer-size audit and security watch passed; unsigned preview installers skipped. Draft; symlink rejection needs platform-specific filesystem review and regression coverage.
 - PR [#601](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/601), head `0806d51d6763080455d90cbda36f9502a58ace5f`: documentation refresh CI, CodeQL, SBOM, installer-size audit and security watch passed; unsigned preview installers skipped. This register addendum is recorded on that PR branch; it is not yet on Public main.
+
+
+- Duplicate cleanup: Public PR [#590](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/590) was closed unmerged after a three-file patch comparison showed the same PDF capability/cancellation implementation as newer PR #602. #602 remains the sole PDF review candidate; this was not a code merge.
 
 ### Public integration risks and pending work
 
