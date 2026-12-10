@@ -18,6 +18,7 @@ from check_native_command_security_map import (
     manifest_mapping_errors,
     missing_cloud_transfer_preflight_guards,
     missing_folder_import_preflight_guards,
+    missing_folder_import_receipt_guards,
     missing_local_state_mutation_receipt_guards,
     missing_reminder_destructive_confirmation_guards,
     missing_async_os_probe_offload_guards,
@@ -590,6 +591,49 @@ class NativeCommandSideEffectOrderingTests(unittest.TestCase):
             ["process_selected_folder:webview-path-parameter"],
         )
 
+
+
+class FolderImportReceiptGuardTests(unittest.TestCase):
+    SAFE_SOURCE = """
+        async fn process_selected_folder() {
+            collect_selected_folder();
+            let receipt_fields = folder_import_receipt_fields(&mode, &model, &files, skipped_file_count);
+            let receipt = local_receipt_context("folder.import", &model, &receipt_fields);
+            run_managed_task_registered();
+        }
+        fn folder_import_receipt_fields(mode: &str, model: &str, files: &[SelectedTextFile], skipped_file_count: usize) {
+            mode.as_bytes();
+            model.as_bytes();
+            files.len();
+            skipped_file_count;
+            file.size_bytes;
+        }
+    """
+
+    def test_folder_import_requires_receipt_after_collection_before_processing(self):
+        self.assertEqual(missing_folder_import_receipt_guards(self.SAFE_SOURCE), [])
+
+    def test_missing_or_late_receipt_is_rejected(self):
+        late = self.SAFE_SOURCE.replace(
+            "let receipt = local_receipt_context",
+            "run_managed_task_registered();\\n            let receipt = local_receipt_context",
+        )
+        self.assertEqual(
+            missing_folder_import_receipt_guards(late),
+            ["process_selected_folder:receipt-order"],
+        )
+        missing = self.SAFE_SOURCE.replace("folder_import_receipt_fields(&mode, &model, &files, skipped_file_count)", "Vec::new()")
+        self.assertEqual(
+            missing_folder_import_receipt_guards(missing),
+            ["process_selected_folder:receipt-order"],
+        )
+
+    def test_receipt_metadata_must_not_include_file_names_or_content(self):
+        leaking = self.SAFE_SOURCE.replace("file.size_bytes;", "file.size_bytes; file.content; file.name;")
+        self.assertEqual(
+            missing_folder_import_receipt_guards(leaking),
+            ["folder_import_receipt_fields:content-or-name-leak"],
+        )
 
 
 class LocalChatPreflightOrderingTests(unittest.TestCase):
