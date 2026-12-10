@@ -1183,6 +1183,7 @@ mod tests {
 
         symlink(&target, &link).unwrap();
         assert!(read_only_cache_open_flags().contains(OpenFlags::SQLITE_OPEN_NOFOLLOW));
+        assert!(Connection::open_with_flags(&link, read_only_cache_open_flags()).is_err());
         let error = open_existing_cache_read_only(&link).unwrap_err();
         assert!(error.contains("must not be a symbolic link"), "{error}");
         assert!(fs::symlink_metadata(&link).unwrap().file_type().is_symlink());
