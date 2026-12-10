@@ -1287,3 +1287,9 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 - Current GitHub search snapshot: **23 open Public PRs**. This count is not a merge-ready count.
 - Next: finish exact-head CI for #609; fix any macOS/Windows/Linux or Android regression before proceeding. Review #610 for behavioral coverage and receipt gaps. Reconcile #591 only after those ports are verified. Continue #120 command-family audit and add negative tests for denial before side effects.
 - Keep unsigned preview installers skipped unless signing prerequisites are deliberately configured. No signed release, installed-device test, physical-device verification or release readiness is claimed.
+
+
+### CI follow-up after register branch creation
+
+- Public #609 current head remains `0455efc4fc512a4d1c483fd0a00e94ec74071da1`: Android compatibility and SBOM passed; security watch passed; CodeQL was still running; the main cross-platform CI and installer-size audit were queued. The earlier macOS failure occurred on the superseded `9903a4c...` head; do not treat the corrected head as green until its macOS native job completes.
+- Public #610 remains exact-head green at `17c8507e9a306aa2b80c68751c75125667259909`; unsigned preview installer workflow skipped by design.
