@@ -19,6 +19,9 @@ use ujani_core::{sha256_hex, validate_receipt, ExecutionReceipt};
 const MAX_RECEIPTS: i64 = 10_000;
 const MAX_RECEIPT_JSON_BYTES: usize = 16 * 1024;
 const MAX_ARCHIVE_RECEIPT_LINE_BYTES: usize = MAX_RECEIPT_JSON_BYTES + 512;
+const MAX_ARCHIVE_FILE_BYTES: u64 = 64 * 1024 * 1024;
+const MAX_ARCHIVE_RECEIPTS_PER_FILE: i64 =
+    (MAX_ARCHIVE_FILE_BYTES as usize / MAX_ARCHIVE_RECEIPT_LINE_BYTES) as i64;
 const KEEP_AFTER_ARCHIVE: i64 = 5_000;
 const ARCHIVE_TRIGGER: i64 = MAX_RECEIPTS - 100;
 const RECEIPT_SLOT_TTL_SECONDS: u64 = 900;
@@ -492,7 +495,7 @@ fn verify_archive_index(
         let metadata = match fs::symlink_metadata(&archive_path) {
             Ok(metadata) => metadata, Err(_) => { valid = false; break; }
         };
-        if metadata.file_type().is_symlink() || !metadata.is_file() || metadata.len() > 64 * 1024 * 1024 {
+        if metadata.file_type().is_symlink() || !metadata.is_file() || metadata.len() > MAX_ARCHIVE_FILE_BYTES {
             valid = false;
             break;
         }
@@ -1015,7 +1018,9 @@ fn archive_old_receipts(db: &mut Connection, archive_dir: &Path, now: u64) -> Re
     let count: i64 = tx.query_row("SELECT COUNT(*) FROM execution_receipts", [], |r| r.get(0))
         .map_err(|e| e.to_string())?;
     if count <= KEEP_AFTER_ARCHIVE { return Ok(0); }
-    let n = count - KEEP_AFTER_ARCHIVE;
+    // Keep the writer's worst-case output within the verifier's per-file
+    // byte limit, even when every receipt reaches its maximum accepted size.
+    let n = (count - KEEP_AFTER_ARCHIVE).min(MAX_ARCHIVE_RECEIPTS_PER_FILE);
     let previous_checkpoint: Option<String> = tx.query_row(
         "SELECT head_hash FROM receipt_checkpoint WHERE id=1", [], |r| r.get(0)
     ).optional().map_err(|e| e.to_string())?;
@@ -1530,6 +1535,18 @@ mod tests {
         let status = verify_receipts_db(&db).unwrap();
         assert!(!status.valid, "over-capacity retained ledger must fail closed");
         assert_eq!(status.entries, MAX_RECEIPTS + 1);
+    }
+
+    #[test]
+    fn receipt_archive_batch_worst_case_fits_verifier_file_limit() {
+        let maximum_bytes = (MAX_ARCHIVE_RECEIPTS_PER_FILE as usize)
+            .saturating_mul(MAX_ARCHIVE_RECEIPT_LINE_BYTES);
+        assert!(maximum_bytes <= MAX_ARCHIVE_FILE_BYTES as usize);
+        assert!(
+            (MAX_ARCHIVE_RECEIPTS_PER_FILE as usize + 1)
+                .saturating_mul(MAX_ARCHIVE_RECEIPT_LINE_BYTES)
+                > MAX_ARCHIVE_FILE_BYTES as usize
+        );
     }
 
     #[test]
