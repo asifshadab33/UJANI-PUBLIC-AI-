@@ -1662,3 +1662,11 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 - #610 head `c1fd842ae1fbda62fb1e9df28454d9ecdfb39a06`: native IPC policy-manifest parity and SBOM passed; Android compatibility and CodeQL were in progress; UJANI CI, filesystem handle-race regression, installer-size audit and security watch were queued. Unsigned preview installers were skipped by design.
 - #609 head `17008aa47eaffd683a16fee3e77b243130af8a0f`: Android compatibility, SBOM and security watch passed; CodeQL and installer-size audit were in progress; UJANI CI was queued. Exact-head macOS and Windows native jobs had not completed yet.
 - No Public code PR was merged in this continuation. Do not mark #609 or #610 ready until all exact-head workflows pass and the remaining review items are resolved.
+
+
+### Duplicate register-branch cleanup — 10 December 2026
+
+- PR #588 was closed unmerged after its unique deduplication/regression note was ported verbatim to `docs/audits/2026-12-07-dedup-regression-reconciliation.md` on this branch.
+- PR #601 was closed unmerged after its full 9 December late-run evidence section was preserved ahead of this newer 10 December reconciliation.
+- PR #596 remains open pending exact-head CI on #609/#610. Its code and test deltas (folder-import receipt privacy, history/cache boundary tests, policy specificity, cloud preflight outcome receipts, model-pull order and updater controls) have been checked against the current-main ports in #609/#610; keep #596 as a fallback until both ports pass.
+- PR #591 likewise remains open until #609/#610 pass. Its Android transient retry is in #609; policy classification, model-pull order, duplicate-key guard and related tests are in #610; the global peer-preview dispatch gate is in merged #600.
