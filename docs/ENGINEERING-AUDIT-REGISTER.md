@@ -1728,7 +1728,7 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 
 - Enterprise `main` advanced to `3ef46218dec788c442a52e487f4edb30bbcc164d` when PR #473 merged. Its change removes non-existent optional Dependabot labels; schedules and CodeQL grouping remain.
 - Enterprise PR #472 is a draft master-backlog reconciliation, latest head `dbed935a3b01e29cd976dfa29e216a9af4292d98`; exact-head workflows need to complete.
-- Enterprise PR #456 was rebased to `04800f4cf572ce5048a419a4678f1356fc249388`; CI, CodeQL, RustSec, SBOM and security watch all passed on that exact head. After #473 merged, main advanced one commit; a fresh Dependabot rebase and exact-head rerun were requested. Do not reuse the earlier green checks.
+- Enterprise PR #456 now has current-main merge commit `aed370c097c2a596f9c6b134a494f9a919902d84` (two commits ahead, zero behind, only `Cargo.lock` changed). Fresh exact-head CI, RustSec, CodeQL, SBOM and security-watch workflows were newly queued; earlier green results on `04800f4...` are not reused. Do not merge until the new head passes.
 - Enterprise current main's remaining keyring/Secret Service unmaintained warnings are tracked in issue #414. Enterprise issues #90 and #353 remain open: the current transaction boundary is provider-neutral and unit-tested, but no production PostgreSQL pool/repository adapter, production OIDC/JWKS verifier, deployable server or atomic authenticated telemetry+audit persistence is established.
 ### Duplicate register-branch reconciliation
 
