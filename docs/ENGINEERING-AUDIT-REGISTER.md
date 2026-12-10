@@ -1700,7 +1700,7 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 
 ### Public issue #120 and PR #610 — latest code work
 
-- Current #610 head: `ddd7b96ddbebc9c41a34fc1ef98fcb7c234f9ba4`.
+- Current #610 head: `3fe1e0d2a59b5e4bdb7bbc6521861f0ac80ecbe7`.
 - Focused commits on this branch:
   - `691df6044e6fa18506b53b6e8b4e74105d75ce2e` — import the folder runtime predicate in the Rust test module.
   - `432294c334e62642aad0317354bc0e6d0366f8e6` — make the IPC boundary checker understand the model-aware folder snapshot helper.
@@ -1708,8 +1708,12 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
   - `846d7197eeca484e3fdcac2b70609eaa6fa88af6` — update positive/negative source-order fixtures.
   - `ba647e41d074148c99f04d89198589dbcc487449` — correct the static Rust function-signature matcher regex.
   - `ddd7b96ddbebc9c41a34fc1ef98fcb7c234f9ba4` — retain the webview-supplied-path rejection fixture after the capability-helper refactor.
-- The initial PR head failed on all three desktop platforms due to the missing test import; a later CI attempt exposed the outdated security-map guard. Both code/checker causes have been addressed in the current branch.
-- Exact-head CI, filesystem handle-race, Android compatibility, installer-size, CodeQL, SBOM and native IPC parity workflows were triggered for `ddd7b96...`; at this register update they were pending/in progress. Do not mark #610 verified until all required exact-head jobs pass.
+  - `4bf9a47f6703255ab6b5ae2899ef8228c8705d0a` — require the separate `file.analyze_text` capability before the picker and again before folder traversal.
+  - `486586f66eeb9196f59f6342c4826d2b3157e8fc` — extend the native command security-map checker to require both import and analysis operations before reading.
+  - `4df5caa7574881e5c04a0eece0024fcdc42d68c3` — extend positive/negative source-order fixtures for the separate analysis permission.
+  - `3fe1e0d2a59b5e4bdb7bbc6521861f0ac80ecbe7` — require the analysis permission in the IPC pre-picker source-order guard.
+- The initial PR head failed on all three desktop platforms due to the missing test import; a later CI attempt exposed the outdated security-map guard; the next attempt exposed missing explicit `file.analyze_text` authorization. The current branch addresses all three findings; fresh exact-head tests remain mandatory.
+- Exact-head CI, filesystem handle-race, Android compatibility, installer-size, CodeQL, SBOM and native IPC parity workflows have been triggered for `3fe1e0d...`; at this register update they were pending/in progress. Do not mark #610 verified until all required exact-head jobs pass.
 - Issue #120 remains open. Complete handler-by-handler runtime authorization, consent, scope and denial-before-side-effect coverage is still required; this folder-import correction does not close the broader issue.
 
 ### Public dependency evidence
