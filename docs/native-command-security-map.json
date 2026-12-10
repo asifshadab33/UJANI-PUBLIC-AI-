@@ -624,7 +624,8 @@
       "consent": "No per-call approval expected for this read-only operation; confirm that no hidden state mutation or external transfer is introduced.",
       "cancellation": "Not expected to be long-running; if implementation becomes long-running, add cancellation and bounded execution.",
       "resource_limits": "Read-only output and underlying OS/runtime calls must remain bounded; command-specific numeric limits require review.",
-      "failure_mode": "Return a bounded error without mutating persistent state or initiating external transfer."
+      "failure_mode": "Return a bounded error without mutating persistent state or initiating external transfer.",
+      "limits": "Read-only verification; rejects more than 10,000 retained rows and receipt JSON above 16 KiB; each archive file is capped at 64 MiB and each archive line is bounded to 16 KiB plus 512 bytes; no database creation or mutation."
     },
     "security_store::list_execution_receipts": {
       "classification": "read_only_security_state",
@@ -640,7 +641,8 @@
       "consent": "No per-call approval expected for this read-only operation; confirm that no hidden state mutation or external transfer is introduced.",
       "cancellation": "Not expected to be long-running; if implementation becomes long-running, add cancellation and bounded execution.",
       "resource_limits": "Read-only output and underlying OS/runtime calls must remain bounded; command-specific numeric limits require review.",
-      "failure_mode": "Return a bounded error without mutating persistent state or initiating external transfer."
+      "failure_mode": "Return a bounded error without mutating persistent state or initiating external transfer.",
+      "limits": "Returns at most 50 validated metadata-only entries after verifying the ledger; retained rows are capped at 10,000 and receipt JSON at 16 KiB; read-only open with a 3-second SQLite busy timeout; no database creation or migration."
     },
     "security_store::get_cloud_budget_status": {
       "classification": "read_only_persistent_state",
