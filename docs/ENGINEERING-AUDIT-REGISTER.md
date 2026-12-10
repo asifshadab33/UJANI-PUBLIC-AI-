@@ -1415,7 +1415,7 @@ No PR was merged in this pass. No physical device, signed installer, PDF isolati
 
 ## 10 December 2026 — late exact-head integration and duplicate audit
 
-Snapshot: GitHub open-PR search returned 29 Public and 17 Enterprise open PRs after closing duplicate Public #590 (superseded by #602) and Enterprise #458 (superseded by #463). These are inventory counts, not merge-ready counts.
+Snapshot: GitHub open-PR search returned 30 Public and 17 Enterprise open PRs after closing duplicate Public #590 (superseded by #602) and Enterprise #458 (superseded by #463). These are inventory counts, not merge-ready counts.
 
 ### Public exact-head evidence
 
@@ -1453,3 +1453,10 @@ Snapshot: GitHub open-PR search returned 29 Public and 17 Enterprise open PRs af
 - Enterprise draft PR [#466](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/466) ports the previously unmerged 0022/0023 migrations onto current main and adds ordered PostgreSQL CI/validator checks. It is a database-only Enterprise change; exact-head checks are queued. Cross-project open inventory is 29 Public / 18 Enterprise.
 
 - Enterprise PRs #453 and #460 have now merged into current main (merge commits `36a7250b7a04459cf68b61ef8063eef82398f8b6` and `ecf3c407ea59fa922f999887dbaa54c6af00493e`). The new Enterprise #467 fresh-main anchor-timeout candidate is draft and pending CI; inventory is now 29 Public / 17 Enterprise open PRs.
+
+
+### Current-main IPC and PDF integration
+
+- Public PR [#600](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/600) merged at `e70e39cefb517718d8c67aa76a4cdf6799580d3e`. It adds denial-before-handler dispatch for unknown commands and untrusted windows/origins, and classifies user-owned local listings as scoped reads. This is the global first layer only; command-specific consent, path scope and receipts remain required and #120 remains open.
+- PR [#602](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/602) shared `lib.rs` with #600, so it was not merged against the old base. Its PDF-specific changes have been ported to current-main draft PR [#608](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/608), head `29ec468b715ba7011511ec37cac89d2c7c86cb99`, preserving #600's IPC changes. #608 is awaiting exact-head CI; keep #602 open until #608 passes, then close #602 as superseded.
+- Public open inventory is now 30; Enterprise open inventory is 17. Counts include documentation and draft PRs and are not merge-ready counts.
