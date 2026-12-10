@@ -1415,7 +1415,7 @@ No PR was merged in this pass. No physical device, signed installer, PDF isolati
 
 ## 10 December 2026 — late exact-head integration and duplicate audit
 
-Snapshot: GitHub open-PR search returned 29 Public and 17 Enterprise open PRs after closing duplicate Public PR #590 as superseded by #602. These are inventory counts, not merge-ready counts.
+Snapshot: GitHub open-PR search returned 29 Public and 16 Enterprise open PRs after closing duplicate Public #590 (superseded by #602) and Enterprise #458 (superseded by #463). These are inventory counts, not merge-ready counts.
 
 ### Public exact-head evidence
 
