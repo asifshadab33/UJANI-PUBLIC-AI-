@@ -1264,3 +1264,26 @@ All seven Enterprise PRs above remain unmerged. Exact-head hosted CI success is 
 - Public: exact-head checks for #580, #582 and register #583 passed as listed; unsigned preview installer jobs were skipped. Public #120 and #70 remain open. No installed-device PDF/freeze/recovery pass, complete IPC authorization pass, signing approval or release readiness is claimed.
 - Enterprise: exact-head checks for #435–#441 passed as listed, with #441 still draft and stacked on #437. #353/#356 remain open. No live customer OIDC/JWKS, production PostgreSQL service deployment, KMS/HSM, independent monotonic anchor, backup/restore drill, fleet/agent execution or customer-lab sign-off is claimed.
 - Register discipline: update this register after every meaningful code change, PR closure/merge/rebase, exact-head CI result, regression, dependency finding, decision or blocked external integration. Every entry must distinguish code present, automated checks, platform verification, human verification, integration verification and release readiness. A merged PR is not equivalent to a completed product capability.
+
+
+## Live engineering reconciliation — 10 December 2026 (afternoon)
+
+**Public main at reconciliation:** `e70e39cefb517718d8c67aa76a4cdf6799580d3e` (merged IPC gate PR #600).
+
+### Current implementation and exact-head evidence
+
+- **PR #600 merged** at `e70e39cefb517718d8c67aa76a4cdf6799580d3e`. It installs the global untrusted-window/origin and peer-preview gate before native handler dispatch. It is only the first IPC layer; it does not replace per-handler authorization, consent, path scope or transfer checks.
+- **PR #610** remains draft/open at head `17c8507e9a306aa2b80c68751c75125667259909`. Exact-head UJANI CI, native IPC policy parity, Android compatibility, CodeQL, installer-size audit, SBOM and security-sensitive change watch passed. Unsigned preview installer workflow was skipped by design. It ports folder-import content-free receipt checks, manual-only updater metadata checks, plugin invocation-surface inventory, history listing off runtime workers, PDF decode cancellation/deadline checks, sensitive policy classification and duplicate literal-key regression protection. The updater download/install/relaunch path is still not integrated with the local receipt ledger.
+- **PR #609** remains draft/open at current head `0455efc4fc512a4d1c483fd0a00e94ec74071da1`. It ports bounded receipt-archive reads and symlink-resistant read-only search-cache opening, plus a bounded transient-only Android APK retry. The earlier head `9903a4cc888280c6e37c46089dd41c1218ab8ebd` failed two macOS read-only cache tests (383 passed, 2 failed): SQLite NOFOLLOW rejected paths reached through macOS's OS-managed `/var` parent alias. The current head canonicalizes the OS-managed parent directory while retaining SQLite NOFOLLOW on the final database component, and adds a parent-alias regression test. On the corrected head, SBOM and security watch passed; Android, CodeQL, installer audit and main CI were still running/queued at this snapshot. Do not merge until every required exact-head workflow passes.
+- **PR #591** remains open on an older base. Its unique command-policy, receipt-order and duplicate-key checks have been ported into #610; the Android transient retry is in #609. The global denial-before-dispatch runtime gate is now in merged #600. Reconcile/close #591 only after the current-main ports are fully verified; do not merge its stale branch.
+- **PR #608** and earlier split PRs **#604–#607** were closed unmerged after their unique changes were ported to #609/#610. Their old CI results are not evidence for the current-main ports.
+
+### Issue #120 and remaining P0/P1 work
+
+Issue #120 is **not complete**. Current progress improves global dispatch gating and static/negative regression coverage, but the remaining handler-by-handler audit must still verify each sensitive command's caller identity, native capability, consent scope, path/resource bounds, denial-before-side-effect order, cancellation, receipt reservation and outcome persistence. Continue with model lifecycle, history/settings, folder import/export, filesystem search, updater/plugin surfaces and all network/cloud commands. Static source guards are not a substitute for runtime behavioral coverage.
+
+### Current state and next execution order
+
+- Current GitHub search snapshot: **23 open Public PRs**. This count is not a merge-ready count.
+- Next: finish exact-head CI for #609; fix any macOS/Windows/Linux or Android regression before proceeding. Review #610 for behavioral coverage and receipt gaps. Reconcile #591 only after those ports are verified. Continue #120 command-family audit and add negative tests for denial before side effects.
+- Keep unsigned preview installers skipped unless signing prerequisites are deliberately configured. No signed release, installed-device test, physical-device verification or release readiness is claimed.
