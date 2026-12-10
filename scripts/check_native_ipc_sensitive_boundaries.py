@@ -204,14 +204,26 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
         (
             "validate_optional_model_identifier(",
             "register_active_task(",
-            "get_capability_snapshot_for_task(",
+            "folder_import_capability_snapshot(",
             "require_local_operation(",
+            '"file.analyze_text"',
             "blocking_pick_folder(",
             "fresh_capability_snapshot",
             "run_folder_read_preflight(",
             "collect_selected_folder(",
             "local_receipt_context(",
             "run_managed_task_registered(",
+        ),
+    )
+
+    folder_snapshot = async_function_body(folder_source, "folder_import_capability_snapshot")
+    require_order(
+        "folder_import_capability_snapshot",
+        folder_snapshot,
+        (
+            "if folder_import_needs_model_runtime(model)",
+            "get_capability_snapshot_for_task(token).await",
+            "get_selected_folder_capability_snapshot_for_task(token).await",
         ),
     )
 
@@ -302,18 +314,24 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
         ),
     )
 
-    # History listing can create the database, migrate legacy rows and prune
-    # expired entries. Probe settings read-only first, then reserve the receipt
-    # before the first mutating open().
-    history_list = module_command_body(history_source, "list_task_history")
+    # The async command must move blocking SQLite/keyring work off runtime workers.
+    history_list_command = module_command_body(history_source, "list_task_history")
     require_order(
-        "list_task_history",
+        "list_task_history command",
+        history_list_command,
+        ("spawn_blocking(move || list_task_history_blocking(&app))",),
+    )
+
+    # Keep the sensitive maintenance ordering inside the blocking worker helper.
+    history_list = module_command_body(history_source, "list_task_history_blocking")
+    require_order(
+        "list_task_history_blocking",
         history_list,
         (
-            "settings_read_only(&app)?",
+            "settings_read_only(app)?",
             "if !settings.enabled",
             "crate::with_local_state_receipt(",
-            "let db = open(&app)?;",
+            "let db = open(app)?;",
             "if !is_enabled(&db)?",
             "let key = history_key(&db)?;",
             "migrate_plaintext_rows(&db, &key)?;",

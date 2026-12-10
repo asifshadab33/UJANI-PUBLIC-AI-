@@ -27,6 +27,12 @@ EXPECTED_CLASSES = {
     "find_duplicate_files": "ScopedLocalRead",
     "find_large_files": "ScopedLocalRead",
     "find_recent_files": "ScopedLocalRead",
+    # User-owned search results and execution receipts are scoped local data.
+    "list_recent_local_searches": "ScopedLocalRead",
+    "list_execution_receipts": "ScopedLocalRead",
+    # History listing performs bounded legacy migration/retention writes.
+    # Classify the command by its actual side effects, not its display intent.
+    "list_task_history": "LocalMutation",
     # Native security-provider queries require their separate consent flow.
     "get_security_provider_status": "NativeConsent",
     "get_defender_status": "NativeConsent",
@@ -39,7 +45,6 @@ EXPECTED_CLASSES = {
     "save_task_history": "LocalMutation",
     "delete_task_history": "LocalMutation",
     "clear_task_history": "LocalMutation",
-    "list_task_history": "LocalMutation",
     "set_task_history_enabled": "LocalMutation",
     "manage_local_reminders": "LocalMutation",
     "process_selected_folder": "LocalMutation",

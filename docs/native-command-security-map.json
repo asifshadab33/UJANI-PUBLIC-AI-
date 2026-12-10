@@ -1,6 +1,28 @@
 {
   "schema_version": 1,
   "description": "Source-reviewed command classification and audit status. This manifest is an inventory guard, not an authorization implementation or security sign-off.",
+  "plugin_surfaces": {
+    "updater": {
+      "permission": "updater:default",
+      "permission_file": "apps/desktop/src-tauri/capabilities/desktop-updater.json",
+      "caller": "apps/desktop/src/UpdateNotice.tsx",
+      "network_effect": "Tauri updater check() contacts the configured signed-update metadata endpoint; it does not send prompts or local documents.",
+      "network_consent": "Only after the user activates Updates & releases or Check again; no startup network check.",
+      "startup_network_check": false,
+      "install_effect": "downloadAndInstall() downloads and installs the signed update; relaunch() restarts UJANI after successful installation.",
+      "install_consent": "Separate explicit Install and restart button after an update is shown; no automatic download or installation.",
+      "receipt": "not-integrated",
+      "status": "Manual-only network check is source-guarded; updater check/download/install receipt integration and signed-update device verification remain pending."
+    },
+    "process": {
+      "permission": "process:allow-restart",
+      "permission_file": "apps/desktop/src-tauri/capabilities/default.json",
+      "caller": "apps/desktop/src/UpdateNotice.tsx",
+      "effects": "Restart the current UJANI application after a successful explicitly approved update; no shell or arbitrary process execution.",
+      "receipt": "No separate restart receipt; updater operation receipt integration remains pending.",
+      "status": "Source-mapped to the explicit post-install relaunch path; platform runtime verification remains pending."
+    }
+  },
   "default_commands": {
     "get_capability_snapshot": {
       "classification": "read_only_local",

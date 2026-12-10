@@ -18,7 +18,9 @@ CORE_CAPABILITY = ROOT / "crates/ujani-core/src/capability.rs"
 CORE_POLICY_GATE = ROOT / "crates/ujani-core/src/policy_gate.rs"
 CORE_TASK_GRAPH = ROOT / "crates/ujani-core/src/task_graph.rs"
 APP_SOURCE = ROOT / "apps/desktop/src/App.tsx"
+UPDATE_NOTICE_SOURCE = ROOT / "apps/desktop/src/UpdateNotice.tsx"
 FOLDER_IMPORT = ROOT / "apps/desktop/src-tauri/src/folder_import.rs"
+LOCAL_SEARCH_SOURCE = ROOT / "apps/desktop/src-tauri/src/local_search.rs"
 REMINDER_STORE = ROOT / "apps/desktop/src-tauri/src/reminder_store.rs"
 HISTORY_SOURCE = ROOT / "apps/desktop/src-tauri/src/history.rs"
 CACHE_SOURCE = ROOT / "apps/desktop/src-tauri/src/search_cache.rs"
@@ -266,6 +268,33 @@ def missing_document_ipc_preflight_guards(source: str) -> list[str]:
     return missing
 
 
+def missing_pdf_decode_cancellation_guards(source: str) -> list[str]:
+    """Require bounded, cancellation-aware waiting around the off-thread PDF decoder."""
+    try:
+        body = rust_function_body(source, "process_selected_pdf")
+    except ValueError:
+        return ["process_selected_pdf"]
+    token_registration = body.find("let token = registration.token.clone()")
+    timeout_start = body.find("await_task_with_limits")
+    if token_registration < 0:
+        return ["process_selected_pdf task token registration is missing"]
+    if timeout_start < 0:
+        return ["process_selected_pdf decode must use the bounded cancellation/deadline wrapper"]
+    if token_registration > timeout_start:
+        return ["process_selected_pdf task token must be registered before decoder wait"]
+    # The command also uses &token for earlier capability probes. Check the
+    # cancellation token specifically inside the bounded decoder wrapper.
+    deadline = body.find("Duration::from_secs(30)", timeout_start)
+    decoder_token = body.find("&token", timeout_start)
+    decoder = body.find("decode_pdf_upload_off_thread", timeout_start)
+    if min(deadline, decoder_token, decoder) < 0 or not (
+        timeout_start < decoder_token < deadline < decoder
+    ):
+        return ["process_selected_pdf decode cancellation/timeout order"]
+    return []
+
+
+
 def missing_defender_status_guards(source: str, adapter_source: str) -> list[str]:
     """Require native consent to fail closed before either bounded OS provider query."""
     missing = []
@@ -501,8 +530,21 @@ def missing_cloud_transfer_preflight_guards(source: str) -> list[str]:
     return []
 
 
+def missing_local_search_picker_cancellation_guard(source: str) -> list[str]:
+    """Require file search to stop waiting for the native picker after task cancellation."""
+    try:
+        body = rust_function_body(source, "find_local_files")
+    except ValueError:
+        return ["find_local_files:not-found"]
+    picker_at = body.find("run_selected_folder_preflight")
+    await_at = body.find("await_selected_folder_picker")
+    if not (0 <= picker_at < await_at):
+        return ["find_local_files:picker-await-must-be-cancellation-aware"]
+    return []
+
+
 def missing_folder_import_preflight_guards(source: str) -> list[str]:
-    """Require a pre-picker check and a fresh post-picker check before folder traversal."""
+    """Require model/OS capability preflight before the picker and a fresh check before traversal."""
     try:
         body = rust_function_body(source, "process_selected_folder")
     except ValueError:
@@ -510,29 +552,43 @@ def missing_folder_import_preflight_guards(source: str) -> list[str]:
 
     picker_at = body.find("blocking_pick_folder")
     registration_at = body.find("register_active_task")
-    initial_snapshot_at = body.find("get_capability_snapshot_for_task")
+    initial_snapshot_at = body.find("folder_import_capability_snapshot")
     initial_gate_at = body.find("require_local_operation")
     if not (
         0 <= registration_at < initial_snapshot_at < initial_gate_at < picker_at
     ):
         return ["process_selected_folder:pre-picker-order"]
 
-    fresh_snapshot_at = body.find("get_capability_snapshot_for_task", picker_at + 1)
+    fresh_snapshot_at = body.find("folder_import_capability_snapshot", picker_at + 1)
     read_gate_at = body.find("run_folder_read_preflight", picker_at + 1)
     traversal_at = body.find("collect_selected_folder", read_gate_at + 1)
     if not (picker_at < fresh_snapshot_at < read_gate_at < traversal_at):
         return ["process_selected_folder:post-picker-order"]
 
+    # The shared helper must preserve the model-aware branch: explicit model
+    # selection uses the full runtime snapshot; analysis-only mode uses the
+    # narrower OS/file capability snapshot and must not probe a model runtime.
     try:
+        snapshot_helper = rust_function_body(source, "folder_import_capability_snapshot")
         read_gate = rust_function_body(source, "run_folder_read_preflight")
-    except ValueError:
-        return ["run_folder_read_preflight:not-found"]
+    except ValueError as error:
+        return [str(error)]
+    helper_positions = [
+        snapshot_helper.find("folder_import_needs_model_runtime(model)"),
+        snapshot_helper.find("get_capability_snapshot_for_task(token).await"),
+        snapshot_helper.find("get_selected_folder_capability_snapshot_for_task(token).await"),
+    ]
+    if any(position < 0 for position in helper_positions) or helper_positions != sorted(helper_positions):
+        return ["folder_import_capability_snapshot:model-or-os-branch"]
+
     gate_positions = [
         read_gate.find("ensure_task_not_cancelled"),
         read_gate.find("require_local_operation"),
+        read_gate.find('"file.import.selected"'),
+        read_gate.find('"file.analyze_text"'),
         read_gate.find("start_read()"),
     ]
-    if not (0 <= gate_positions[0] < gate_positions[1] < gate_positions[2]):
+    if not (0 <= gate_positions[0] < gate_positions[1] < gate_positions[2] < gate_positions[3] < gate_positions[4]):
         return ["run_folder_read_preflight:lazy-gate"]
 
     try:
@@ -547,6 +603,31 @@ def missing_folder_import_preflight_guards(source: str) -> list[str]:
         return ["process_selected_folder:signature-not-found"]
     if "PathBuf" in signature or "selected_path" in signature:
         return ["process_selected_folder:webview-path-parameter"]
+    return []
+
+
+def missing_folder_import_receipt_guards(source: str) -> list[str]:
+    """Require a content-free execution receipt for each completed selected-folder import."""
+    try:
+        command = rust_function_body(source, "process_selected_folder")
+        metadata = rust_function_body(source, "folder_import_receipt_fields")
+    except ValueError as error:
+        return [str(error)]
+
+    collected_at = command.find("collect_selected_folder")
+    fields_at = command.find("folder_import_receipt_fields")
+    context_at = command.find("local_receipt_context")
+    managed_at = command.find("run_managed_task_registered")
+    if not (0 <= collected_at < fields_at < context_at < managed_at):
+        return ["process_selected_folder:receipt-order"]
+
+    metadata_tokens = set(command_tokens(metadata))
+    required = {"mode", "model", "files", "skipped_file_count", "size_bytes"}
+    if not required.issubset(metadata_tokens):
+        return ["folder_import_receipt_fields:missing-metadata"]
+    forbidden = {"content", "file_name", "sha256_hex"}
+    if forbidden.intersection(metadata_tokens):
+        return ["folder_import_receipt_fields:content-or-name-leak"]
     return []
 
 
@@ -626,25 +707,33 @@ def missing_history_destructive_confirmation_guards(source: str) -> list[str]:
 
 
 def missing_history_listing_receipt_guards(source: str) -> list[str]:
-    """Require a metadata-only receipt around history listing's migration/retention writes."""
+    """Require the async command to delegate to a worker retaining its metadata-only receipt."""
     try:
         command = rust_function_body(source, "list_task_history")
+        worker = rust_function_body(source, "list_task_history_blocking")
     except ValueError:
         return ["list_task_history"]
 
-    receipt_at = command.find("with_local_state_receipt")
-    migration_at = command.find("migrate_plaintext_rows")
-    cleanup_at = command.find("DELETE FROM task_history")
-    read_at = command.find("list_secure")
+    # The command must remain a thin async boundary. Inspect the worker separately
+    # so moving SQLite/keyring work off the runtime cannot hide receipt invariants.
+    if not (
+        "spawn_blocking" in command
+        and "list_task_history_blocking" in command
+        and ".await" in command
+    ):
+        return ["list_task_history"]
+
+    receipt_at = worker.find("with_local_state_receipt")
+    migration_at = worker.find("migrate_plaintext_rows")
+    cleanup_at = worker.find("DELETE FROM task_history")
+    read_at = worker.find("list_secure")
     if not (0 <= receipt_at < migration_at < read_at and receipt_at < cleanup_at < read_at):
         return ["list_task_history"]
-    if '"history.entry.list"' not in command or "history.entry.list-maintenance.v1" not in command:
+    if '"history.entry.list"' not in worker or "history.entry.list-maintenance.v1" not in worker:
         return ["list_task_history"]
-    if "serde_json::to_vec(&entries.len())" not in command:
+    if "serde_json::to_vec(&entries.len())" not in worker:
         return ["list_task_history"]
     return []
-
-
 
 
 def missing_history_key_recovery_guards(source: str) -> list[str]:
@@ -970,6 +1059,62 @@ def manifest_specificity_errors(groups: dict[str, tuple[list[str], dict]]) -> li
     return errors
 
 
+
+def missing_update_network_consent_guards(source: str, app_source: str) -> list[str]:
+    """Require updater network checks to be reachable only through an explicit user action."""
+    errors: list[str] = []
+    if source.count("return check({ timeout: 8_000 });") != 1 or source.count("await checkWithTimeout();") != 1:
+        errors.append("update metadata network access must have one bounded check call site inside the manual check handler")
+    if "const onManualCheck = () => { void checkForUpdates(); };" not in source:
+        errors.append("update metadata check must be initiated by the explicit Updates & releases action")
+    if 'window.addEventListener("ujani-check-updates", onManualCheck);' not in source:
+        errors.append("update metadata check must subscribe to the explicit user-action event")
+    if 'window.removeEventListener("ujani-check-updates", onManualCheck);' not in source:
+        errors.append("update event listener must be removed on component cleanup")
+    if "runInitialCheck" in source or "Automatic update check" in source:
+        errors.append("automatic startup update checks are not permitted")
+    manual_trigger = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
+    if app_source.count('window.dispatchEvent(new Event("ujani-check-updates"))') != 1 or manual_trigger not in app_source:
+        errors.append("the updater event must be dispatched exactly once from the explicit Updates & releases click")
+    if source.count("await available.downloadAndInstall(") != 1 or source.count("await relaunch()") != 1:
+        errors.append("update download/install and relaunch must have a single audited call site")
+    if "onClick={installUpdate}" not in source:
+        errors.append("signed update installation must remain a separate explicit user action")
+    return errors
+
+
+def plugin_surface_mapping_errors(manifest: dict) -> list[str]:
+    """Keep Tauri plugin APIs visible alongside, but distinct from, app IPC commands."""
+    errors: list[str] = []
+    surfaces = manifest.get("plugin_surfaces")
+    if not isinstance(surfaces, dict):
+        return ["manifest: missing plugin_surfaces inventory"]
+    required = {
+        "updater": ("permission", "permission_file", "caller", "network_effect", "network_consent",
+                    "install_effect", "install_consent", "receipt", "status"),
+        "process": ("permission", "permission_file", "caller", "effects", "receipt", "status"),
+    }
+    for name, fields in required.items():
+        entry = surfaces.get(name)
+        if not isinstance(entry, dict):
+            errors.append(f"plugin_surfaces:{name}: missing mapping")
+            continue
+        for field in fields:
+            value = entry.get(field)
+            if not isinstance(value, str) or not value.strip():
+                errors.append(f"plugin_surfaces:{name}: missing non-empty {field}")
+        permission_file = entry.get("permission_file")
+        permission = entry.get("permission")
+        if isinstance(permission_file, str) and isinstance(permission, str):
+            path = ROOT / permission_file
+            if not path.is_file() or permission not in path.read_text(encoding="utf-8"):
+                errors.append(f"plugin_surfaces:{name}: permission mapping does not match its capability file")
+    updater = surfaces.get("updater")
+    if isinstance(updater, dict) and updater.get("startup_network_check") is not False:
+        errors.append("plugin_surfaces:updater: startup network checks must remain disabled")
+    return errors
+
+
 def main() -> int:
     source = SOURCE.read_text(encoding="utf-8")
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
@@ -982,6 +1127,11 @@ def main() -> int:
         "peer_preview_commands": (peer, manifest.get("peer_preview_commands", {})),
     }
     errors: list[str] = []
+    errors.extend(plugin_surface_mapping_errors(manifest))
+    update_notice_source = UPDATE_NOTICE_SOURCE.read_text(encoding="utf-8")
+    app_source = APP_SOURCE.read_text(encoding="utf-8")
+    missing_update_guards = missing_update_network_consent_guards(update_notice_source, app_source)
+    errors.extend("updater consent: " + item for item in missing_update_guards)
     policy_commands = ipc_policy_commands(source)
     registered = default + peer
     # Tauri handler registrations are module-qualified Rust paths, while
@@ -1110,6 +1260,14 @@ def main() -> int:
     if "evaluate_registered_external_transfer" not in source or '"cloud.ai.generate"' not in source:
         errors.append("cloud dispatch: registered external-transfer policy must remain on the native dispatch path")
 
+    # PDF decoding is bounded blocking work and must remain cancellation/deadline aware.
+    missing_pdf_decode_guards = missing_pdf_decode_cancellation_guards(source)
+    if missing_pdf_decode_guards:
+        errors.append(
+            "PDF decode: cancellation and 30-second deadline must wrap the bounded decoder in "
+            + ", ".join(missing_pdf_decode_guards)
+        )
+
     # Document IPC validates caller-controlled metadata and size before task/runtime work.
     missing_document_preflight = missing_document_ipc_preflight_guards(source)
     if missing_document_preflight:
@@ -1154,6 +1312,26 @@ def main() -> int:
         errors.append(
             "selected-folder import: task and live capability preflight must precede the native picker "
             "and bounded traversal in " + ", ".join(missing_folder_guards)
+        )
+
+    missing_folder_receipts = missing_folder_import_receipt_guards(folder_source)
+    if missing_folder_receipts:
+        errors.append(
+            "selected-folder import: require a content-free execution receipt after bounded collection "
+            "and before processing in " + ", ".join(missing_folder_receipts)
+        )
+
+    local_search_source = require_tokens(
+        LOCAL_SEARCH_SOURCE,
+        ("pub async fn find_local_files(", "run_selected_folder_preflight", "await_selected_folder_picker"),
+        errors,
+        "local search picker cancellation",
+    )
+    missing_local_search_picker = missing_local_search_picker_cancellation_guard(local_search_source)
+    if missing_local_search_picker:
+        errors.append(
+            "local search: native picker wait must be cancellation-aware in "
+            + ", ".join(missing_local_search_picker)
         )
 
     missing_chat_preflight = missing_chat_ipc_preflight_guards(source)

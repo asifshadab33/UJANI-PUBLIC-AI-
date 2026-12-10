@@ -4,11 +4,35 @@
 This is a source-wiring guard, not proof that a receipt is cryptographically
 anchored or that every command's authorization policy is correct.
 """
+import ast
 from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
 TAURI = ROOT / "apps/desktop/src-tauri/src"
+
+
+def duplicate_literal_dict_keys(source: str) -> list[tuple[object, int, int]]:
+    """Find duplicate literal keys before Python silently overwrites them."""
+    tree = ast.parse(source)
+    duplicates: list[tuple[object, int, int]] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Dict):
+            continue
+        seen: dict[object, int] = {}
+        for key in node.keys:
+            if key is None:
+                continue
+            try:
+                value = ast.literal_eval(key)
+                hash(value)
+            except (ValueError, TypeError, SyntaxError):
+                continue
+            if value in seen:
+                duplicates.append((value, seen[value], key.lineno))
+            else:
+                seen[value] = key.lineno
+    return duplicates
 
 
 def function_body(relative_path: str, name: str) -> str:
@@ -108,6 +132,7 @@ REQUIRED_POLICY_MARKERS = {
     ("folder_import.rs", "process_selected_folder"): (
         "validate_optional_model_identifier(&model)?;",
         "require_local_operation(",
+        '"file.import.selected"',
         '"file.analyze_text"',
         '"document.summarize"',
     ),
@@ -218,10 +243,13 @@ REQUIRED_ORDERED_MARKERS = {
         "if !is_enabled(&db)?",
     ),
     ("history.rs", "list_task_history"): (
-        "settings_read_only(&app)?",
+        "spawn_blocking(move || list_task_history_blocking(&app))",
+    ),
+    ("history.rs", "list_task_history_blocking"): (
+        "settings_read_only(app)?",
         "if !settings.enabled",
         "with_local_state_receipt(",
-        "let db = open(&app)?",
+        "let db = open(app)?",
         "migrate_plaintext_rows(&db, &key)?",
         "DELETE FROM task_history WHERE created_at < ?1",
         "list_secure(&db, &key)?",
@@ -300,17 +328,26 @@ REQUIRED_ORDERED_MARKERS = {
     ("folder_import.rs", "process_selected_folder"): (
         "validate_optional_model_identifier(&model)?;",
         "crate::register_active_task(&control, &task_id)?;",
-        "crate::get_capability_snapshot_for_task(&task_token).await?;",
         "crate::ensure_task_not_cancelled(&task_token)?;",
-        "crate::await_task_with_limits(",
-        "crate::ollama::is_available().await",
+        "folder_import_capability_snapshot(&task_token, &model).await?;",
         "crate::ensure_task_not_cancelled(&task_token)?;",
-        "let picker_token = task_token.clone();",
+        '"file.import.selected"',
+        '"file.analyze_text"',
+        "local_ollama_available(&capability_snapshot)",
+        '"document.summarize"',
         "blocking_pick_folder()",
-        "crate::get_capability_snapshot_for_task(&task_token).await?;",
+        "folder_import_capability_snapshot(&task_token, &model).await?;",
+        "local_ollama_available(&fresh_capability_snapshot)",
+        "crate::ensure_task_not_cancelled(&task_token)?;",
         "run_folder_read_preflight(",
         "collect_selected_folder(&folder, &collect_token)",
+        "local_receipt_context(",
         "crate::run_managed_task_registered(",
+    ),
+    ("folder_import.rs", "folder_import_capability_snapshot"): (
+        "if folder_import_needs_model_runtime(model)",
+        "crate::get_capability_snapshot_for_task(token).await",
+        "crate::get_selected_folder_capability_snapshot_for_task(token).await",
     ),
     ("local_search.rs", "find_local_files"): (
         "register_active_task",
@@ -414,6 +451,9 @@ def require_ordered_markers(
 
 
 def main() -> None:
+    duplicates = duplicate_literal_dict_keys(Path(__file__).read_text(encoding="utf-8"))
+    if duplicates:
+        raise SystemExit(f"duplicate literal keys in receipt policy configuration: {duplicates}")
     for (path, name), markers in REQUIRED_MARKERS.items():
         body = function_body(path, name)
         missing = [marker for marker in markers if marker not in body]
@@ -501,6 +541,8 @@ def main() -> None:
         "folder_import.rs": (
             "cancelled_task_after_capability_preflight_prevents_folder_read_start",
             "failed_fresh_capability_lookup_prevents_folder_read_start",
+            "analysis_only_folder_import_does_not_require_model_runtime",
+            "folder_import_uses_only_an_available_ollama_capability_from_its_snapshot",
             "optional_model_identifier_allows_analysis_only_and_valid_models",
             "optional_model_identifier_rejects_path_like_and_malformed_values",
         ),
