@@ -1293,3 +1293,10 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 
 - Public #609 current head remains `0455efc4fc512a4d1c483fd0a00e94ec74071da1`: Android compatibility and SBOM passed; security watch passed; CodeQL was still running; the main cross-platform CI and installer-size audit were queued. The earlier macOS failure occurred on the superseded `9903a4c...` head; do not treat the corrected head as green until its macOS native job completes.
 - Public #610 remains exact-head green at `17c8507e9a306aa2b80c68751c75125667259909`; unsigned preview installer workflow skipped by design.
+
+
+### Additional receipt-ledger hardening — current PR #609 head
+
+- Commit `10ce71092a9ec23086af007b71f46c4d4623e200` rejects negative `receipt_checkpoint.archived_entries` before iterating retained rows and adds a regression proving a negative checkpoint fails closed without returning a negative entry count.
+- The preceding #609 head's Android, SBOM, CodeQL, security watch and Ubuntu native checks passed; macOS/Windows native tests and installer-size audit were still running/queued. This new commit resets exact-head CI; no green status is carried forward.
+- Separate P1 review remains: aggregate archive-index/file-count and total archive-retention bounds over the ledger's lifetime have not yet been established. Do not infer that per-file 64 MiB and per-line bounds cap the total archive corpus.
