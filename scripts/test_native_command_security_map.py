@@ -1249,6 +1249,7 @@ class HistoryDeleteInputValidationTests(unittest.TestCase):
 class UpdaterPluginConsentTests(unittest.TestCase):
     def test_update_metadata_check_is_manual_and_install_is_separate(self):
         source = """
+        async function checkWithTimeout() { return check({ timeout: 8_000 }); }
         async function checkForUpdates() { await checkWithTimeout(); }
         useEffect(() => {
             const onManualCheck = () => { void checkForUpdates(); };
@@ -1280,7 +1281,7 @@ class UpdaterPluginConsentTests(unittest.TestCase):
 
     def test_update_event_must_be_dispatched_from_one_explicit_button(self):
         source = """
-        async function checkWithTimeout() { return check({ timeout: 8000 }); }
+        async function checkWithTimeout() { return check({ timeout: 8_000 }); }
         async function checkForUpdates() { await checkWithTimeout(); }
         useEffect(() => {
             const onManualCheck = () => { void checkForUpdates(); };

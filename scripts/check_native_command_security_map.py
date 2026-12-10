@@ -1041,7 +1041,8 @@ def main() -> int:
     errors: list[str] = []
     errors.extend(plugin_surface_mapping_errors(manifest))
     update_notice_source = UPDATE_NOTICE_SOURCE.read_text(encoding="utf-8")
-    missing_update_guards = missing_update_network_consent_guards(update_notice_source)
+    app_source = APP_SOURCE.read_text(encoding="utf-8")
+    missing_update_guards = missing_update_network_consent_guards(update_notice_source, app_source)
     errors.extend("updater consent: " + item for item in missing_update_guards)
     policy_commands = ipc_policy_commands(source)
     registered = default + peer
