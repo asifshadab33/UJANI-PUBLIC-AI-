@@ -18,6 +18,7 @@ from check_native_command_security_map import (
     manifest_mapping_errors,
     missing_cloud_transfer_preflight_guards,
     missing_folder_import_preflight_guards,
+    missing_folder_import_receipt_guards,
     missing_local_state_mutation_receipt_guards,
     missing_reminder_destructive_confirmation_guards,
     missing_async_os_probe_offload_guards,
@@ -26,6 +27,8 @@ from check_native_command_security_map import (
     missing_ollama_status_probe_offload_guards,
     manifest_entry_errors,
     manifest_specificity_errors,
+    missing_update_network_consent_guards,
+    plugin_surface_mapping_errors,
 )
 
 
@@ -590,6 +593,49 @@ class NativeCommandSideEffectOrderingTests(unittest.TestCase):
             ["process_selected_folder:webview-path-parameter"],
         )
 
+
+
+class FolderImportReceiptGuardTests(unittest.TestCase):
+    SAFE_SOURCE = """
+        async fn process_selected_folder() {
+            collect_selected_folder();
+            let receipt_fields = folder_import_receipt_fields(&mode, &model, &files, skipped_file_count);
+            let receipt = local_receipt_context("folder.import", &model, &receipt_fields);
+            run_managed_task_registered();
+        }
+        fn folder_import_receipt_fields(mode: &str, model: &str, files: &[SelectedTextFile], skipped_file_count: usize) {
+            mode.as_bytes();
+            model.as_bytes();
+            files.len();
+            skipped_file_count;
+            file.size_bytes;
+        }
+    """
+
+    def test_folder_import_requires_receipt_after_collection_before_processing(self):
+        self.assertEqual(missing_folder_import_receipt_guards(self.SAFE_SOURCE), [])
+
+    def test_missing_or_late_receipt_is_rejected(self):
+        late = self.SAFE_SOURCE.replace(
+            "let receipt = local_receipt_context",
+            "run_managed_task_registered();\\n            let receipt = local_receipt_context",
+        )
+        self.assertEqual(
+            missing_folder_import_receipt_guards(late),
+            ["process_selected_folder:receipt-order"],
+        )
+        missing = self.SAFE_SOURCE.replace("folder_import_receipt_fields(&mode, &model, &files, skipped_file_count)", "Vec::new()")
+        self.assertEqual(
+            missing_folder_import_receipt_guards(missing),
+            ["process_selected_folder:receipt-order"],
+        )
+
+    def test_receipt_metadata_must_not_include_file_names_or_content(self):
+        leaking = self.SAFE_SOURCE.replace("file.size_bytes;", "file.size_bytes; file.content; file.name;")
+        self.assertEqual(
+            missing_folder_import_receipt_guards(leaking),
+            ["folder_import_receipt_fields:content-or-name-leak"],
+        )
 
 
 class LocalChatPreflightOrderingTests(unittest.TestCase):
@@ -1242,6 +1288,75 @@ class HistoryDeleteInputValidationTests(unittest.TestCase):
         self.assertEqual(missing_history_delete_input_guards(source), ["delete_task_history"])
         no_message = source.replace("Invalid history entry identifier.", "bad input")
         self.assertEqual(missing_history_delete_input_guards(no_message), ["delete_task_history"])
+
+
+class UpdaterPluginConsentTests(unittest.TestCase):
+    def test_update_metadata_check_is_manual_and_install_is_separate(self):
+        source = """
+        async function checkWithTimeout() { return check({ timeout: 8_000 }); }
+        async function checkForUpdates() { await checkWithTimeout(); }
+        useEffect(() => {
+            const onManualCheck = () => { void checkForUpdates(); };
+            window.addEventListener("ujani-check-updates", onManualCheck);
+            return () => window.removeEventListener("ujani-check-updates", onManualCheck);
+        }, []);
+        async function installUpdate() { await available.downloadAndInstall(); await relaunch(); }
+        <button onClick={installUpdate} />
+        """
+        app_source = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
+        self.assertEqual(missing_update_network_consent_guards(source, app_source), [])
+
+    def test_automatic_startup_check_is_rejected(self):
+        source = """
+        async function checkForUpdates() { await checkWithTimeout(); }
+        useEffect(() => {
+            const onManualCheck = () => { void checkForUpdates(); };
+            window.addEventListener("ujani-check-updates", onManualCheck);
+            const runInitialCheck = async () => { await checkWithTimeout(); };
+            void runInitialCheck();
+            return () => window.removeEventListener("ujani-check-updates", onManualCheck);
+        }, []);
+        async function installUpdate() { await available.downloadAndInstall(); await relaunch(); }
+        <button onClick={installUpdate} />
+        """
+        app_source = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
+        self.assertTrue(missing_update_network_consent_guards(source, app_source))
+
+
+    def test_update_event_must_be_dispatched_from_one_explicit_button(self):
+        source = """
+        async function checkWithTimeout() { return check({ timeout: 8_000 }); }
+        async function checkForUpdates() { await checkWithTimeout(); }
+        useEffect(() => {
+            const onManualCheck = () => { void checkForUpdates(); };
+            window.addEventListener("ujani-check-updates", onManualCheck);
+            return () => window.removeEventListener("ujani-check-updates", onManualCheck);
+        }, []);
+        async function installUpdate() { await available.downloadAndInstall(); await relaunch(); }
+        <button onClick={installUpdate} />
+        """
+        duplicate_trigger = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))} ' * 2
+        self.assertTrue(missing_update_network_consent_guards(source, duplicate_trigger))
+
+    def test_plugin_surfaces_must_be_mapped_and_receipt_gap_visible(self):
+        manifest = {
+            "plugin_surfaces": {
+                "updater": {
+                    "permission": "updater:default", "permission_file": "apps/desktop/src-tauri/capabilities/desktop-updater.json",
+                    "caller": "UpdateNotice.tsx", "network_effect": "check", "network_consent": "manual",
+                    "install_effect": "download and install", "install_consent": "separate click",
+                    "receipt": "not-integrated", "status": "partial", "startup_network_check": False,
+                },
+                "process": {
+                    "permission": "process:allow-restart", "permission_file": "apps/desktop/src-tauri/capabilities/default.json",
+                    "caller": "UpdateNotice.tsx", "effects": "restart after install",
+                    "receipt": "inherits update operation gap", "status": "partial",
+                },
+            }
+        }
+        self.assertEqual(plugin_surface_mapping_errors(manifest), [])
+        manifest["plugin_surfaces"]["updater"]["startup_network_check"] = True
+        self.assertTrue(plugin_surface_mapping_errors(manifest))
 
 
 if __name__ == "__main__":
