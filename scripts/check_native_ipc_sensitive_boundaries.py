@@ -206,6 +206,7 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
             "register_active_task(",
             "folder_import_capability_snapshot(",
             "require_local_operation(",
+            '"file.analyze_text"',
             "blocking_pick_folder(",
             "fresh_capability_snapshot",
             "run_folder_read_preflight(",
