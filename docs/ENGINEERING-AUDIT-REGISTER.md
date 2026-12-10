@@ -1360,3 +1360,12 @@ No PR was merged in this pass. No physical device, signed installer, PDF isolati
 - PDF extraction remains unavailable on Android/Windows/macOS and unknown on Linux pending device-level isolation evidence. The new CI source guard verifies bounded/cancellable off-thread decoding; it does not prove OS isolation or physical-device behavior.
 - Public PR #600 and #591 remain separate IPC-dispatch work; no new change here completes issue #120. The full per-command capability, consent, scope, cancellation and receipt audit remains open.
 - No merge, branch deletion, signed installer or release publication occurred in this pass.
+
+
+## 10 December 2026 — Public P1 reliability continuation
+
+- Fresh-main PR [#603](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/603), head `2aec16de5ed637ed4c8c3294421f3edceb9e5221`, ports the focused history-listing worker offload from stale PR #594. It changes `history.rs` plus the two native IPC source-order guards and their regression fixture. It preserves the current-main encryption/key-loss checks, disabled-history early return, receipt reservation, bounded migration and retention behavior.
+- #603 exact-head Android compatibility was in progress; UJANI CI, CodeQL, SBOM, IPC parity, installer-size and security-watch workflows were queued at the latest refresh. Unsigned preview installers were skipped by design. No predecessor #594 checks are carried forward.
+- #603 is draft/unmerged; physical-device responsiveness and UI-freeze behavior remain unverified.
+- #602 remains ready for independent review with its exact-head hosted checks passed; it is unmerged and does not close issue #120.
+- Issue #120 remains open: runtime denial-before-side-effect evidence for every sensitive handler, alternate invocation review, and full capability/consent/scope/receipt matrix remain incomplete.
