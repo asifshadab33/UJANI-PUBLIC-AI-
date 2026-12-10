@@ -1700,7 +1700,7 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 
 ### Public issue #120 and PR #610 — latest code work
 
-- Current #610 head: `b2bb4f7d118a27e97a72a1d7b442f335cb96c05c`.
+- Current #610 head: `434fcfe66a690f4816f9dc8dd4d5b123c7926552`.
 - Focused commits on this branch:
   - `691df6044e6fa18506b53b6e8b4e74105d75ce2e` — import the folder runtime predicate in the Rust test module.
   - `432294c334e62642aad0317354bc0e6d0366f8e6` — make the IPC boundary checker understand the model-aware folder snapshot helper.
@@ -1713,7 +1713,8 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
   - `4df5caa7574881e5c04a0eece0024fcdc42d68c3` — extend positive/negative source-order fixtures for the separate analysis permission.
   - `3fe1e0d2a59b5e4bdb7bbc6521861f0ac80ecbe7` — require the analysis permission in the IPC pre-picker source-order guard.
   - `b2bb4f7d118a27e97a72a1d7b442f335cb96c05c` — add a negative regression that fails if the fresh folder-read preflight omits `file.analyze_text`.
-- The initial PR head failed on all three desktop platforms due to the missing test import; a later CI attempt exposed the outdated security-map guard; the next attempt exposed missing explicit `file.analyze_text` authorization. The current branch addresses all three findings; fresh exact-head tests remain mandatory.
+- The initial PR head failed on all three desktop platforms due to the missing test import; a later CI attempt exposed the outdated security-map guard; the next attempt exposed missing explicit `file.analyze_text` authorization. These findings are addressed in the current branch.
+- After PR #609 merged as `55d039ad3d4dea46909f29482e36c4e493e4ebdf`, #610 was integrated with a two-parent merge commit `434fcfe66a690f4816f9dc8dd4d5b123c7926552` (first parent prior #610 head, second parent new main). The branch is now zero commits behind main; its tree includes both changesets. All earlier #610 checks are superseded; fresh exact-head workflows on `434fcfe...` are mandatory.
 - Exact-head CI, filesystem handle-race, Android compatibility, installer-size, CodeQL, SBOM and native IPC parity workflows have been triggered for `3fe1e0d...`; at this register update they were pending/in progress. Do not mark #610 verified until all required exact-head jobs pass.
 - Issue #120 remains open. Complete handler-by-handler runtime authorization, consent, scope and denial-before-side-effect coverage is still required; this folder-import correction does not close the broader issue.
 
