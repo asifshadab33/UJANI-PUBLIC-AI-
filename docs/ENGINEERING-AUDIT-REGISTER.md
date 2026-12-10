@@ -1688,3 +1688,43 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 - PR #609 head `330195a6854ba8cd3d7df2ff7b913759f799c29e`: SBOM and security watch passed; Android and CodeQL were in progress; native CI and installer-size audit queued. The previous Ubuntu run had 389 passing tests and one stale archive-batch expectation; the test was corrected on this head and needs fresh Linux/macOS/Windows verification.
 - PRs #596 and #591 remain open as fallback branches until the current-main ports #609/#610 pass exact-head CI and integration review. Their unique code/test changes have been reconciled into the current ports; close them only after successful verification.
 - Issue #120 remains incomplete: the full handler-by-handler authorization/consent/scope/receipt audit, runtime denial-before-side-effect tests and updater receipt integration are still pending. No installed-device, signed-release or human verification is claimed.
+
+
+## Live reconciliation — 10 December 2026, evening continuation
+
+### Current exact repository baselines
+
+- Public AI `main`: `ee0c4f485f553c0b2d1ed175dd7d6f5e066c9950`. Main CI, CodeQL and SBOM passed on this exact SHA. This is not physical-device or release verification.
+- Enterprise AI `main`: `222667727ffd853dfab171e7ac89e6f2dcddc108`. Main CI, CodeQL, SBOM and RustSec passed on this exact SHA.
+- Shared model/runtime inventory v2 schema is byte-identical in both repositories (blob `6f1d5a6dd3b70a4b5e78203a20a67b71ed35a489`). Enterprise's v2 intake preflight exists, but its legacy typed model matcher still uses schema version 1; full schema validation and atomic durable ingestion remain service duties. No shared wire-contract change was made in this batch.
+
+### Public issue #120 and PR #610 — latest code work
+
+- Current #610 head: `ddd7b96ddbebc9c41a34fc1ef98fcb7c234f9ba4`.
+- Focused commits on this branch:
+  - `691df6044e6fa18506b53b6e8b4e74105d75ce2e` — import the folder runtime predicate in the Rust test module.
+  - `432294c334e62642aad0317354bc0e6d0366f8e6` — make the IPC boundary checker understand the model-aware folder snapshot helper.
+  - `e3e020a9b5d1c550740c0d6622bf6dee49aca495` — update the native command security-map checker to validate both the model-runtime and OS-only snapshot branches.
+  - `846d7197eeca484e3fdcac2b70609eaa6fa88af6` — update positive/negative source-order fixtures.
+  - `ba647e41d074148c99f04d89198589dbcc487449` — correct the static Rust function-signature matcher regex.
+  - `ddd7b96ddbebc9c41a34fc1ef98fcb7c234f9ba4` — retain the webview-supplied-path rejection fixture after the capability-helper refactor.
+- The initial PR head failed on all three desktop platforms due to the missing test import; a later CI attempt exposed the outdated security-map guard. Both code/checker causes have been addressed in the current branch.
+- Exact-head CI, filesystem handle-race, Android compatibility, installer-size, CodeQL, SBOM and native IPC parity workflows were triggered for `ddd7b96...`; at this register update they were pending/in progress. Do not mark #610 verified until all required exact-head jobs pass.
+- Issue #120 remains open. Complete handler-by-handler runtime authorization, consent, scope and denial-before-side-effect coverage is still required; this folder-import correction does not close the broader issue.
+
+### Public dependency evidence
+
+- Current desktop lockfile blob: `c4a9e646e2814cde3fe318b09e1385680c3f802f`; it contains `serde_json 1.0.157` and `pin-project-lite 0.2.19`.
+- Public PR #530 merged on 4 December and removed the yanked `pin-project-lite 0.2.18` finding.
+- Issue #542 remains open for the broader unmaintained dependency set, including `chrono`, `proc-macro-error`, `ttf-parser`, `zbus_names`, `zvariant`, `zvariant_derive` and the GTK/Tauri `glib 0.18.5` compatibility path. No blanket advisory suppression or unsupported major-version migration was made.
+
+### Enterprise cross-repository evidence
+
+- Enterprise PR #472 is a draft master-backlog reconciliation, latest head `c7a0f532294ee86755769b90e2fc7586c236c490`; exact-head workflows need to complete.
+- Enterprise PR #473 is a draft Dependabot configuration correction, head `dd5edf28e09ff2667803cd9217599537f313e33b`; it removes nonexistent optional labels so dependency automation can manage PRs. Exact-head workflows need to complete.
+- Enterprise PR #456's stale head `8647cd3b4cef4ef7269da4ecb30d712383a72f37` failed RustSec with serde_json 1.0.154 findings and a yanked pin-project-lite 0.2.17; current Enterprise main already contains serde_json 1.0.157 and pin-project-lite 0.2.19. Its remaining keyring/Secret Service unmaintained warnings are tracked in Enterprise issue #414. Do not reuse stale-head failure as current-main evidence or merge without a rebase and fresh exact-head audit.
+- Enterprise issues #90 and #353 remain open: the current transaction boundary is provider-neutral and unit-tested, but no production PostgreSQL pool/repository adapter, production OIDC/JWKS verifier, deployable server or atomic authenticated telemetry+audit persistence is established.
+
+### Status discipline
+
+Implementation, focused unit tests, exact-head CI, cross-repository integration, physical-device verification and release readiness are separate states. This update records code commits and current workflow state only. No production service, remote execution, worker dispatch, signed release or human testing is claimed.
