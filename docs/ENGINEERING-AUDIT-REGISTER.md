@@ -1494,3 +1494,5 @@ Snapshot: GitHub open-PR search returned 32 Public and 16 Enterprise open PRs af
 ### Enterprise migration integration complete
 
 - Enterprise PR #466 merged at `1d686bb0edf25c2091cbbf1e60258cc0b52b5119`, restoring ordered migrations 0022 and 0023 between 0021 and 0024 with PostgreSQL 16/17 CI and static ordering checks. Old PRs #447/#449 were closed unmerged as superseded. Enterprise open PR count is now 12; Public open PR count remains 32.
+
+- Enterprise draft PR #468 ports the customer-lab evidence-manifest validator/tests/example and pilot-gate docs onto post-#466 current main, preserving the newly restored migration/audit sections. It supersedes the stale #465/#452/#464 candidates after exact-head validation; Enterprise open PR inventory is now 13 (Public 32).
