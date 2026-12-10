@@ -547,6 +547,13 @@ fn verify_receipts_db_with_archive(
         "SELECT COUNT(*) FROM execution_receipts", [],
         |r| r.get(0)
     ).map_err(|e| e.to_string())?;
+    if archived_entries < 0 {
+        return Ok(ReceiptLedgerStatus {
+            entries: retained_count,
+            valid: false,
+            head_sha256: checkpoint_head,
+        });
+    }
     if retained_count > MAX_RECEIPTS {
         return Ok(ReceiptLedgerStatus {
             entries: retained_count.saturating_add(archived_entries),
@@ -1523,6 +1530,20 @@ mod tests {
         let status = verify_receipts_db(&db).unwrap();
         assert!(!status.valid, "over-capacity retained ledger must fail closed");
         assert_eq!(status.entries, MAX_RECEIPTS + 1);
+    }
+
+    #[test]
+    fn receipt_ledger_rejects_negative_archived_checkpoint_count() {
+        let db = db();
+        db.execute(
+            "INSERT INTO receipt_checkpoint(id,head_hash,archived_entries,archived_at) VALUES(1,?1,-1,0)",
+            params![GENESIS_HASH],
+        )
+        .unwrap();
+
+        let status = verify_receipts_db(&db).unwrap();
+        assert!(!status.valid, "negative archive checkpoint counts must fail closed");
+        assert_eq!(status.entries, 0, "invalid checkpoint metadata must not report a negative entry count");
     }
 
     #[test]
