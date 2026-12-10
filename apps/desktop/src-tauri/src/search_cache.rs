@@ -200,7 +200,19 @@ fn open_existing_cache_read_only(path: &Path) -> Result<Option<Connection>, Stri
         }
         Ok(_) => {}
     }
-    let db = Connection::open_with_flags(path, read_only_cache_open_flags())
+    // macOS exposes the temporary directory through /var, which is a symlink
+    // to /private/var. Resolve the OS-managed parent directory first, then keep
+    // SQLite NOFOLLOW on the final database component to reject a database symlink.
+    // The app-data parent is OS-managed; this is not a claim that arbitrary parent
+    // directory trees supplied by an untrusted caller are safe.
+    let file_name = path.file_name()
+        .ok_or_else(|| "Local search-cache path has no file name.".to_string())?;
+    let parent = path.parent()
+        .ok_or_else(|| "Local search-cache path has no parent directory.".to_string())?;
+    let canonical_parent = parent.canonicalize()
+        .map_err(|error| format!("Could not resolve local search-cache directory: {error}"))?;
+    let canonical_path = canonical_parent.join(file_name);
+    let db = Connection::open_with_flags(&canonical_path, read_only_cache_open_flags())
         .map_err(|error| format!("Could not open local search cache read-only: {error}"))?;
     db.busy_timeout(Duration::from_secs(3)).map_err(|error| error.to_string())?;
     Ok(Some(db))
@@ -1195,6 +1207,41 @@ mod tests {
         assert_eq!(enabled, "true", "rejecting the link must not modify its target");
         drop(target_db);
         fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn read_only_cache_open_resolves_os_managed_parent_directory_aliases() {
+        use std::os::unix::fs::symlink;
+
+        let unique = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let root = std::env::temp_dir().join(format!("ujani-cache-parent-alias-{unique}"));
+        let real_directory = root.join("real");
+        let alias_directory = root.join("alias");
+        fs::create_dir_all(&real_directory).unwrap();
+        symlink(&real_directory, &alias_directory).unwrap();
+
+        let database = real_directory.join("local-search-cache.sqlite3");
+        let db = Connection::open(&database).unwrap();
+        initialize(&db).unwrap();
+        db.execute("UPDATE cache_settings SET value='true' WHERE key='enabled'", []).unwrap();
+        drop(db);
+
+        let aliased_path = alias_directory.join("local-search-cache.sqlite3");
+        let settings = cache_settings_from_path(&aliased_path).unwrap().unwrap();
+        assert!(settings.enabled, "parent alias resolution must preserve read-only settings");
+
+        // The final database component remains protected: replacing it with a
+        // symlink is rejected even when its parent directory is canonicalized.
+        let target = real_directory.join("outside.sqlite3");
+        let target_db = Connection::open(&target).unwrap();
+        initialize(&target_db).unwrap();
+        drop(target_db);
+        fs::remove_file(&database).unwrap();
+        symlink(&target, &database).unwrap();
+        assert!(cache_settings_from_path(&aliased_path).is_err());
+
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
