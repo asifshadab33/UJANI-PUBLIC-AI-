@@ -462,7 +462,7 @@ fn pdf_worker_resource_limits_state() -> CapabilityState {
 
 /// PDF extraction is not offered until worker isolation is verified on this device.
 fn pdf_text_extraction_state() -> CapabilityState {
-    if cfg!(target_os = "android") {
+    if cfg!(any(target_os = "android", target_os = "windows", target_os = "macos")) {
         CapabilityState::Unavailable
     } else {
         CapabilityState::Unknown
@@ -4203,7 +4203,7 @@ mod model_capability_selection_tests {
 
     #[test]
     fn pdf_worker_isolation_is_not_claimed_available_without_device_verification() {
-        let expected_pdf_state = if cfg!(target_os = "android") {
+        let expected_pdf_state = if cfg!(any(target_os = "android", target_os = "windows", target_os = "macos")) {
             super::CapabilityState::Unavailable
         } else {
             super::CapabilityState::Unknown
