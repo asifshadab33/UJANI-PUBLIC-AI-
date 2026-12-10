@@ -17,6 +17,8 @@ use ujani_core::registered_operations;
 use ujani_core::{sha256_hex, validate_receipt, ExecutionReceipt};
 
 const MAX_RECEIPTS: i64 = 10_000;
+const MAX_RECEIPT_JSON_BYTES: usize = 16 * 1024;
+const MAX_ARCHIVE_RECEIPT_LINE_BYTES: usize = MAX_RECEIPT_JSON_BYTES + 512;
 const KEEP_AFTER_ARCHIVE: i64 = 5_000;
 const ARCHIVE_TRIGGER: i64 = MAX_RECEIPTS - 100;
 const RECEIPT_SLOT_TTL_SECONDS: u64 = 900;
@@ -377,7 +379,7 @@ fn append_receipt_db(db: &mut Connection, receipt: &ExecutionReceipt) -> Result<
     validate_receipt(receipt).map_err(|e| format!("Execution receipt rejected: {e:?}"))?;
     let receipt_json = serde_json::to_string(receipt)
         .map_err(|e| format!("Could not encode execution receipt: {e}"))?;
-    if receipt_json.len() > 16 * 1024 {
+    if receipt_json.len() > MAX_RECEIPT_JSON_BYTES {
         return Err("Execution receipt exceeds the 16 KiB storage limit.".into());
     }
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate).map_err(|e| e.to_string())?;
@@ -431,6 +433,36 @@ struct ArchivedReceipt {
 }
 
 /// Verify indexed archive files in order, including every receipt hash and checkpoint link.
+/// Read one JSONL record without allowing an attacker-controlled line to allocate
+/// beyond the configured receipt-line limit. Unlike BufRead::lines(), this checks
+/// the next chunk before extending the output buffer.
+fn read_bounded_archive_line(reader: &mut impl BufRead) -> std::io::Result<Option<Vec<u8>>> {
+    let mut line = Vec::with_capacity(MAX_ARCHIVE_RECEIPT_LINE_BYTES.min(4 * 1024));
+    loop {
+        let available = reader.fill_buf()?;
+        if available.is_empty() {
+            return if line.is_empty() { Ok(None) } else { Ok(Some(line)) };
+        }
+        let newline = available.iter().position(|byte| *byte == b'\n');
+        let chunk_len = newline.map_or(available.len(), |index| index + 1);
+        if line.len().saturating_add(chunk_len) > MAX_ARCHIVE_RECEIPT_LINE_BYTES {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "receipt archive line exceeds the configured limit",
+            ));
+        }
+        line.extend_from_slice(&available[..chunk_len]);
+        reader.consume(chunk_len);
+        if newline.is_some() {
+            line.pop();
+            if line.last() == Some(&b'\r') {
+                line.pop();
+            }
+            return Ok(Some(line));
+        }
+    }
+}
+
 fn verify_archive_index(
     db: &Connection, archive_dir: &Path,
 ) -> Result<(bool, i64, String), String> {
@@ -468,14 +500,20 @@ fn verify_archive_index(
             Ok(file) => file, Err(_) => { valid = false; break; }
         };
         let mut count = 0_i64;
-        for line in BufReader::new(file).lines() {
-            let line = match line { Ok(line) => line, Err(_) => { valid = false; break; } };
-            let archived: ArchivedReceipt = match serde_json::from_str(&line) {
+        let mut reader = BufReader::new(file);
+        loop {
+            let line = match read_bounded_archive_line(&mut reader) {
+                Ok(Some(line)) => line,
+                Ok(None) => break,
+                Err(_) => { valid = false; break; }
+            };
+            let archived: ArchivedReceipt = match serde_json::from_slice(&line) {
                 Ok(row) => row, Err(_) => { valid = false; break; }
             };
             let json = serde_json::to_string(&archived.receipt)
                 .map_err(|e| format!("Could not encode archived receipt: {e}"))?;
-            if archived.previous_hash != previous
+            if json.len() > MAX_RECEIPT_JSON_BYTES
+                || archived.previous_hash != previous
                 || validate_receipt(&archived.receipt).is_err()
                 || sha256_hex(format!("{}:{json}", archived.previous_hash).as_bytes()) != archived.record_hash {
                 valid = false;
@@ -499,18 +537,27 @@ fn verify_receipts_db_with_archive(
 ) -> Result<ReceiptLedgerStatus, String> {
     // Keep the checkpoint, archive index and retained rows in one SQLite snapshot.
     let _snapshot = db.unchecked_transaction().map_err(|e| e.to_string())?;
-    let mut statement = db.prepare(
-        "SELECT receipt_json,previous_hash,record_hash FROM execution_receipts ORDER BY id ASC"
-    ).map_err(|e| e.to_string())?;
-    let rows = statement.query_map([], |r| Ok((
-        r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?
-    ))).map_err(|e| e.to_string())?;
     let checkpoint: Option<(String, i64)> = db.query_row(
         "SELECT head_hash,archived_entries FROM receipt_checkpoint WHERE id=1", [],
         |r| Ok((r.get(0)?, r.get(1)?))
     ).optional().map_err(|e| e.to_string())?;
     let (checkpoint_head, archived_entries) =
         checkpoint.unwrap_or_else(|| (GENESIS_HASH.to_string(), 0));
+    let retained_count: i64 = db.query_row(
+        "SELECT COUNT(*) FROM execution_receipts", [],
+        |r| r.get(0)
+    ).map_err(|e| e.to_string())?;
+    if retained_count > MAX_RECEIPTS {
+        return Ok(ReceiptLedgerStatus {
+            entries: retained_count.saturating_add(archived_entries),
+            valid: false,
+            head_sha256: checkpoint_head,
+        });
+    }
+    let mut statement = db.prepare(
+        "SELECT length(CAST(receipt_json AS BLOB)),receipt_json,previous_hash,record_hash FROM execution_receipts ORDER BY id ASC"
+    ).map_err(|e| e.to_string())?;
+    let mut rows = statement.query([]).map_err(|e| e.to_string())?;
     let (mut previous, mut valid) = (checkpoint_head.clone(), true);
     if archived_entries > 0 {
         match archive_dir {
@@ -526,8 +573,20 @@ fn verify_receipts_db_with_archive(
         if archive_count != 0 || checkpoint_head != GENESIS_HASH { valid = false; }
     }
     let mut entries = 0_i64;
-    for row in rows {
-        let (receipt_json, previous_hash, record_hash) = row.map_err(|e| e.to_string())?;
+    while let Some(row) = rows.next().map_err(|e| e.to_string())? {
+        // Check SQLite's byte length before copying the TEXT value into a Rust String.
+        let receipt_json_bytes: i64 = row.get(0).map_err(|e| e.to_string())?;
+        if receipt_json_bytes < 0 || receipt_json_bytes > MAX_RECEIPT_JSON_BYTES as i64 {
+            valid = false;
+            break;
+        }
+        let receipt_json: String = row.get(1).map_err(|e| e.to_string())?;
+        let previous_hash: String = row.get(2).map_err(|e| e.to_string())?;
+        let record_hash: String = row.get(3).map_err(|e| e.to_string())?;
+        if receipt_json.len() > MAX_RECEIPT_JSON_BYTES {
+            valid = false;
+            break;
+        }
         let parsed: ExecutionReceipt = match serde_json::from_str(&receipt_json) {
             Ok(value) => value, Err(_) => { valid = false; break; }
         };
@@ -1430,6 +1489,86 @@ mod tests {
         assert!(!verify_receipts_db(&db).unwrap().valid);
     }
 
+    #[test]
+    fn receipt_ledger_rejects_oversized_stored_receipt_json() {
+        let db = db();
+        let item = receipt("task-oversized-row");
+        let mut json = serde_json::to_string(&item).unwrap();
+        json.push_str(&" ".repeat(MAX_RECEIPT_JSON_BYTES + 1 - json.len()));
+        let record_hash = sha256_hex(format!("{GENESIS_HASH}:{json}").as_bytes());
+        db.execute(
+            "INSERT INTO execution_receipts(task_id,receipt_json,previous_hash,record_hash) VALUES(?1,?2,?3,?4)",
+            params![item.task_id, json, GENESIS_HASH, record_hash],
+        )
+        .unwrap();
+
+        let status = verify_receipts_db(&db).unwrap();
+        assert!(!status.valid, "oversized stored receipt must fail closed");
+    }
+
+    #[test]
+    fn receipt_ledger_rejects_rows_above_hard_capacity_before_iteration() {
+        let mut db = db();
+        let tx = db.transaction_with_behavior(TransactionBehavior::Immediate).unwrap();
+        {
+            let mut insert = tx.prepare(
+                "INSERT INTO execution_receipts(task_id,receipt_json,previous_hash,record_hash) VALUES(?1,'{}',?2,?2)",
+            ).unwrap();
+            for index in 0..=MAX_RECEIPTS {
+                insert.execute(params![format!("over-capacity-{index}"), GENESIS_HASH]).unwrap();
+            }
+        }
+        tx.commit().unwrap();
+
+        let status = verify_receipts_db(&db).unwrap();
+        assert!(!status.valid, "over-capacity retained ledger must fail closed");
+        assert_eq!(status.entries, MAX_RECEIPTS + 1);
+    }
+
+    #[test]
+    fn receipt_archive_verifier_rejects_oversized_jsonl_line() {
+        let db = db();
+        let unique = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let archive_dir = std::env::temp_dir().join(format!("ujani-receipt-line-limit-{unique}"));
+        fs::create_dir_all(&archive_dir).unwrap();
+
+        let item = receipt("task-oversized-archive-line");
+        let receipt_json = serde_json::to_string(&item).unwrap();
+        let record_hash = sha256_hex(format!("{GENESIS_HASH}:{receipt_json}").as_bytes());
+        let archive_record = serde_json::json!({
+            "previous_hash": GENESIS_HASH,
+            "record_hash": record_hash,
+            "receipt": item,
+        });
+        let mut line = serde_json::to_string(&archive_record).unwrap();
+        line.push_str(&" ".repeat(MAX_ARCHIVE_RECEIPT_LINE_BYTES + 1 - line.len()));
+        fs::write(archive_dir.join("receipts-oversized.jsonl"), line).unwrap();
+        db.execute(
+            "INSERT INTO receipt_archive_index(archive_file,previous_hash,head_hash,entries,archived_at) VALUES(?1,?2,?3,1,0)",
+            params!["receipts-oversized.jsonl", GENESIS_HASH, record_hash],
+        )
+        .unwrap();
+
+        let (valid, count, head) = verify_archive_index(&db, &archive_dir).unwrap();
+        assert!(!valid, "oversized archive line must fail closed");
+        assert_eq!(count, 0);
+        assert_eq!(head, GENESIS_HASH);
+        fs::remove_dir_all(archive_dir).unwrap();
+    }
+
+    #[test]
+    fn bounded_archive_line_reader_enforces_limit_before_extending_buffer() {
+        let exact = vec![b'a'; MAX_ARCHIVE_RECEIPT_LINE_BYTES];
+        let mut exact_reader = std::io::Cursor::new(exact);
+        let line = read_bounded_archive_line(&mut exact_reader).unwrap().unwrap();
+        assert_eq!(line.len(), MAX_ARCHIVE_RECEIPT_LINE_BYTES);
+        assert!(read_bounded_archive_line(&mut exact_reader).unwrap().is_none());
+
+        let oversized = vec![b'a'; MAX_ARCHIVE_RECEIPT_LINE_BYTES + 1];
+        let mut oversized_reader = std::io::Cursor::new(oversized);
+        let error = read_bounded_archive_line(&mut oversized_reader).unwrap_err();
+        assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
+    }
     #[test]
     fn persistent_replay_nonce_rejects_duplicate_and_prunes_expired() {
         let mut db = db();
