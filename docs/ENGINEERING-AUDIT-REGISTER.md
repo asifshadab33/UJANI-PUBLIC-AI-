@@ -1415,7 +1415,7 @@ No PR was merged in this pass. No physical device, signed installer, PDF isolati
 
 ## 10 December 2026 — late exact-head integration and duplicate audit
 
-Snapshot: GitHub open-PR search returned 29 Public and 16 Enterprise open PRs after closing duplicate Public #590 (superseded by #602) and Enterprise #458 (superseded by #463). These are inventory counts, not merge-ready counts.
+Snapshot: GitHub open-PR search returned 29 Public and 17 Enterprise open PRs after closing duplicate Public #590 (superseded by #602) and Enterprise #458 (superseded by #463). These are inventory counts, not merge-ready counts.
 
 ### Public exact-head evidence
 
@@ -1447,3 +1447,5 @@ Snapshot: GitHub open-PR search returned 29 Public and 16 Enterprise open PRs af
 - PR [#604](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/604) was extended at `e256459ec66c19b3524e73604996403b775c6db5`: replace `BufRead::lines()` plus post-allocation length checking with a bounded chunk reader that rejects an over-limit line before extending its buffer; parse the bounded bytes with `serde_json::from_slice`. Add exact-limit and over-limit reader regressions. The prior 64 MiB per-file cap bounded total file size, but the post-read line check did not enforce the intended ~16 KiB per-line allocation ceiling. Exact-head CI has been triggered and is not yet verified.
 
 - PR [#607](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/607) received a CI-only resilience follow-up at `9927add47cc989006259efe38ea99523004c4e50`. The prior exact-head Android APK job failed after Rust compilation succeeded because Maven Central returned HTTP 429 while Gradle resolved Kotlin artifacts. The workflow now retries at most twice after the initial attempt, with bounded 20s/40s backoff and explicit matching only for 429/5xx/network-transient signatures; deterministic build errors still fail immediately. The new exact-head workflow run was not yet visible at first poll. Previous #607 Android failure remains recorded against predecessor `21f7fed4f1deda2ded06e28d32e05723fb088c25`, not the new head.
+
+- Enterprise current-main readiness port [#465](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/465) has been opened as a draft, so the cross-project open-PR inventory is now 29 Public / 17 Enterprise. It is an Enterprise-only evidence-gate tool and does not create a Public runtime dependency.
