@@ -1502,3 +1502,5 @@ Snapshot: GitHub open-PR search returned 32 Public and 16 Enterprise open PRs af
 
 - Open PR search after superseding the stale local-state/PDF branches #602–#608: **24 Public open PRs**. The unique changes are now consolidated into current-main draft candidates #609 (bounded archive/cache nofollow/Android retry) and #610 (folder receipt, updater, history worker, PDF boundaries). Both remain pending exact-head CI.
 - Enterprise open PR search after superseding #452/#464/#465 and merging #466/#467: **10 Enterprise open PRs**. Current-main readiness candidate #468 remains pending exact-head CI.
+
+- Enterprise PR #450 was closed unmerged as an exact duplicate of merged #467; full `consent_anchor.rs` comparison found only four redundant documentation lines. Enterprise open inventory is now 9 (Public remains 24).
