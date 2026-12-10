@@ -1496,3 +1496,9 @@ Snapshot: GitHub open-PR search returned 32 Public and 16 Enterprise open PRs af
 - Enterprise PR #466 merged at `1d686bb0edf25c2091cbbf1e60258cc0b52b5119`, restoring ordered migrations 0022 and 0023 between 0021 and 0024 with PostgreSQL 16/17 CI and static ordering checks. Old PRs #447/#449 were closed unmerged as superseded. Enterprise open PR count is now 12; Public open PR count remains 32.
 
 - Enterprise draft PR #468 ports the customer-lab evidence-manifest validator/tests/example and pilot-gate docs onto post-#466 current main, preserving the newly restored migration/audit sections. It supersedes the stale #465/#452/#464 candidates after exact-head validation; Enterprise open PR inventory is now 13 (Public 32).
+
+
+### Current PR cleanup snapshot — 10 December 2026
+
+- Open PR search after superseding the stale local-state/PDF branches #602–#608: **24 Public open PRs**. The unique changes are now consolidated into current-main draft candidates #609 (bounded archive/cache nofollow/Android retry) and #610 (folder receipt, updater, history worker, PDF boundaries). Both remain pending exact-head CI.
+- Enterprise open PR search after superseding #452/#464/#465 and merging #466/#467: **10 Enterprise open PRs**. Current-main readiness candidate #468 remains pending exact-head CI.
