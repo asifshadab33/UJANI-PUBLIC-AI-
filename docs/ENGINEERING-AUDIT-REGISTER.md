@@ -1670,3 +1670,10 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 - PR #601 was closed unmerged after its full 9 December late-run evidence section was preserved ahead of this newer 10 December reconciliation.
 - PR #596 remains open pending exact-head CI on #609/#610. Its code and test deltas (folder-import receipt privacy, history/cache boundary tests, policy specificity, cloud preflight outcome receipts, model-pull order and updater controls) have been checked against the current-main ports in #609/#610; keep #596 as a fallback until both ports pass.
 - PR #591 likewise remains open until #609/#610 pass. Its Android transient retry is in #609; policy classification, model-pull order, duplicate-key guard and related tests are in #610; the global peer-preview dispatch gate is in merged #600.
+
+
+### Public #609 archive-batch test correction
+
+- Exact-head Ubuntu native tests on `17008aa47eaffd683a16fee3e77b243130af8a0f` ran 389 tests successfully and failed one stale assertion that expected 4,900 rows in one archive file. The new worst-case file-size cap intentionally limits a single archive batch to 3,971 records.
+- Commit `330195a6854ba8cd3d7df2ff7b913759f799c29e` updates the test to derive the batch size from `min(ARCHIVE_TRIGGER - KEEP_AFTER_ARCHIVE, MAX_ARCHIVE_RECEIPTS_PER_FILE)` and verifies the retained count accordingly. This is a test expectation correction, not a relaxation of the archive size guard.
+- Exact-head CI has reset on `330195a...`; do not treat the previous 389/1 result as green or merge until the corrected head passes Linux, macOS, Windows, installer-size, CodeQL, SBOM, Android and security-watch workflows.
