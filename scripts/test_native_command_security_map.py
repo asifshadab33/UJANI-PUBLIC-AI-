@@ -30,6 +30,7 @@ from check_native_command_security_map import (
     manifest_specificity_errors,
     missing_update_network_consent_guards,
     plugin_surface_mapping_errors,
+    missing_local_search_picker_cancellation_guard,
 )
 
 
@@ -1187,6 +1188,20 @@ class NativeCommandSecurityMapParserTests(unittest.TestCase):
 
 
 class PdfDecodeCancellationGuardTests(unittest.TestCase):
+    def test_local_search_picker_wait_must_be_cancellation_aware(self):
+        source = """
+        async fn find_local_files() {
+            let selected = run_selected_folder_preflight(&token, || blocking_pick_folder())?;
+            let selected = await_selected_folder_picker(&token, selected, "cancelled", "picker failed").await??;
+        }
+        """
+        self.assertEqual(missing_local_search_picker_cancellation_guard(source), [])
+        unguarded = source.replace("await_selected_folder_picker(&token, selected, \"cancelled\", \"picker failed\").await??;", "selected.await??;")
+        self.assertEqual(
+            missing_local_search_picker_cancellation_guard(unguarded),
+            ["find_local_files:picker-await-must-be-cancellation-aware"],
+        )
+
     def test_pdf_decode_must_be_wrapped_in_cancellation_and_deadline(self):
         source = """
         async fn process_selected_pdf() {
