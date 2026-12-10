@@ -1352,3 +1352,11 @@ Enterprise #451 is closed/merged and its transaction-boundary code is on main; t
 ### Evidence boundary
 
 No PR was merged in this pass. No physical device, signed installer, PDF isolation enforcement, external model service, or release deployment was verified. Public remains not release-candidate ready.
+
+
+## 10 December 2026 — exact-head verification correction
+
+- Public PR [#602](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/602), head `d149aa6bd21b9bb3644e40c79adb1f12fee45ab8`, completed its exact-head hosted checks successfully: UJANI CI (Rust core, Rust lint, frontend build, native Linux/Windows/macOS tests, Rust/frontend dependency audits and workflow lint), Android compatibility, CodeQL, SBOM, IPC manifest parity, installer-size audit and security-sensitive change watch. The unsigned preview-installer workflow was skipped by design. PR #602 was marked ready for independent review; it remains unmerged and no independent review is recorded.
+- PDF extraction remains unavailable on Android/Windows/macOS and unknown on Linux pending device-level isolation evidence. The new CI source guard verifies bounded/cancellable off-thread decoding; it does not prove OS isolation or physical-device behavior.
+- Public PR #600 and #591 remain separate IPC-dispatch work; no new change here completes issue #120. The full per-command capability, consent, scope, cancellation and receipt audit remains open.
+- No merge, branch deletion, signed installer or release publication occurred in this pass.
