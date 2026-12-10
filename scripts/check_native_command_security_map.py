@@ -544,7 +544,7 @@ def missing_local_search_picker_cancellation_guard(source: str) -> list[str]:
 
 
 def missing_folder_import_preflight_guards(source: str) -> list[str]:
-    """Require a pre-picker check and a fresh post-picker check before folder traversal."""
+    """Require model/OS capability preflight before the picker and a fresh check before traversal."""
     try:
         body = rust_function_body(source, "process_selected_folder")
     except ValueError:
@@ -552,23 +552,35 @@ def missing_folder_import_preflight_guards(source: str) -> list[str]:
 
     picker_at = body.find("blocking_pick_folder")
     registration_at = body.find("register_active_task")
-    initial_snapshot_at = body.find("get_capability_snapshot_for_task")
+    initial_snapshot_at = body.find("folder_import_capability_snapshot")
     initial_gate_at = body.find("require_local_operation")
     if not (
         0 <= registration_at < initial_snapshot_at < initial_gate_at < picker_at
     ):
         return ["process_selected_folder:pre-picker-order"]
 
-    fresh_snapshot_at = body.find("get_capability_snapshot_for_task", picker_at + 1)
+    fresh_snapshot_at = body.find("folder_import_capability_snapshot", picker_at + 1)
     read_gate_at = body.find("run_folder_read_preflight", picker_at + 1)
     traversal_at = body.find("collect_selected_folder", read_gate_at + 1)
     if not (picker_at < fresh_snapshot_at < read_gate_at < traversal_at):
         return ["process_selected_folder:post-picker-order"]
 
+    # The shared helper must preserve the model-aware branch: explicit model
+    # selection uses the full runtime snapshot; analysis-only mode uses the
+    # narrower OS/file capability snapshot and must not probe a model runtime.
     try:
+        snapshot_helper = rust_function_body(source, "folder_import_capability_snapshot")
         read_gate = rust_function_body(source, "run_folder_read_preflight")
-    except ValueError:
-        return ["run_folder_read_preflight:not-found"]
+    except ValueError as error:
+        return [str(error)]
+    helper_positions = [
+        snapshot_helper.find("folder_import_needs_model_runtime(model)"),
+        snapshot_helper.find("get_capability_snapshot_for_task(token).await"),
+        snapshot_helper.find("get_selected_folder_capability_snapshot_for_task(token).await"),
+    ]
+    if any(position < 0 for position in helper_positions) or helper_positions != sorted(helper_positions):
+        return ["folder_import_capability_snapshot:model-or-os-branch"]
+
     gate_positions = [
         read_gate.find("ensure_task_not_cancelled"),
         read_gate.find("require_local_operation"),
@@ -579,7 +591,7 @@ def missing_folder_import_preflight_guards(source: str) -> list[str]:
 
     try:
         masked = strip_rust_noncode(source)
-        signature_start = re.search(r"\bfn\s+process_selected_folder\s*\(", masked)
+        signature_start = re.search(r"\\bfn\\s+process_selected_folder\\s*\\(", masked)
         if not signature_start:
             return ["process_selected_folder:signature-not-found"]
         opening_paren = masked.find("(", signature_start.start())
