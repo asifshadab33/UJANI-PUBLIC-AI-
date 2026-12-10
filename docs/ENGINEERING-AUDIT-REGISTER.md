@@ -1415,7 +1415,7 @@ No PR was merged in this pass. No physical device, signed installer, PDF isolati
 
 ## 10 December 2026 — late exact-head integration and duplicate audit
 
-Snapshot: GitHub open-PR search returned 29 Public and 18 Enterprise open PRs after closing duplicate Public #590 (superseded by #602) and Enterprise #458 (superseded by #463). These are inventory counts, not merge-ready counts.
+Snapshot: GitHub open-PR search returned 29 Public and 17 Enterprise open PRs after closing duplicate Public #590 (superseded by #602) and Enterprise #458 (superseded by #463). These are inventory counts, not merge-ready counts.
 
 ### Public exact-head evidence
 
@@ -1451,3 +1451,5 @@ Snapshot: GitHub open-PR search returned 29 Public and 18 Enterprise open PRs af
 - Enterprise current-main readiness port [#465](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/465) has been opened as a draft, so the cross-project open-PR inventory is now 29 Public / 17 Enterprise. It is an Enterprise-only evidence-gate tool and does not create a Public runtime dependency.
 
 - Enterprise draft PR [#466](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/466) ports the previously unmerged 0022/0023 migrations onto current main and adds ordered PostgreSQL CI/validator checks. It is a database-only Enterprise change; exact-head checks are queued. Cross-project open inventory is 29 Public / 18 Enterprise.
+
+- Enterprise PRs #453 and #460 have now merged into current main (merge commits `36a7250b7a04459cf68b61ef8063eef82398f8b6` and `ecf3c407ea59fa922f999887dbaa54c6af00493e`). The new Enterprise #467 fresh-main anchor-timeout candidate is draft and pending CI; inventory is now 29 Public / 17 Enterprise open PRs.
