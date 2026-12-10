@@ -1415,7 +1415,7 @@ No PR was merged in this pass. No physical device, signed installer, PDF isolati
 
 ## 10 December 2026 — late exact-head integration and duplicate audit
 
-Snapshot: GitHub open-PR search returned 31 Public and 16 Enterprise open PRs after closing duplicate Public #590 (superseded by #602) and Enterprise #458 (superseded by #463). These are inventory counts, not merge-ready counts.
+Snapshot: GitHub open-PR search returned 32 Public and 16 Enterprise open PRs after closing duplicate Public #590 (superseded by #602) and Enterprise #458 (superseded by #463). These are inventory counts, not merge-ready counts.
 
 ### Public exact-head evidence
 
@@ -1476,3 +1476,10 @@ Snapshot: GitHub open-PR search returned 31 Public and 16 Enterprise open PRs af
 - Public PR #607 predecessor head `21f7fed4f1deda2ded06e28d32e05723fb088c25` passed Android APK assembly after the Maven retry; its later cross-platform CI/CodeQL/installer jobs were cancelled while the current-main integration was being prepared. The strengthened no-follow test commit is carried forward to #609; no all-green claim is made for old #607.
 - PR #609 is the current-main combined candidate for the receipt reader, SQLite NOFOLLOW guard/test and bounded Android Maven retry. Its exact-head CI is queued/pending.
 - Current open inventory after Enterprise #462 was closed as superseded: 31 Public / 16 Enterprise.
+
+
+### Current-main folder-import and updater privacy controls
+
+- Draft PR [#610](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/610), head `666f86bc53f31c88f5e7d0bb4f5be551f5d37985`, combines the unique changes from #605/#606 on current main: content-free folder-import receipt ordering/privacy guard and manual-only updater metadata checks with separate explicit install action. It also maps updater/process plugin surfaces separately from the app IPC command registry. Exact-head CI was not yet visible at first poll.
+- The updater path still lacks execution-receipt integration and signed-update device verification; #120 remains open. Keep #605/#606 open until #610 passes, then close them as superseded if no unique changes remain.
+- Current open inventory: 32 Public / 16 Enterprise.
