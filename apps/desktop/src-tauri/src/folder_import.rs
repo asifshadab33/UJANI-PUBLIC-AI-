@@ -449,7 +449,8 @@ fn collect_selected_folder_with_budget(
 mod tests {
     use super::{
         collect_selected_folder, collect_selected_folder_with_budget,
-        validate_optional_model_identifier, MAX_FILE_BYTES, MAX_TOTAL_BYTES,
+        folder_import_needs_model_runtime, validate_optional_model_identifier,
+        MAX_FILE_BYTES, MAX_TOTAL_BYTES,
     };
     #[cfg(unix)]
     use super::MAX_REPORTED_SKIPPED_FILE_NAMES;
