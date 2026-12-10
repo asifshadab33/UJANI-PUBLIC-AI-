@@ -566,6 +566,8 @@ class NativeCommandSideEffectOrderingTests(unittest.TestCase):
         fn run_folder_read_preflight() {
             ensure_task_not_cancelled();
             require_local_operation();
+            require_local_operation("file.import.selected");
+            require_local_operation("file.analyze_text");
             start_read();
         }
         """
@@ -601,6 +603,8 @@ class NativeCommandSideEffectOrderingTests(unittest.TestCase):
         fn run_folder_read_preflight() {
             ensure_task_not_cancelled();
             require_local_operation();
+            require_local_operation("file.import.selected");
+            require_local_operation("file.analyze_text");
             start_read();
         }
         """
