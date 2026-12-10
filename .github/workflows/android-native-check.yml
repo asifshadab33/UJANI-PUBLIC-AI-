@@ -96,7 +96,7 @@ jobs:
             # Retry only transient dependency/network failures. Do not hide
             # deterministic Gradle, Kotlin, Rust or application build errors.
             if [ "$attempt" -ge "$max_attempts" ] || ! grep -Eiq \
-              'status code: 429|HTTP 429|status code: 5[0-9][0-9]|HTTP 5[0-9][0-9]|Connection reset|Read timed out|Temporary failure in name resolution|UnknownHostException' \
+              'status code[[:space:]]*:?[[:space:]]*429|HTTP[[:space:]]+429|status code[[:space:]]*:?[[:space:]]*5[0-9][0-9]|HTTP[[:space:]]+5[0-9][0-9]|Connection reset|Read timed out|Temporary failure in name resolution|UnknownHostException' \
               "$log_file"; then
               exit "$status"
             fi
