@@ -19,7 +19,7 @@ The current `ujani_invoke_handler!` registration contains **45 statically named 
 
 ## Tauri plugin invocation surfaces outside the app command registry
 
-The following APIs are exposed through Tauri plugin capability files rather than the 45-command u j a n i handler inventory. They are separate permission-gated invocation surfaces and must not be assumed covered merely because the app-command manifest is complete.
+The following APIs are exposed through Tauri plugin capability files rather than the 45-command UJANI handler inventory. They are separate permission-gated invocation surfaces and must not be assumed covered merely because the app-command manifest is complete.
 
 | Plugin surface | Capability grant | Caller / effect | Consent and receipt status |
 |---|---|---|---|
