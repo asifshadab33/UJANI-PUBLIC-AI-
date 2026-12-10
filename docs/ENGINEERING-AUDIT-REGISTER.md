@@ -1411,6 +1411,100 @@ No PR was merged in this pass. No physical device, signed installer, PDF isolati
 - PR #605 adds a source-level CI guard requiring selected-folder import to emit a content-free `folder.import` execution receipt after bounded collection and before document processing; tests reject missing/late receipts and filename/content leakage. Head `9a1a4b5f6d85a1d69f83bacfa292401558f31dd4`; exact-head workflows had not yet appeared at this register update. Issue #120 remains open; this guard does not prove runtime invocation authorization or alternate-path coverage.
 - No application PR was merged by this work. Independent review and device-level evidence remain outstanding.
 
+## 5. Live reconciliation — 9 December 2026
+
+Evidence was re-read from the live default branches and open pull requests. This section records repository state, not an assertion that open work is integrated.
+
+### Public AI
+
+- Default branch: `main`; exact head `f300f2510810e1abfa34c1a5a4a7f59c4a72fe8c`.
+- The current main head includes bounded in-memory IPC payload checks. The default branch remains unprotected (GitHub reports protection disabled and no required status checks), so repository governance is still a release-control gap.
+- Issue [#120](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/issues/120) remains open. The command inventory and static parity guards are present, but they do not establish complete per-command runtime authorization, alternate-invocation coverage or installed-device behavior.
+- High-priority open implementation PRs, all separate from main until merged:
+  - [#591](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/591), head `d4d44a4ff812d5ac153df41cd446752dd2962c3c`: denied peer-preview IPC dispatch is blocked before handler side effects; the PR records exact-head hosted checks green, but independent review and merge are not recorded.
+  - [#592](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/592), head `0c9f1de20bb418ed0902672b133e21cbe192574e`: receipt metadata minimisation and reservation ordering; exact-head hosted checks are recorded green; independent review and merge remain outstanding.
+  - [#594](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/594), head `f57495c3a8499e10ea28d21150e6a2b39643bf47`: history listing/maintenance offloaded from runtime threads; exact-head hosted checks are recorded green; physical responsiveness testing and review remain outstanding.
+  - [#595](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/595), head `71a7baa54dbb832d66d557be3a5928460e19c6d2`: model-pull progress parsing regressions; exact-head hosted checks are recorded green; independent review remains outstanding.
+  - [#590](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/590), head `f3534c3fa22530c4b5765d5b2eeae14631624a73`: PDF capability reports fail closed where platform isolation is unavailable; hosted checks are recorded green, but installed-package and device isolation evidence remains NOT RUN.
+- Exact current-main push workflows for `f300f2510810e1abfa34c1a5a4a7f59c4a72fe8c`: UJANI CI, CodeQL, SBOM and native IPC policy-manifest parity all completed successfully. This does not include a platform installer build or device test. No local Rust/Cargo execution or physical-device verification was available in this session.
+- Immediate Public order: (1) independent review/integration of the non-conflicting security/reliability PRs in dependency order; (2) continue #120 with a complete command-by-command authorization and denial-before-side-effect matrix; (3) close Ollama request/pull edge cases and lockfile advisories; (4) PDF OS-enforced isolation and filesystem/device verification; (5) installed-app navigation, cancellation and freeze recovery. Keep PDF extraction unavailable wherever isolation is not proven.
+
+### Enterprise AI coordination snapshot
+
+- Default branch: `main`; exact head `f008dbb45f2d0138cc64872cb883aac32b58fa71`.
+- Exact current-main push workflows for `f008dbb45f2d0138cc64872cb883aac32b58fa71`: Enterprise CI, CodeQL, SBOM, Rust dependency audit and customer-hosted control-plane adapter all completed successfully. Separately, PR #454 head `8ba05cc77110e8dff42838cc93d6c61a1113747a` has a successful CI and security-change watch, while its CodeQL, SBOM, dependency audit and control-plane adapter workflows remain in progress; do not transfer those PR results to main.
+- [#455](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/455) adds a least-privilege OIDC membership resolver, but production IdP integration and authoritative membership service evidence remain a gate. [#451](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/451) is a draft async tenant transaction boundary; it is not proof of a deployed customer-hosted service.
+- Enterprise's urgent next blockers remain a real authenticated customer-hosted service, server-derived tenant/role context, authoritative identity membership, transactionally durable audit/consent/lease state, and production key custody. Remote execution and collective response remain disabled.
+
+### Evidence classification
+
+- **Implemented:** source changes present on a branch or default branch, as explicitly identified above.
+- **CI-verified:** only where exact-head hosted workflow completion is recorded on the named PR head.
+- **Integration-verified / Device-verified:** not inferred from source guards or hosted CI; these remain open unless separately evidenced.
+- **Release-ready:** not asserted for either repository.
+
+
+### Implementation continuation — 9 December 2026 (later refresh)
+- Public PR [#592](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/592) merged by squash at `365ecf1520750ef7629f49687c085168af621649`, after its exact-head `0c9f1de20bb418ed0902672b133e21cbe192574e` passed UJANI CI, Rust lint/tests, CodeQL, SBOM, IPC parity, filesystem handle-race tests on Windows/macOS/Linux, Android compatibility, installer-size and security-watch checks. Unsigned preview installers were skipped by repository policy. The merge reduces receipt inputs for document/PDF/folder operations to operational metadata and byte lengths, excludes filenames/paths/content bytes, and tests receipt-reservation-before-mutation ordering. Post-merge main checks are running on merge SHA `365ecf1...`; Rust core tests, Rust lint, React build, dependency audits, SBOM and IPC parity had passed at last refresh; native Windows/macOS/Linux and Rust CodeQL were still running. Do not call the merge commit fully post-merge verified until those finish.
+- Public PR [#599](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/599) is a new implementation/test slice on `security/document-workflow-lazy-dispatch-guard-20261209`, latest head `ba1cc77c5a5492cfbcfd610c04dff388e0f14cc9`. It introduces a lazy async document-workflow dispatch gate after local capability and task-graph preflight, with negative test proving a rejected plan does not invoke managed execution and positive test proving accepted dispatch occurs once. The sensitive receipt/source-order CI checker now requires the gate. Exact-head CI is in progress; no local Cargo run is claimed. This is one bounded issue #120 gap, not completion of the IPC matrix.
+- Public PR [#597](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/597) remains on exact head `60f834686cffdcc05c01b254c8730ead852472e1`; its full observed exact-head workflows passed. It overlaps PR #592 only in the two lockfiles, and both patches update serde_json 1.0.154 to the identical 1.0.157 checksum. Its base was the pre-#592 main SHA; refresh/reconcile against merge SHA before integration and rerun exact-head checks after any branch update. Keep draft until then.
+- Public #120 remains open. Model download remains fail-closed because artifact provenance/licence/size/store-path/free-space verification is unavailable; do not enable it to create a workflow demo. Remaining command-level denial/receipt coverage and device verification are still open.
+
+
+### IPC integration continuation — 9 December 2026
+- Public PR [#597](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/597) merged at `0b6307ec8c9a80da4cabc4b501c31bd71ca4f02a` after all observed exact-head workflows passed on `60f834686cffdcc05c01b254c8730ead852472e1`: Rust/core/native Windows/macOS/Linux, Rust lint, CodeQL, frontend build/audit, Android compile, SBOM, installer builds/size, IPC manifest parity, filesystem handle-race matrix and security watch. Unsigned preview installer workflow was skipped by policy. It adds source-grounded descriptions for five sensitive peer/device identity commands and a CI guard against generic audit boilerplate. This is an audit specificity improvement, not runtime authorization completion.
+- PR [#598](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/598) was closed as a duplicate after its unique later updates were transferred into this canonical register PR #596. No implementation changes were discarded.
+- Public PR [#599](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/599) was synchronized with the new main head after #597. Merge commit `fcb82d84029a509d972886c3319aa263e0d1bcf8` has first parent current main `0b6307ec8c9a80da4cabc4b501c31bd71ca4f02a` and preserves the original feature branch as second parent. The resulting PR diff against current main is limited to `apps/desktop/src-tauri/src/lib.rs` and `scripts/check_sensitive_command_receipts.py`; no stale-base changes are carried. Fresh exact-head CI has been triggered; no result claimed until completed.
+- Current Public main has moved to `0b6307ec8c9a80da4cabc4b501c31bd71ca4f02a`. The #592 merge SHA `365ecf1...` had Rust core tests/lint, frontend build/audits, Rust dependency audit, SBOM and IPC parity green; platform native tests and Rust CodeQL were still in progress at the prior refresh. The new #597 merge creates a fresh main CI set; verify all exact-head checks before using main as release evidence.
+
+
+### Public main post-#597 verification — 9 December 2026
+- Current Public main: `0b6307ec8c9a80da4cabc4b501c31bd71ca4f02a`. Post-merge checks are running. At last refresh Rust core tests, Rust lint, React build, frontend dependency audit, workflow lint, JavaScript CodeQL, SBOM and IPC parity passed. Windows native tests and Rust dependency audit were in progress; Ubuntu/macOS native tests and Rust CodeQL were queued/in progress. Do not claim full main CI green until all applicable jobs complete.
+- PR #599 current head: `fcb82d84029a509d972886c3319aa263e0d1bcf8`, synchronized with main through a two-parent merge commit; its feature diff against current main is limited to `lib.rs` and `check_sensitive_command_receipts.py`. Fresh exact-head UJANI CI, Rust lint/tests, platform native tests, Android compile, installer builds, CodeQL, SBOM and dependency audit are in progress/queued. No result claimed yet.
+
+
+### Public #599 lint finding and correction — 9 December 2026
+- First refreshed exact-head lint run on `fcb82d84029a509d972886c3319aa263e0d1bcf8` failed to compile the new async gate tests: `std::cell::Cell` is not Sync and the async dispatch future is required to be Send. The production helper's Send bounds were retained; weakening them would hide a real async-runtime constraint.
+- Corrected the tests to use `AtomicBool` and `AtomicUsize` with sequentially consistent operations. Fix commit: `3eb95560882afcb178a6329e0ffeb4ab042dd5e2`. New exact-head CI is required; no test pass is claimed until the rerun completes.
+
+
+### Public #599 second exact-head correction — 9 December 2026
+- Commit `3eb95560882afcb178a6329e0ffeb4ab042dd5e2` replaces the async test's `Cell` counters with `AtomicBool` and `AtomicUsize`, retaining the Send bounds required by the Tauri async command runtime. The previous failure was a test-only Sync/Send compile error, not a policy-gate failure. Fresh exact-head workflow checks on this commit are queued/in progress; no pass is claimed yet.
+
+
+## Implementation continuation — 9 December 2026 (19:18 IST)
+
+### Public AI — document workflow dispatch safety
+- Existing PR #599 branch `security/document-workflow-lazy-dispatch-guard-20261209` advanced to `0c925ee0b9ee1200a87e94f6e6df79e28f5c3dde`. Added `ensure_task_not_cancelled(&token)?` after task-graph planning and immediately before the lazy dispatch gate. Extended the source-order regression guard so future edits cannot move receipt reservation/managed dispatch ahead of the cancellation check. This is local-only; it adds no cloud, peer or remote execution.
+- Exact-head workflows: SBOM, native IPC manifest parity and security-sensitive change watch passed; CodeQL, UJANI CI and installer audit were queued/in progress. Android arm64 APK first attempt failed while Gradle fetched Kotlin 2.3.21 artifacts because Maven Central returned HTTP 429. The failed Android job was re-run; do not classify the Android build as passing until the retry completes. This is an external repository rate-limit event, not a proven Rust/Kotlin source failure.
+- PR #599 remains draft. No local Cargo run or physical-device verification is claimed.
+
+### Public AI — issue #120 and dependency audit
+- PR #597's command-specific peer/device audit specificity work is now reflected in current Public `main` at `0b6307ec8c9a80da4cabc4b501c31bd71ca4f02a`; current main Cargo.lock contains serde_json 1.0.157. The historical scheduled RustSec failure was against the older `f300f251...` main and serde_json 1.0.154; obtain a fresh audit against current main before claiming current-main CI verification.
+- Issue #120 remains open. PR #599 adds one fixed document workflow guard only; PR #591 is the separate peer-command denial-before-handler change. Continue handler-specific behavioral tests and preserve separation between read, local mutation, native consent, external transfer and peer-preview operations.
+
+### Enterprise integration status
+- Enterprise PR #451 merged at `0a208447f121de7c785bde2bfe08471314944eb1` after all 13 observed exact-head checks passed, including PostgreSQL 16/17 isolation, HTTP adapter, CodeQL, RustSec and SBOM. It integrates a provider-neutral async tenant transaction boundary, not a production database service.
+- Enterprise PR #453 new head `ccc43ad9e70b5fe9581c57b0ec8995e3d558a2f1` enforces the 15-minute maximum model inventory freshness ceiling and tests the exact boundary and widening rejection. Enterprise CI/HTTP adapter/SBOM passed; CodeQL/RustSec were still running at this update.
+- Enterprise PR #455 was rebased after #451 merged; new head `a560245e7a7d88e1fa350e8f9a4ed49bfb6817d6`. It contains the authoritative OIDC membership resolver and restricted PostgreSQL pre-tenant lookup migration/tests. Exact-head CI was queued/in progress; old-head results do not verify this SHA.
+- Existing Enterprise SQL migrations already implement transactional telemetry/admission and lease lifecycle operations with PostgreSQL concurrency tests. A deployed authenticated customer-hosted service adapter remains unfinished. Operator console remains read-only and labels demo records synthetic until service data exists.
+
+### Cross-project compatibility
+- Shared model/runtime inventory v2 and task-contract v1 remain unchanged in this run. No breaking shared schema/API changes were made. Public remains independently usable; Enterprise does not become a runtime dependency of Public.
+- Remote execution, model downloads, autonomous firewall/containment actions and collective defence remain disabled unless the separately defined trust and dual-consent gates are proven.
+
+
+## Follow-on integration update — 9 December 2026 (19:22 IST)
+
+### Public AI — PR #599 strengthened cancellation gate
+- PR #599 latest head is `30c21f297cfa2aa16e39dea8a5403d66b691fdc9`. The lazy document-workflow dispatch helper now receives the active cancellation token and checks it inside the gate before invoking the closure. A new async regression test proves that an already-cancelled token blocks dispatch even when the graph plan was accepted; the existing tests prove rejected plans never dispatch and accepted plans dispatch exactly once. The source-order checker now requires cancellation-before-rejection/dispatch ordering and the call site rechecks cancellation after graph planning.
+- Exact-head CI for `30c21f...` is queued/in progress. The preceding head `0c925ee...` had an Android build attempt fail because Maven Central returned HTTP 429 for Kotlin 2.3.21 artifacts; the job was re-run, but no Android success is claimed until the latest head completes its Android workflow.
+- This remains a local-only guard; no cloud, peer or remote dispatch was added. Issue #120 remains open.
+
+### Enterprise integration
+- Enterprise PR #455 merged as `c5ba8056d1aee7160c74d1fbcd72ec84fcf3ec8a` after all seven observed exact-head workflows passed on `a560245e7a7d88e1fa350e8f9a4ed49bfb6817d6`, including PostgreSQL/customer-hosted adapter, lease revocation, CodeQL, RustSec and SBOM. The result is a restricted pre-tenant membership lookup foundation, not a deployed customer OIDC service.
+- Enterprise PR #453 was rebased onto the new mainline; new head `ad0ef205684d55ae341f2b48bd6b2d2593a4741d`. Its previous head had all checks pass, but the rebased head is queued for fresh verification. Do not reuse predecessor green checks.
+- Enterprise main now points to `c5ba805...`. Its SQL migrations already cover telemetry/dual-consent/lease lifecycle foundations, while the real deployed Postgres runtime adapter and customer OIDC verifier remain incomplete.
 
 ## 10 December 2026 — late exact-head integration and duplicate audit
 
