@@ -1313,3 +1313,42 @@ Enterprise #451 is closed/merged and its transaction-boundary code is on main; t
 - CI-verified applies only to the exact SHA and named workflow above. Skipped unsigned preview installers are not signed release evidence.
 - Integration-verified and Device-verified are not claimed for the cross-product workflow or physical devices.
 - No PR was merged in this refresh. No branch was deleted. No release was published.
+
+
+
+## 10 December 2026 — daily implementation and regression pass
+
+### Current baseline and earlier-run reconciliation
+
+- Public `main`: `0b6307ec8c9a80da4cabc4b501c31bd71ca4f02a`; Enterprise `main`: `c5ba8056d1aee7160c74d1fbcd72ec84fcf3ec8a`.
+- Earlier Public, Enterprise and integration automation sessions from 9 Dec were read before this run. They report the Public IPC work #599/#600, folder capability work #593, history runtime offload #594, Ollama progress hardening #595, Enterprise transaction cancellation rollback tests #460, and Enterprise inventory freshness ceiling #453. No duplicate implementation was started for those existing changes.
+- Task-contract v1 remains byte-identical on both current main branches (blob `566a0d72babd58636a3ef40e55b5c44168776522`). No schema change was justified.
+
+### New Public implementation — PR #602
+
+- Branch: `fix/pdf-platform-capability-and-decode-guard-20261210`.
+- Head: `d149aa6bd21b9bb3644e40c79adb1f12fee45ab8`.
+- Files: `apps/desktop/src-tauri/src/lib.rs`, `scripts/check_native_command_security_map.py`, `scripts/test_native_command_security_map.py`.
+- The PDF capability now reports `Unavailable` on Android, Windows and macOS where the required worker isolation is not implemented; Linux remains `Unknown` pending device-level enforcement probes. It does not claim PDF isolation is available.
+- CI checker now enforces that the existing off-thread PDF decode is wrapped by the cancellation token and 30-second deadline. A regression test verifies an unbounded decode wait is rejected.
+- Exact-head workflows were still running at the latest refresh: UJANI CI (including Linux/macOS/Windows native tests, Rust core/lint/dependency audit), Android compatibility, SBOM, CodeQL and installer-size audit. Security watch and IPC manifest parity had passed; unsigned preview installer was skipped by design. Do not call PR #602 green until all required jobs finish.
+- This is a focused current-main integration of the safety slice from stale PR #590. #590 itself remains unmerged and non-mergeable because its base is stale; no wholesale old-file copy was made.
+
+### Existing Public PR evidence
+
+- #600 head `61f6c66132111269cd422f0495fbcf07a943ad87`: CI, Android compatibility, CodeQL, SBOM, IPC parity, installer-size audit and security watch passed. Current-main base and mergeable, but no submitted independent review recorded; not merged.
+- #591/#593/#594/#595 remain stale-base branches. Their exact-head CI was green as listed in the previous section, but those results do not resolve divergence or authorize merge. #593 overlaps newer native IPC/security surfaces and needs careful rebase/cherry-pick.
+- #599 exact-head checks passed but base SHA differs from current main; revalidate before merge.
+- Issue #120 remains open. The global IPC dispatch gate and source-order receipt checks are only partial evidence; complete handler-by-handler capability, consent, scope, cancellation and receipt behavior is not yet established.
+
+### Next Public P0/P1
+
+1. Finish exact-head validation and review for #602; reconcile the stale #590 branch without duplicating the new current-main change.
+2. Continue #120's per-command behavioral authorization/denial-before-side-effect audit, beyond static policy/source-order guards.
+3. Integrate compatible #591/#593/#594/#595 work only after fresh main-based rebases and combined CI.
+4. Continue actual Ollama model selection-to-inference workflow; no mock runtime capability claims.
+5. Keep PDF disabled/unknown until platform-specific OS isolation is proven on physical devices.
+
+### Evidence boundary
+
+No PR was merged in this pass. No physical device, signed installer, PDF isolation enforcement, external model service, or release deployment was verified. Public remains not release-candidate ready.
