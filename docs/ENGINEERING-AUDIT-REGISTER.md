@@ -1482,7 +1482,7 @@ Snapshot: GitHub open-PR search returned 32 Public and 16 Enterprise open PRs af
 
 - Draft PR [#610](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/610), head `666f86bc53f31c88f5e7d0bb4f5be551f5d37985`, combines the unique changes from #605/#606 on current main: content-free folder-import receipt ordering/privacy guard and manual-only updater metadata checks with separate explicit install action. It also maps updater/process plugin surfaces separately from the app IPC command registry. Exact-head CI was not yet visible at first poll.
 - The updater path still lacks execution-receipt integration and signed-update device verification; #120 remains open. Keep #605/#606 open until #610 passes, then close them as superseded if no unique changes remain.
-- Current open inventory: 32 Public / 16 Enterprise.
+- Current open inventory: 32 Public / 13 Enterprise.
 
 - PR #610 was extended to include the unique history-worker change from #603. Latest head is `0895fb779112a724d4c24705d8bdd99687666818`. It now combines: (1) folder-import receipt ordering and content-free metadata guard, (2) manual-only updater metadata network checks and explicit separate installation, with updater/process plugin permissions mapped, and (3) moving history listing/SQLite/keyring/migration/retention work to a blocking worker while preserving the metadata-only receipt inside that worker. Static checker/test integration preflight confirms all three guard sets and the receipt mapping are present. Exact-head CI has not yet been polled for this latest head.
 
