@@ -1436,3 +1436,9 @@ Snapshot: GitHub open-PR search returned 30 Public and 17 Enterprise open PRs. T
 - #120 remains open. The command-by-command matrix and runtime denial-before-side-effect coverage are incomplete; static source-order tests are supplementary evidence only.
 - #70 remains device/reliability blocked. No installed Windows/macOS/Linux PDF isolation, navigation, cancellation or freeze-recovery pass is claimed.
 - No Public PR in this snapshot is declared merge-ready solely because hosted checks pass; independent review and current-base integration remain required.
+
+
+### Public late follow-up — security-boundary corrections in progress
+
+- PR [#607](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/607) was extended at `21f7fed4f1deda2ded06e28d32e05723fb088c25`: retain the early symlink metadata rejection and also open the SQLite cache with `SQLITE_OPEN_READ_ONLY | SQLITE_OPEN_NOFOLLOW`, closing the final-path check/open race. A regression asserts the no-follow flag is part of the shared read-only open flags. This protects the final database path component; the app-data parent directory remains an OS-managed trust boundary. Exact-head CI has been triggered and is not yet verified.
+- PR [#604](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/604) was extended at `e256459ec66c19b3524e73604996403b775c6db5`: replace `BufRead::lines()` plus post-allocation length checking with a bounded chunk reader that rejects an over-limit line before extending its buffer; parse the bounded bytes with `serde_json::from_slice`. Add exact-limit and over-limit reader regressions. The prior 64 MiB per-file cap bounded total file size, but the post-read line check did not enforce the intended ~16 KiB per-line allocation ceiling. Exact-head CI has been triggered and is not yet verified.
