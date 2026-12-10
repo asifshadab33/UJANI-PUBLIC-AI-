@@ -20,6 +20,7 @@ CORE_TASK_GRAPH = ROOT / "crates/ujani-core/src/task_graph.rs"
 APP_SOURCE = ROOT / "apps/desktop/src/App.tsx"
 UPDATE_NOTICE_SOURCE = ROOT / "apps/desktop/src/UpdateNotice.tsx"
 FOLDER_IMPORT = ROOT / "apps/desktop/src-tauri/src/folder_import.rs"
+LOCAL_SEARCH_SOURCE = ROOT / "apps/desktop/src-tauri/src/local_search.rs"
 REMINDER_STORE = ROOT / "apps/desktop/src-tauri/src/reminder_store.rs"
 HISTORY_SOURCE = ROOT / "apps/desktop/src-tauri/src/history.rs"
 CACHE_SOURCE = ROOT / "apps/desktop/src-tauri/src/search_cache.rs"
@@ -526,6 +527,19 @@ def missing_cloud_transfer_preflight_guards(source: str) -> list[str]:
         or dispatch_position < consent_position
     ):
         return ["execute_cloud_ai_task"]
+    return []
+
+
+def missing_local_search_picker_cancellation_guard(source: str) -> list[str]:
+    """Require file search to stop waiting for the native picker after task cancellation."""
+    try:
+        body = rust_function_body(source, "find_local_files")
+    except ValueError:
+        return ["find_local_files:not-found"]
+    picker_at = body.find("run_selected_folder_preflight")
+    await_at = body.find("await_selected_folder_picker")
+    if not (0 <= picker_at < await_at):
+        return ["find_local_files:picker-await-must-be-cancellation-aware"]
     return []
 
 
@@ -1291,6 +1305,19 @@ def main() -> int:
         errors.append(
             "selected-folder import: require a content-free execution receipt after bounded collection "
             "and before processing in " + ", ".join(missing_folder_receipts)
+        )
+
+    local_search_source = require_tokens(
+        LOCAL_SEARCH_SOURCE,
+        ("pub async fn find_local_files(", "run_selected_folder_preflight", "await_selected_folder_picker"),
+        errors,
+        "local search picker cancellation",
+    )
+    missing_local_search_picker = missing_local_search_picker_cancellation_guard(local_search_source)
+    if missing_local_search_picker:
+        errors.append(
+            "local search: native picker wait must be cancellation-aware in "
+            + ", ".join(missing_local_search_picker)
         )
 
     missing_chat_preflight = missing_chat_ipc_preflight_guards(source)
