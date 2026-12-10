@@ -1489,3 +1489,8 @@ Snapshot: GitHub open-PR search returned 32 Public and 16 Enterprise open PRs af
 - PR #610 latest head is `6ebe0b6cf3b9ab7a0bbce24447fa00ca98759713`. It now also includes the PDF-specific capability/cancellation changes from #608: unavailable on Android/Windows/macOS without verified isolation, Linux unknown pending device probes, and a 30-second cancellation/deadline wrapper with task token registered before decode. PDF source guard and tests were merged into the existing checker/test files. Exact-head workflows have restarted and are queued; no pass claimed yet. #603/#605/#606/#608 remain open until this integrated current-main head passes, then can be closed as superseded if all unique changes are preserved.
 
 - PR #609's first Android APK run confirmed the bounded retry pattern was too narrow: Maven emitted `Received status code 429`, not `status code: 429`, so the retry did not trigger. Corrected the matcher at `9903a4cc888280c6e37c46089dd41c1218ab8ebd` to accept optional colon/whitespace and the actual Maven wording for 429/5xx, while keeping network-only matching. The new exact-head CI has not yet appeared; do not count the prior Android run as passed.
+
+
+### Enterprise migration integration complete
+
+- Enterprise PR #466 merged at `1d686bb0edf25c2091cbbf1e60258cc0b52b5119`, restoring ordered migrations 0022 and 0023 between 0021 and 0024 with PostgreSQL 16/17 CI and static ordering checks. Old PRs #447/#449 were closed unmerged as superseded. Enterprise open PR count is now 12; Public open PR count remains 32.
