@@ -1415,7 +1415,7 @@ No PR was merged in this pass. No physical device, signed installer, PDF isolati
 
 ## 10 December 2026 — late exact-head integration and duplicate audit
 
-Snapshot: GitHub open-PR search returned 31 Public and 17 Enterprise open PRs after closing duplicate Public #590 (superseded by #602) and Enterprise #458 (superseded by #463). These are inventory counts, not merge-ready counts.
+Snapshot: GitHub open-PR search returned 31 Public and 16 Enterprise open PRs after closing duplicate Public #590 (superseded by #602) and Enterprise #458 (superseded by #463). These are inventory counts, not merge-ready counts.
 
 ### Public exact-head evidence
 
@@ -1468,3 +1468,11 @@ Snapshot: GitHub open-PR search returned 31 Public and 17 Enterprise open PRs af
 
 - Draft PR [#609](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/609), head `05b27798ac8523166abf794f48a488b3b7afd002`, ports the bounded receipt archive reader from #604 and SQLite `NOFOLLOW` cache open plus bounded Maven retry from #607 onto current main after #600 merged. It preserves #600's IPC gate and has not yet produced an exact-head workflow run at first poll. Keep #604/#607 open until #609 validates, then close them as superseded if no unique changes remain.
 - Public open inventory is now 31; Enterprise remains 17.
+
+
+### Local-state hardening predecessor check results
+
+- Public PR #604 exact head `e256459ec66c19b3524e73604996403b775c6db5` completed UJANI CI, Linux/Windows/macOS native tests, Android compatibility, Rust lint/dependency audit, workflow lint, frontend build/audit, CodeQL, IPC parity, SBOM, security watch and installer-size audit successfully. It is still based on the older main snapshot and is superseded for current-main integration by #609.
+- Public PR #607 predecessor head `21f7fed4f1deda2ded06e28d32e05723fb088c25` passed Android APK assembly after the Maven retry; its later cross-platform CI/CodeQL/installer jobs were cancelled while the current-main integration was being prepared. The strengthened no-follow test commit is carried forward to #609; no all-green claim is made for old #607.
+- PR #609 is the current-main combined candidate for the receipt reader, SQLite NOFOLLOW guard/test and bounded Android Maven retry. Its exact-head CI is queued/pending.
+- Current open inventory after Enterprise #462 was closed as superseded: 31 Public / 16 Enterprise.
