@@ -1460,7 +1460,7 @@ mod tests {
 
     #[test]
     fn receipt_ledger_rejects_oversized_stored_receipt_json() {
-        let mut db = db();
+        let db = db();
         let item = receipt("task-oversized-row");
         let mut json = serde_json::to_string(&item).unwrap();
         json.push_str(&" ".repeat(MAX_RECEIPT_JSON_BYTES + 1 - json.len()));
