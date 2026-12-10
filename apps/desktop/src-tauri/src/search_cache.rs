@@ -187,6 +187,9 @@ fn open_existing_cache_read_only(path: &Path) -> Result<Option<Connection>, Stri
     match fs::symlink_metadata(path) {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(format!("Could not inspect local search-cache settings: {error}")),
+        Ok(metadata) if metadata.file_type().is_symlink() => {
+            return Err("Local search-cache database must not be a symbolic link.".into());
+        }
         Ok(metadata) if !metadata.file_type().is_file() => {
             return Err("Local search-cache settings are not stored in a regular file.".into());
         }
@@ -1154,6 +1157,36 @@ mod tests {
         assert!(read_only.execute("UPDATE cache_settings SET value='false' WHERE key='enabled'", []).is_err());
         drop(read_only);
         assert!(cache_settings_from_path(&path).unwrap().unwrap().enabled);
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn read_only_cache_open_rejects_symlink_without_touching_target() {
+        use std::os::unix::fs::symlink;
+
+        let unique = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let directory = std::env::temp_dir().join(format!("ujani-cache-symlink-{unique}"));
+        fs::create_dir_all(&directory).unwrap();
+        let target = directory.join("outside-cache.sqlite3");
+        let link = directory.join("local-search-cache.sqlite3");
+
+        let db = Connection::open(&target).unwrap();
+        initialize(&db).unwrap();
+        db.execute("UPDATE cache_settings SET value='true' WHERE key='enabled'", []).unwrap();
+        drop(db);
+
+        symlink(&target, &link).unwrap();
+        let error = open_existing_cache_read_only(&link).unwrap_err();
+        assert!(error.contains("must not be a symbolic link"), "{error}");
+        assert!(fs::symlink_metadata(&link).unwrap().file_type().is_symlink());
+
+        let target_db = Connection::open_with_flags(&target, OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+        let enabled: String = target_db.query_row(
+            "SELECT value FROM cache_settings WHERE key='enabled'", [], |row| row.get(0)
+        ).unwrap();
+        assert_eq!(enabled, "true", "rejecting the link must not modify its target");
+        drop(target_db);
         fs::remove_dir_all(directory).unwrap();
     }
 
