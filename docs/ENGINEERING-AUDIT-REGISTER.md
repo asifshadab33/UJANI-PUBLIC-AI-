@@ -1390,3 +1390,10 @@ No PR was merged in this pass. No physical device, signed installer, PDF isolati
 - PR #604 head `279795757af474289ede9948c3f078329679e6d9`: IPC manifest parity passed; SBOM in progress; UJANI CI, Android, CodeQL, installer-size and security watch queued. Unsigned preview installers skipped. Draft/unmerged.
 - PR #602 head `d149aa6...` remains hosted-green and ready for independent review; CodeRabbit's free review allowance is rate-limited, and no independent review is submitted.
 - PR #601 is the live register update branch; its own validation workflows remain queued/in progress. Default-branch register remains unchanged until review/merge.
+
+
+## 10 December 2026 — regression failures and corrections
+
+- Public PR #603 head `b30784035470f7b6ba8daf5f9ce7d3c9286ba224`: predecessor CI failed in `check_sensitive_command_receipts.py` because the checker still expected the old inline `list_task_history` implementation. The implementation now delegates to `list_task_history_blocking`; the checker now separately asserts the async `spawn_blocking` handoff and the blocking helper's read-only settings preflight → receipt → DB open → migration/retention → list sequence. New exact-head workflows are in progress; no pass yet.
+- Public PR #604 head `033115412205651d6a8bf80618e08acc35b7068c`: predecessor Rust lint failed on one unnecessary `mut` in the oversized-receipt regression setup. Removed the mutability; Rust tests and all platform native tests had passed on the predecessor, but the correction requires fresh exact-head CI. The previous CI also passed Android, SBOM, IPC parity, CodeQL, installer-size and security watch.
+- Both PRs remain unmerged. Their fresh exact-head CI is authoritative; predecessor successes are not transferred.
