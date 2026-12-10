@@ -584,12 +584,19 @@ class NativeCommandSideEffectOrderingTests(unittest.TestCase):
         source = """
         async fn process_selected_folder(selected_path: PathBuf) {
             register_active_task();
-            get_capability_snapshot_for_task().await;
+            folder_import_capability_snapshot().await;
             require_local_operation();
             blocking_pick_folder();
-            get_capability_snapshot_for_task().await;
+            folder_import_capability_snapshot().await;
             run_folder_read_preflight();
             collect_selected_folder();
+        }
+        async fn folder_import_capability_snapshot() {
+            if folder_import_needs_model_runtime(model) {
+                get_capability_snapshot_for_task(token).await
+            } else {
+                get_selected_folder_capability_snapshot_for_task(token).await
+            }
         }
         fn run_folder_read_preflight() {
             ensure_task_not_cancelled();
