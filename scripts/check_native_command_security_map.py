@@ -18,6 +18,7 @@ CORE_CAPABILITY = ROOT / "crates/ujani-core/src/capability.rs"
 CORE_POLICY_GATE = ROOT / "crates/ujani-core/src/policy_gate.rs"
 CORE_TASK_GRAPH = ROOT / "crates/ujani-core/src/task_graph.rs"
 APP_SOURCE = ROOT / "apps/desktop/src/App.tsx"
+UPDATE_NOTICE_SOURCE = ROOT / "apps/desktop/src/UpdateNotice.tsx"
 FOLDER_IMPORT = ROOT / "apps/desktop/src-tauri/src/folder_import.rs"
 REMINDER_STORE = ROOT / "apps/desktop/src-tauri/src/reminder_store.rs"
 HISTORY_SOURCE = ROOT / "apps/desktop/src-tauri/src/history.rs"
@@ -550,6 +551,31 @@ def missing_folder_import_preflight_guards(source: str) -> list[str]:
     return []
 
 
+def missing_folder_import_receipt_guards(source: str) -> list[str]:
+    """Require a content-free execution receipt for each completed selected-folder import."""
+    try:
+        command = rust_function_body(source, "process_selected_folder")
+        metadata = rust_function_body(source, "folder_import_receipt_fields")
+    except ValueError as error:
+        return [str(error)]
+
+    collected_at = command.find("collect_selected_folder")
+    fields_at = command.find("folder_import_receipt_fields")
+    context_at = command.find("local_receipt_context")
+    managed_at = command.find("run_managed_task_registered")
+    if not (0 <= collected_at < fields_at < context_at < managed_at):
+        return ["process_selected_folder:receipt-order"]
+
+    metadata_tokens = set(command_tokens(metadata))
+    required = {"mode", "model", "files", "skipped_file_count", "size_bytes"}
+    if not required.issubset(metadata_tokens):
+        return ["folder_import_receipt_fields:missing-metadata"]
+    forbidden = {"content", "file_name", "sha256_hex"}
+    if forbidden.intersection(metadata_tokens):
+        return ["folder_import_receipt_fields:content-or-name-leak"]
+    return []
+
+
 def missing_history_receipt_guards(source: str) -> list[str]:
     """Require bounded history IPC validation before receipt reservation and metadata-only receipts."""
     missing = []
@@ -970,6 +996,62 @@ def manifest_specificity_errors(groups: dict[str, tuple[list[str], dict]]) -> li
     return errors
 
 
+
+def missing_update_network_consent_guards(source: str, app_source: str) -> list[str]:
+    """Require updater network checks to be reachable only through an explicit user action."""
+    errors: list[str] = []
+    if source.count("return check({ timeout: 8_000 });") != 1 or source.count("await checkWithTimeout();") != 1:
+        errors.append("update metadata network access must have one bounded check call site inside the manual check handler")
+    if "const onManualCheck = () => { void checkForUpdates(); };" not in source:
+        errors.append("update metadata check must be initiated by the explicit Updates & releases action")
+    if 'window.addEventListener("ujani-check-updates", onManualCheck);' not in source:
+        errors.append("update metadata check must subscribe to the explicit user-action event")
+    if 'window.removeEventListener("ujani-check-updates", onManualCheck);' not in source:
+        errors.append("update event listener must be removed on component cleanup")
+    if "runInitialCheck" in source or "Automatic update check" in source:
+        errors.append("automatic startup update checks are not permitted")
+    manual_trigger = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
+    if app_source.count('window.dispatchEvent(new Event("ujani-check-updates"))') != 1 or manual_trigger not in app_source:
+        errors.append("the updater event must be dispatched exactly once from the explicit Updates & releases click")
+    if source.count("await available.downloadAndInstall(") != 1 or source.count("await relaunch()") != 1:
+        errors.append("update download/install and relaunch must have a single audited call site")
+    if "onClick={installUpdate}" not in source:
+        errors.append("signed update installation must remain a separate explicit user action")
+    return errors
+
+
+def plugin_surface_mapping_errors(manifest: dict) -> list[str]:
+    """Keep Tauri plugin APIs visible alongside, but distinct from, app IPC commands."""
+    errors: list[str] = []
+    surfaces = manifest.get("plugin_surfaces")
+    if not isinstance(surfaces, dict):
+        return ["manifest: missing plugin_surfaces inventory"]
+    required = {
+        "updater": ("permission", "permission_file", "caller", "network_effect", "network_consent",
+                    "install_effect", "install_consent", "receipt", "status"),
+        "process": ("permission", "permission_file", "caller", "effects", "receipt", "status"),
+    }
+    for name, fields in required.items():
+        entry = surfaces.get(name)
+        if not isinstance(entry, dict):
+            errors.append(f"plugin_surfaces:{name}: missing mapping")
+            continue
+        for field in fields:
+            value = entry.get(field)
+            if not isinstance(value, str) or not value.strip():
+                errors.append(f"plugin_surfaces:{name}: missing non-empty {field}")
+        permission_file = entry.get("permission_file")
+        permission = entry.get("permission")
+        if isinstance(permission_file, str) and isinstance(permission, str):
+            path = ROOT / permission_file
+            if not path.is_file() or permission not in path.read_text(encoding="utf-8"):
+                errors.append(f"plugin_surfaces:{name}: permission mapping does not match its capability file")
+    updater = surfaces.get("updater")
+    if isinstance(updater, dict) and updater.get("startup_network_check") is not False:
+        errors.append("plugin_surfaces:updater: startup network checks must remain disabled")
+    return errors
+
+
 def main() -> int:
     source = SOURCE.read_text(encoding="utf-8")
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
@@ -982,6 +1064,11 @@ def main() -> int:
         "peer_preview_commands": (peer, manifest.get("peer_preview_commands", {})),
     }
     errors: list[str] = []
+    errors.extend(plugin_surface_mapping_errors(manifest))
+    update_notice_source = UPDATE_NOTICE_SOURCE.read_text(encoding="utf-8")
+    app_source = APP_SOURCE.read_text(encoding="utf-8")
+    missing_update_guards = missing_update_network_consent_guards(update_notice_source, app_source)
+    errors.extend("updater consent: " + item for item in missing_update_guards)
     policy_commands = ipc_policy_commands(source)
     registered = default + peer
     # Tauri handler registrations are module-qualified Rust paths, while
@@ -1154,6 +1241,13 @@ def main() -> int:
         errors.append(
             "selected-folder import: task and live capability preflight must precede the native picker "
             "and bounded traversal in " + ", ".join(missing_folder_guards)
+        )
+
+    missing_folder_receipts = missing_folder_import_receipt_guards(folder_source)
+    if missing_folder_receipts:
+        errors.append(
+            "selected-folder import: require a content-free execution receipt after bounded collection "
+            "and before processing in " + ", ".join(missing_folder_receipts)
         )
 
     missing_chat_preflight = missing_chat_ipc_preflight_guards(source)
