@@ -550,6 +550,32 @@ def missing_folder_import_preflight_guards(source: str) -> list[str]:
     return []
 
 
+
+def missing_folder_import_receipt_guards(source: str) -> list[str]:
+    """Require a content-free execution receipt for each completed selected-folder import."""
+    try:
+        command = rust_function_body(source, "process_selected_folder")
+        metadata = rust_function_body(source, "folder_import_receipt_fields")
+    except ValueError as error:
+        return [str(error)]
+
+    collected_at = command.find("collect_selected_folder")
+    fields_at = command.find("folder_import_receipt_fields")
+    context_at = command.find("local_receipt_context")
+    managed_at = command.find("run_managed_task_registered")
+    if not (0 <= collected_at < fields_at < context_at < managed_at):
+        return ["process_selected_folder:receipt-order"]
+
+    metadata_tokens = set(command_tokens(metadata))
+    required = {"mode", "model", "files", "skipped_file_count", "size_bytes"}
+    if not required.issubset(metadata_tokens):
+        return ["folder_import_receipt_fields:missing-metadata"]
+    forbidden = {"content", "file_name", "sha256_hex"}
+    if forbidden.intersection(metadata_tokens):
+        return ["folder_import_receipt_fields:content-or-name-leak"]
+    return []
+
+
 def missing_history_receipt_guards(source: str) -> list[str]:
     """Require bounded history IPC validation before receipt reservation and metadata-only receipts."""
     missing = []
@@ -1154,6 +1180,13 @@ def main() -> int:
         errors.append(
             "selected-folder import: task and live capability preflight must precede the native picker "
             "and bounded traversal in " + ", ".join(missing_folder_guards)
+        )
+
+    missing_folder_receipts = missing_folder_import_receipt_guards(folder_source)
+    if missing_folder_receipts:
+        errors.append(
+            "selected-folder import: require a content-free execution receipt after bounded collection "
+            "and before processing in " + ", ".join(missing_folder_receipts)
         )
 
     missing_chat_preflight = missing_chat_ipc_preflight_guards(source)
