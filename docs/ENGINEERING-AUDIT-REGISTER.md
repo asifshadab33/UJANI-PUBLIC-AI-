@@ -1688,3 +1688,60 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 - PR #609 head `330195a6854ba8cd3d7df2ff7b913759f799c29e`: SBOM and security watch passed; Android and CodeQL were in progress; native CI and installer-size audit queued. The previous Ubuntu run had 389 passing tests and one stale archive-batch expectation; the test was corrected on this head and needs fresh Linux/macOS/Windows verification.
 - PRs #596 and #591 remain open as fallback branches until the current-main ports #609/#610 pass exact-head CI and integration review. Their unique code/test changes have been reconciled into the current ports; close them only after successful verification.
 - Issue #120 remains incomplete: the full handler-by-handler authorization/consent/scope/receipt audit, runtime denial-before-side-effect tests and updater receipt integration are still pending. No installed-device, signed-release or human verification is claimed.
+
+
+## Live reconciliation — 10 December 2026, evening continuation
+
+### Current exact repository baselines
+
+- Public AI `main`: `55d039ad3d4dea46909f29482e36c4e493e4ebdf` after PR #609 merged. PR #609 exact head `330195a6854ba8cd3d7df2ff7b913759f799c29e` passed CI, CodeQL, SBOM, Android, installer-size and security-watch before merge; fresh push workflows on the merge SHA (CodeQL `48547075237`, SBOM `48547075219`) were queued/in progress at this update. The previous `ee0c4f...` main SHA had passed its own checks. This is not physical-device or release verification.
+- Enterprise AI `main`: `3ef46218dec788c442a52e487f4edb30bbcc164d` after PR #473 merged. Parent SHA `222667...` had CI, CodeQL, SBOM and RustSec pass; fresh push workflows on the new main SHA (CI `48546785646`, CodeQL `48546785588`, SBOM `48546785863`, RustSec `48546785653`) were queued at this update.
+- Shared model/runtime inventory v2 schema is byte-identical in both repositories (blob `6f1d5a6dd3b70a4b5e78203a20a67b71ed35a489`). Enterprise's v2 intake preflight exists, but its legacy typed model matcher still uses schema version 1; full schema validation and atomic durable ingestion remain service duties. No shared wire-contract change was made in this batch.
+
+### Public issue #120 and PR #610 — latest code work
+
+- Current #610 head: `434fcfe66a690f4816f9dc8dd4d5b123c7926552`.
+- Focused commits on this branch:
+  - `691df6044e6fa18506b53b6e8b4e74105d75ce2e` — import the folder runtime predicate in the Rust test module.
+  - `432294c334e62642aad0317354bc0e6d0366f8e6` — make the IPC boundary checker understand the model-aware folder snapshot helper.
+  - `e3e020a9b5d1c550740c0d6622bf6dee49aca495` — update the native command security-map checker to validate both the model-runtime and OS-only snapshot branches.
+  - `846d7197eeca484e3fdcac2b70609eaa6fa88af6` — update positive/negative source-order fixtures.
+  - `ba647e41d074148c99f04d89198589dbcc487449` — correct the static Rust function-signature matcher regex.
+  - `ddd7b96ddbebc9c41a34fc1ef98fcb7c234f9ba4` — retain the webview-supplied-path rejection fixture after the capability-helper refactor.
+  - `4bf9a47f6703255ab6b5ae2899ef8228c8705d0a` — require the separate `file.analyze_text` capability before the picker and again before folder traversal.
+  - `486586f66eeb9196f59f6342c4826d2b3157e8fc` — extend the native command security-map checker to require both import and analysis operations before reading.
+  - `4df5caa7574881e5c04a0eece0024fcdc42d68c3` — extend positive/negative source-order fixtures for the separate analysis permission.
+  - `3fe1e0d2a59b5e4bdb7bbc6521861f0ac80ecbe7` — require the analysis permission in the IPC pre-picker source-order guard.
+  - `b2bb4f7d118a27e97a72a1d7b442f335cb96c05c` — add a negative regression that fails if the fresh folder-read preflight omits `file.analyze_text`.
+- The initial PR head failed on all three desktop platforms due to the missing test import; a later CI attempt exposed the outdated security-map guard; the next attempt exposed missing explicit `file.analyze_text` authorization. These findings are addressed in the current branch.
+- After PR #609 merged as `55d039ad3d4dea46909f29482e36c4e493e4ebdf`, #610 was integrated with a two-parent merge commit `434fcfe66a690f4816f9dc8dd4d5b123c7926552` (first parent prior #610 head, second parent new main). The branch is now zero commits behind main; its tree includes both changesets. All earlier #610 checks are superseded; fresh exact-head workflows on `434fcfe...` are mandatory.
+- Exact-head CI, filesystem handle-race, Android compatibility, installer-size, CodeQL, SBOM and native IPC parity workflows have been triggered for `3fe1e0d...`; at this register update they were pending/in progress. Do not mark #610 verified until all required exact-head jobs pass.
+- Issue #120 remains open. Complete handler-by-handler runtime authorization, consent, scope and denial-before-side-effect coverage is still required; this folder-import correction does not close the broader issue.
+
+### Public dependency evidence
+
+- Current desktop lockfile blob: `c4a9e646e2814cde3fe318b09e1385680c3f802f`; it contains `serde_json 1.0.157` and `pin-project-lite 0.2.19`.
+- Public PR #530 merged on 4 December and removed the yanked `pin-project-lite 0.2.18` finding.
+- Issue #542 remains open for the broader unmaintained dependency set, including `chrono`, `proc-macro-error`, `ttf-parser`, `zbus_names`, `zvariant`, `zvariant_derive` and the GTK/Tauri `glib 0.18.5` compatibility path. No blanket advisory suppression or unsupported major-version migration was made.
+
+### Enterprise cross-repository evidence
+
+- Enterprise `main` advanced to `3ef46218dec788c442a52e487f4edb30bbcc164d` when PR #473 merged. Its change removes non-existent optional Dependabot labels; schedules and CodeQL grouping remain.
+- Enterprise PR #472 is a draft master-backlog reconciliation, latest head `dbed935a3b01e29cd976dfa29e216a9af4292d98`; exact-head workflows need to complete.
+- Enterprise PR #456 now has current-main merge commit `aed370c097c2a596f9c6b134a494f9a919902d84` (two commits ahead, zero behind, only `Cargo.lock` changed). Fresh exact-head CI, RustSec, CodeQL, SBOM and security-watch workflows were newly queued; earlier green results on `04800f4...` are not reused. Do not merge until the new head passes.
+- Enterprise current main's remaining keyring/Secret Service unmaintained warnings are tracked in issue #414. Enterprise issues #90 and #353 remain open: the current transaction boundary is provider-neutral and unit-tested, but no production PostgreSQL pool/repository adapter, production OIDC/JWKS verifier, deployable server or atomic authenticated telemetry+audit persistence is established.
+### Duplicate register-branch reconciliation
+
+- PR #596 was closed unmerged after a full comparison showed its register file had no substantive lines or headings absent from current `main`; only its stale 9 December reconciliation header differed. The branch was left intact. No unmerged branch was deleted.
+
+### Status discipline
+
+Implementation, focused unit tests, exact-head CI, cross-repository integration, physical-device verification and release readiness are separate states. This update records code commits and current workflow state only. No production service, remote execution, worker dispatch, signed release or human testing is claimed.
+
+
+## Follow-up correction — 10 December 2026
+
+- PR #610 exact head `434fcfe66a690f4816f9dc8dd4d5b123c7926552` failed its overall UJANI CI only at the sensitive-command receipt source checker: the checker expected the former direct `get_capability_snapshot_for_task` and Ollama probe calls after folder import had moved to a bounded `folder_import_capability_snapshot` helper. The platform native test jobs, Rust lint, dependency audit, frontend build/audit, IPC parity, Android, CodeQL, SBOM, handle-race, installer-size and security-watch jobs passed on that head.
+- Corrected the existing #610 branch in commit `b27f434b6c0c9111a3b750d7085a7a6b8d398590`. The checker now verifies the model-vs-OS snapshot branch, separate `file.import.selected` and `file.analyze_text` requirements, the fresh post-picker snapshot, and the dedicated snapshot-selection regression tests.
+- New exact-head workflows on `b27f434...` are queued/in progress. No pass is claimed for the correction until the complete applicable workflow set succeeds.
+- Issue #120 remains open: the complete native handler-by-handler capability/consent/scope/receipt audit, runtime denial-before-side-effect tests and updater receipt integration are not complete. No device-level or signed-release verification is claimed.
