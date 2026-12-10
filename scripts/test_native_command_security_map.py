@@ -7,6 +7,7 @@ from check_native_command_security_map import (
     missing_demo_command_guards,
     missing_file_metadata_guards,
     missing_document_ipc_preflight_guards,
+    missing_pdf_decode_cancellation_guards,
     missing_history_receipt_guards,
     missing_history_listing_receipt_guards,
     missing_history_delete_input_guards,
