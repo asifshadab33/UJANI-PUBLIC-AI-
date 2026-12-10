@@ -182,6 +182,11 @@ fn settings_from_db(db: &Connection) -> Result<CacheSettings, String> {
     })
 }
 
+/// Open flags keep cache reads read-only and reject a final-component symlink atomically at SQLite open.
+fn read_only_cache_open_flags() -> OpenFlags {
+    OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NOFOLLOW
+}
+
 /// Open an existing cache file read-only. Missing cache storage is a normal empty state.
 fn open_existing_cache_read_only(path: &Path) -> Result<Option<Connection>, String> {
     match fs::symlink_metadata(path) {
@@ -195,7 +200,7 @@ fn open_existing_cache_read_only(path: &Path) -> Result<Option<Connection>, Stri
         }
         Ok(_) => {}
     }
-    let db = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)
+    let db = Connection::open_with_flags(path, read_only_cache_open_flags())
         .map_err(|error| format!("Could not open local search cache read-only: {error}"))?;
     db.busy_timeout(Duration::from_secs(3)).map_err(|error| error.to_string())?;
     Ok(Some(db))
@@ -1177,6 +1182,7 @@ mod tests {
         drop(db);
 
         symlink(&target, &link).unwrap();
+        assert!(read_only_cache_open_flags().contains(OpenFlags::SQLITE_OPEN_NOFOLLOW));
         let error = open_existing_cache_read_only(&link).unwrap_err();
         assert!(error.contains("must not be a symbolic link"), "{error}");
         assert!(fs::symlink_metadata(&link).unwrap().file_type().is_symlink());
