@@ -433,6 +433,35 @@ struct ArchivedReceipt {
 }
 
 /// Verify indexed archive files in order, including every receipt hash and checkpoint link.
+/// Read one JSONL record without allowing an attacker-controlled line to allocate
+/// beyond the configured receipt-line limit. Unlike BufRead::lines(), this checks
+/// the next chunk before extending the output buffer.
+fn read_bounded_archive_line(reader: &mut impl BufRead) -> std::io::Result<Option<Vec<u8>>> {
+    let mut line = Vec::with_capacity(MAX_ARCHIVE_RECEIPT_LINE_BYTES.min(4 * 1024));
+    loop {
+        let available = reader.fill_buf()?;
+        if available.is_empty() {
+            return if line.is_empty() { Ok(None) } else { Ok(Some(line)) };
+        }
+        let newline = available.iter().position(|byte| *byte == b'\n');
+        let chunk_len = newline.map_or(available.len(), |index| index + 1);
+        if line.len().saturating_add(chunk_len) > MAX_ARCHIVE_RECEIPT_LINE_BYTES {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "receipt archive line exceeds the configured limit",
+            ));
+        }
+        line.extend_from_slice(&available[..chunk_len]);
+        reader.consume(chunk_len);
+        if newline.is_some() {
+            line.pop();
+            if line.last() == Some(&b'\r') {
+                line.pop();
+            }
+            return Ok(Some(line));
+        }
+    }
+}
 fn verify_archive_index(
     db: &Connection, archive_dir: &Path,
 ) -> Result<(bool, i64, String), String> {
@@ -470,13 +499,14 @@ fn verify_archive_index(
             Ok(file) => file, Err(_) => { valid = false; break; }
         };
         let mut count = 0_i64;
-        for line in BufReader::new(file).lines() {
-            let line = match line { Ok(line) => line, Err(_) => { valid = false; break; } };
-            if line.len() > MAX_ARCHIVE_RECEIPT_LINE_BYTES {
-                valid = false;
-                break;
-            }
-            let archived: ArchivedReceipt = match serde_json::from_str(&line) {
+        let mut reader = BufReader::new(file);
+        loop {
+            let line = match read_bounded_archive_line(&mut reader) {
+                Ok(Some(line)) => line,
+                Ok(None) => break,
+                Err(_) => { valid = false; break; }
+            };
+            let archived: ArchivedReceipt = match serde_json::from_slice(&line) {
                 Ok(row) => row, Err(_) => { valid = false; break; }
             };
             let json = serde_json::to_string(&archived.receipt)
@@ -1525,6 +1555,19 @@ mod tests {
         fs::remove_dir_all(archive_dir).unwrap();
     }
 
+    #[test]
+    fn bounded_archive_line_reader_enforces_limit_before_extending_buffer() {
+        let exact = vec![b'a'; MAX_ARCHIVE_RECEIPT_LINE_BYTES];
+        let mut exact_reader = std::io::Cursor::new(exact);
+        let line = read_bounded_archive_line(&mut exact_reader).unwrap().unwrap();
+        assert_eq!(line.len(), MAX_ARCHIVE_RECEIPT_LINE_BYTES);
+        assert!(read_bounded_archive_line(&mut exact_reader).unwrap().is_none());
+
+        let oversized = vec![b'a'; MAX_ARCHIVE_RECEIPT_LINE_BYTES + 1];
+        let mut oversized_reader = std::io::Cursor::new(oversized);
+        let error = read_bounded_archive_line(&mut oversized_reader).unwrap_err();
+        assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
+    }
     #[test]
     fn persistent_replay_nonce_rejects_duplicate_and_prunes_expired() {
         let mut db = db();
