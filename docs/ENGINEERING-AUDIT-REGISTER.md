@@ -1321,3 +1321,10 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 - Commit `b5fd7d4597420aa706a3b32ab63aac52bd94c54f` changes `find_local_files` to await the native folder picker through the shared cancellation-aware helper. Previously it awaited the blocking picker task directly and could leave the IPC task pending after cancellation until the user dismissed the picker.
 - Commits `86409b8655910f11fa4c7cf5f63c398561525f25` and `c1fd842ae1fbda62fb1e9df28454d9ecdfb39a06` add a source-order guard and regression proving the local-search command uses the cancellation-aware waiter.
 - This closes one selected-folder cancellation gap only; exact-head CI for #610 must rerun, and runtime/device behavior remains unverified.
+
+
+### Public exact-head CI snapshot — 10 December, later poll
+
+- #610 head `c1fd842ae1fbda62fb1e9df28454d9ecdfb39a06`: native IPC policy-manifest parity and SBOM passed; Android compatibility and CodeQL were in progress; UJANI CI, filesystem handle-race regression, installer-size audit and security watch were queued. Unsigned preview installers were skipped by design.
+- #609 head `17008aa47eaffd683a16fee3e77b243130af8a0f`: Android compatibility, SBOM and security watch passed; CodeQL and installer-size audit were in progress; UJANI CI was queued. Exact-head macOS and Windows native jobs had not completed yet.
+- No Public code PR was merged in this continuation. Do not mark #609 or #610 ready until all exact-head workflows pass and the remaining review items are resolved.
