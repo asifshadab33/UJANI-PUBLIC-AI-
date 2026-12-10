@@ -1376,3 +1376,9 @@ No PR was merged in this pass. No physical device, signed installer, PDF isolati
 - Public #602 exact head `d149aa6bd21b9bb3644e40c79adb1f12fee45ab8` is fully hosted-green (native CI, Android compatibility, CodeQL, SBOM, IPC parity, installer-size and security watch); unsigned preview installers skipped. It is ready for independent review, with no submitted review/merge recorded.
 - Public #603 exact head `2aec16de5ed637ed4c8c3294421f3edceb9e5221`: security watch, IPC manifest parity and SBOM passed; Android compatibility and installer-size were in progress; UJANI CI and CodeQL queued at latest refresh. The unsigned preview workflow was skipped. Draft and unmerged.
 - Public register refresh PR #601 now carries this 10 Dec update on its docs branch; its own CI was still queued/in progress. The default-branch register has not changed until the docs PR is reviewed and merged.
+
+
+## 10 December 2026 — receipt-ledger verification bounds
+
+- Fresh-main Public PR [#604](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/604), head `279795757af474289ede9948c3f078329679e6d9`, enforces the existing 16 KiB receipt JSON and 10,000 retained-row limits during verification, checks SQLite BLOB byte length before Rust String allocation, caps archive JSONL lines, and adds regressions for oversized retained rows, over-capacity rows and oversized archive lines. The command map records the numeric limits for receipt verification/listing.
+- PR #604 exact-head workflows had not yet been reported at this refresh. It remains draft/unmerged; no validation or merge is claimed.
