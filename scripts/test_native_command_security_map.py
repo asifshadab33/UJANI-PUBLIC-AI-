@@ -572,6 +572,14 @@ class NativeCommandSideEffectOrderingTests(unittest.TestCase):
         }
         """
         self.assertEqual(missing_folder_import_preflight_guards(source), [])
+        missing_analysis_gate = source.replace(
+            'require_local_operation("file.analyze_text");',
+            "",
+        )
+        self.assertEqual(
+            missing_folder_import_preflight_guards(missing_analysis_gate),
+            ["run_folder_read_preflight:lazy-gate"],
+        )
         unsafe = source.replace(
             "require_local_operation();\n            blocking_pick_folder();",
             "blocking_pick_folder();\n            require_local_operation();",
