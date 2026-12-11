@@ -545,7 +545,10 @@ class NativeCommandSideEffectOrderingTests(unittest.TestCase):
         async fn process_selected_folder() {
             register_active_task();
             get_capability_snapshot_for_task().await;
-            require_local_operation();
+            require_local_operation(&snapshot, "file.import.selected", &mode);
+            require_local_operation(&snapshot, "file.analyze_text", &mode);
+            local_receipt_context();
+            run_managed_task_registered();
             blocking_pick_folder();
             get_capability_snapshot_for_task().await;
             run_folder_read_preflight();
@@ -553,19 +556,20 @@ class NativeCommandSideEffectOrderingTests(unittest.TestCase):
         }
         fn run_folder_read_preflight() {
             ensure_task_not_cancelled();
-            require_local_operation();
+            require_local_operation(snapshot, "file.import.selected", mode);
+            require_local_operation(snapshot, "file.analyze_text", mode);
             start_read();
         }
         """
         self.assertEqual(missing_folder_import_preflight_guards(source), [])
         unsafe = source.replace(
-            "require_local_operation();\n            blocking_pick_folder();",
-            "blocking_pick_folder();\n            require_local_operation();",
+            'require_local_operation(&snapshot, "file.import.selected", &mode);',
+            "",
             1,
         )
         self.assertEqual(
             missing_folder_import_preflight_guards(unsafe),
-            ["process_selected_folder:pre-picker-order"],
+            ["process_selected_folder:pre-picker-policy-or-receipt-order"],
         )
 
     def test_folder_import_does_not_accept_a_webview_path(self):
@@ -573,7 +577,10 @@ class NativeCommandSideEffectOrderingTests(unittest.TestCase):
         async fn process_selected_folder(selected_path: PathBuf) {
             register_active_task();
             get_capability_snapshot_for_task().await;
-            require_local_operation();
+            require_local_operation(&snapshot, "file.import.selected", &mode);
+            require_local_operation(&snapshot, "file.analyze_text", &mode);
+            local_receipt_context();
+            run_managed_task_registered();
             blocking_pick_folder();
             get_capability_snapshot_for_task().await;
             run_folder_read_preflight();
@@ -581,7 +588,8 @@ class NativeCommandSideEffectOrderingTests(unittest.TestCase):
         }
         fn run_folder_read_preflight() {
             ensure_task_not_cancelled();
-            require_local_operation();
+            require_local_operation(snapshot, "file.import.selected", mode);
+            require_local_operation(snapshot, "file.analyze_text", mode);
             start_read();
         }
         """
