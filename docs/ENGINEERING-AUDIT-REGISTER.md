@@ -1688,3 +1688,34 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 - PR #609 head `330195a6854ba8cd3d7df2ff7b913759f799c29e`: SBOM and security watch passed; Android and CodeQL were in progress; native CI and installer-size audit queued. The previous Ubuntu run had 389 passing tests and one stale archive-batch expectation; the test was corrected on this head and needs fresh Linux/macOS/Windows verification.
 - PRs #596 and #591 remain open as fallback branches until the current-main ports #609/#610 pass exact-head CI and integration review. Their unique code/test changes have been reconciled into the current ports; close them only after successful verification.
 - Issue #120 remains incomplete: the full handler-by-handler authorization/consent/scope/receipt audit, runtime denial-before-side-effect tests and updater receipt integration are still pending. No installed-device, signed-release or human verification is claimed.
+
+
+## Engineering reconciliation — 11 December 2026, morning IST
+
+**Current default-branch baselines**
+- Public AI main: `621e124c3b7e198986da5db99bf4591462e06882`.
+- Enterprise AI main: `7ce04bde08a1a0c516abbf7203bde51a72256fb0`.
+- No default-branch merge or release was made in this batch.
+
+### Public AI — issue #120
+
+- Draft [PR #615](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/615) adds a distinct trusted local task operation `file.import.selected`. The ability to analyse caller-supplied text (`file.analyze_text`) is not treated as authority to read a user-selected folder.
+- Both operations are checked before the native folder picker and are rechecked from a fresh capability snapshot immediately before traversal.
+- The selected-folder workflow is executed inside the managed-task/receipt path so durable receipt capacity is reserved before the picker and filesystem read. Receipt input fields remain free of selected paths, filenames and document bytes.
+- Added source-order checks and regression fixtures for the pre-picker and post-picker denial boundaries. The first CI run exposed a generic-Rust-function parser limitation in the checker; the parser was corrected. The exact-head IPC policy/manifest check passed on the preceding PR head; the current branch head has a fresh CI run pending. Do not label the full PR CI-verified until all required checks finish.
+- PR #610 remains a separate draft based on older main. It contains additional history-worker, manual-updater and plugin-permission work. #615 is a narrow fresh-main hardening slice for the selected-folder authorization/receipt-before-read gap; coordinate the overlapping folder-import code before any merge. Do not close or merge either branch based on stale-head checks.
+- Issue #120 remains open. Full handler-by-handler authorization, all runtime denial-before-side-effect paths, updater receipt integration, renderer/runtime invocation tests and installed-device evidence remain incomplete.
+
+### Enterprise AI — control plane
+
+- Draft [PR #476](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/476) adds a composition regression across the async HTTP overview router and `TenantOverviewHttpService`: verified session → request-time bounded principal → tenant transaction → overview load → audit append → commit → HTTP 200. The test asserts `load → audit → commit` before the response.
+- The first exact-head run failed only the formatting check for the new test; formatting was corrected. Fresh exact-head CI, PostgreSQL 16/17, CodeQL, SBOM and dependency checks are pending on the corrected head.
+- Draft [PR #475](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/475) adds exact-boundary and 1 ms-over-boundary future-clock-skew tests for model-inventory v2 preflight. All recorded exact-head CI, PostgreSQL 16/17, CodeQL, RustSec, SBOM and security-watch checks passed; it remains unmerged and draft pending review.
+- The repository has tenant-RLS and runtime-role migrations, a narrow OIDC membership resolver, idempotent database audit append and PostgreSQL 16/17 security tests. These are foundations, not a deployed service.
+- Issue #90 remains open. A concrete Rust PostgreSQL pool/transaction/repository/audit adapter, configured OIDC/JWKS verifier, deployable HTTPS host/cookie issuance, production key-provider and independent anti-rollback anchor, and customer deployment/restore evidence are still absent or externally dependent. Remote execution and lease dispatch remain disabled.
+
+### Verification and release status
+
+- A green check on an earlier commit is not reused for a later head. PR #615 and #476 remain draft while their corrected exact-head workflows run.
+- No physical-device, customer deployment, production OIDC, real PostgreSQL adapter, signed-release or human testing is claimed.
+- Neither product is release-ready; the agreed human-testing gate remains both products independently reaching at least 7/10 with the required evidence.
