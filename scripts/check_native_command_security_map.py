@@ -501,16 +501,57 @@ def missing_cloud_transfer_preflight_guards(source: str) -> list[str]:
     return []
 
 
-def missing_folder_import_preflight_guards(source: str) -> list[str]:
-    """Require a dedicated folder-import gate and receipt reservation before picker/read."""
+def folder_import_snapshot_branch_errors(source: str) -> list[str]:
+    """Keep analysis-only imports on the OS-only snapshot branch."""
     try:
-        body = rust_function_body(source, "process_selected_folder")
+        helper = strip_rust_noncode(
+            rust_function_body(source, "folder_import_capability_snapshot")
+        )
+    except ValueError:
+        return ["folder_import_capability_snapshot:not-found"]
+
+    condition = "if folder_import_needs_model_runtime"
+    condition_at = helper.find(condition)
+    opening = helper.find("{", condition_at) if condition_at >= 0 else -1
+    if opening < 0:
+        return ["folder_import_capability_snapshot:conditional-missing"]
+    try:
+        closing = find_matching_delimiter(helper, opening, "{", "}")
+    except ValueError:
+        return ["folder_import_capability_snapshot:conditional-invalid"]
+
+    else_at = helper.find("else", closing + 1)
+    else_opening = helper.find("{", else_at) if else_at >= 0 else -1
+    if else_opening < 0:
+        return ["folder_import_capability_snapshot:else-branch-missing"]
+    try:
+        else_closing = find_matching_delimiter(helper, else_opening, "{", "}")
+    except ValueError:
+        return ["folder_import_capability_snapshot:else-branch-invalid"]
+
+    model_branch = helper[opening + 1:closing]
+    analysis_branch = helper[else_opening + 1:else_closing]
+    if (
+        "get_capability_snapshot_for_task" not in model_branch
+        or "get_selected_folder_capability_snapshot_for_task" in model_branch
+        or "get_selected_folder_capability_snapshot_for_task" not in analysis_branch
+        or "get_capability_snapshot_for_task" in analysis_branch
+    ):
+        return ["folder_import_capability_snapshot:branch-mapping"]
+    return []
+
+
+def missing_folder_import_preflight_guards(source: str) -> list[str]:
+    """Require a dedicated import gate and receipt reservation before picker/read."""
+    try:
+        body = strip_rust_noncode(rust_function_body(source, "process_selected_folder"))
     except ValueError:
         return ["process_selected_folder:not-found"]
 
+    source_body = rust_function_body(source, "process_selected_folder")
     picker_at = body.find("blocking_pick_folder")
     registration_at = body.find("register_active_task")
-    initial_snapshot_at = body.find("get_capability_snapshot_for_task")
+    initial_snapshot_at = body.find("get_selected_folder_capability_snapshot_for_task")
     initial_import_gate_at = body.find('"file.import.selected"')
     initial_analysis_gate_at = body.find('"file.analyze_text"')
     receipt_context_at = body.find("local_receipt_context")
@@ -522,11 +563,19 @@ def missing_folder_import_preflight_guards(source: str) -> list[str]:
     ):
         return ["process_selected_folder:pre-picker-policy-or-receipt-order"]
 
-    fresh_snapshot_at = body.find("get_capability_snapshot_for_task", picker_at + 1)
+    runtime_snapshot_at = body.find("folder_import_capability_snapshot", managed_runner_at)
+    if not (managed_runner_at < runtime_snapshot_at < picker_at):
+        return ["process_selected_folder:post-receipt-runtime-preflight-order"]
+
+    fresh_snapshot_at = body.find("folder_import_capability_snapshot", picker_at + 1)
     read_gate_at = body.find("run_folder_read_preflight", picker_at + 1)
     traversal_at = body.find("collect_selected_folder", read_gate_at + 1)
     if not (picker_at < fresh_snapshot_at < read_gate_at < traversal_at):
         return ["process_selected_folder:post-picker-order"]
+
+    branch_errors = folder_import_snapshot_branch_errors(source)
+    if branch_errors:
+        return branch_errors
 
     try:
         read_gate = rust_function_body(source, "run_folder_read_preflight")
@@ -546,7 +595,7 @@ def missing_folder_import_preflight_guards(source: str) -> list[str]:
 
     try:
         masked = strip_rust_noncode(source)
-        signature_start = re.search(r"\bfn\s+process_selected_folder\s*\(", masked)
+        signature_start = re.search(r"\\bfn\\s+process_selected_folder\\s*\\(", masked)
         if not signature_start:
             return ["process_selected_folder:signature-not-found"]
         opening_paren = masked.find("(", signature_start.start())
