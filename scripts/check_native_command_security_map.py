@@ -543,7 +543,7 @@ def folder_import_snapshot_branch_errors(source: str) -> list[str]:
 
 def capability_check_call_position(masked_body: str, source_body: str, capability: str) -> int:
     """Return a capability's position only when it is an argument to live code."""
-    for match in re.finditer(r"\\brequire_local_operation\\s*\\(", masked_body):
+    for match in re.finditer(r"\brequire_local_operation\s*\(", masked_body):
         opening = masked_body.find("(", match.start())
         try:
             closing = find_matching_delimiter(masked_body, opening, "(", ")")
