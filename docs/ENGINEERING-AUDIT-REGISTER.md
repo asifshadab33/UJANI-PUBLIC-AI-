@@ -1756,3 +1756,10 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 - Latest code head before this register update: `411e98b1a7bee3311eaa674f029800b492121e31`. The exact-head IPC policy/manifest parity workflow and full CI were queued/in progress at the last check; no pass is claimed until they complete.
 - Draft PR #615 remains open; issue #120 remains open. Continue full command-by-command capability, consent, scope, receipt, cancellation and denial-before-side-effect review, including peer-preview conditional commands.
 
+
+
+### 2026-12-11 — folder-import guard false-positive hardening
+
+- Updated the selected-folder static guard to associate each required capability string with an actual live `require_local_operation(...)` call, using masked-code call locations and the original source slice for that call's arguments. A capability name appearing only in a comment can no longer satisfy the pre-picker policy check.
+- Added a regression fixture that removes the live analysis guard and leaves only a commented-out imitation; the guard must reject it.
+- This strengthens source-level integration evidence only. Exact-head CI for the latest PR #615 commit is pending; no local Python/Rust test execution, runtime IPC authorization proof, or installed-device result is claimed.
