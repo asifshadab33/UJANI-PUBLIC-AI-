@@ -180,8 +180,8 @@ pub async fn process_selected_folder(
     }
     crate::ensure_task_not_cancelled(&task_token)?;
 
-    // Reserve the receipt slot in run_managed_task_registered before the picker
-    // and before any selected-folder filesystem read. The intent receipt excludes
+    // Reserve the receipt slot before invoking the managed operation, the picker,
+    // or any selected-folder filesystem read. The intent receipt excludes
     // paths, filenames and document bytes; output details remain in the task result.
     let receipt_model = if model.trim().is_empty() {
         "analysis-only"
