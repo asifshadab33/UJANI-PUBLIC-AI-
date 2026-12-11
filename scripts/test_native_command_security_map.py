@@ -1312,7 +1312,7 @@ class SelectedFolderImportSecurityOrderTests(unittest.TestCase):
         async fn process_selected_folder(app, control, task_id, mode, model) {
             validate_optional_model_identifier(&model)?;
             register_active_task(&control, &task_id)?;
-            let capability_snapshot = get_capability_snapshot_for_task(&task_token).await?;
+            let capability_snapshot = get_selected_folder_capability_snapshot_for_task(&task_token).await?;
             require_local_operation(&capability_snapshot, "file.import.selected", &mode)?;
             require_local_operation(&capability_snapshot, "file.analyze_text", &mode)?;
             let receipt = local_receipt_context("folder.import", "analysis-only", &[]);
