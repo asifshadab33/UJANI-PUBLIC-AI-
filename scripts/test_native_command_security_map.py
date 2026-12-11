@@ -1310,6 +1310,18 @@ class SelectedFolderImportSecurityOrderTests(unittest.TestCase):
             start_read()
         }
 
+        fn folder_import_needs_model_runtime(model: &str) -> bool {
+            !model.trim().is_empty()
+        }
+
+        async fn folder_import_capability_snapshot(token, model) {
+            if folder_import_needs_model_runtime(model) {
+                get_capability_snapshot_for_task(token).await
+            } else {
+                get_selected_folder_capability_snapshot_for_task(token).await
+            }
+        }
+
         async fn process_selected_folder(app, control, task_id, mode, model) {
             validate_optional_model_identifier(&model)?;
             register_active_task(&control, &task_id)?;
