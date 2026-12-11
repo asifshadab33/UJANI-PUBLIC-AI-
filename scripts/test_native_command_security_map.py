@@ -1306,21 +1306,27 @@ class SelectedFolderImportSecurityOrderTests(unittest.TestCase):
             if ollama_available {
                 require_local_operation(snapshot, "document.summarize", mode)?;
             }
+            ensure_task_not_cancelled(token)?;
             start_read()
         }
 
         async fn process_selected_folder(app, control, task_id, mode, model) {
             validate_optional_model_identifier(&model)?;
             register_active_task(&control, &task_id)?;
-            let capability_snapshot = get_selected_folder_capability_snapshot_for_task(&task_token).await?;
-            require_local_operation(&capability_snapshot, "file.import.selected", &mode)?;
-            require_local_operation(&capability_snapshot, "file.analyze_text", &mode)?;
-            let receipt = local_receipt_context("folder.import", "analysis-only", &[]);
+            let initial_snapshot = get_selected_folder_capability_snapshot_for_task(&task_token).await?;
+            require_local_operation(&initial_snapshot, "file.import.selected", &mode)?;
+            require_local_operation(&initial_snapshot, "file.analyze_text", &mode)?;
+            let receipt = local_receipt_context("folder.import", "analysis-only", &[])?;
             run_managed_task_registered(app, task_id, receipt, async move {
+                let capability_snapshot = folder_import_capability_snapshot(&operation_token, &operation_model).await?;
+                require_local_operation(&capability_snapshot, "file.import.selected", &operation_mode)?;
+                require_local_operation(&capability_snapshot, "file.analyze_text", &operation_mode)?;
                 blocking_pick_folder();
-                let fresh_capability_snapshot = get_capability_snapshot_for_task(&task_token).await?;
-                run_folder_read_preflight(&task_token, Ok(&fresh_capability_snapshot), &mode, false, || {
-                    collect_selected_folder(&folder, &task_token)
+                let selected = await_selected_folder_picker(&operation_token, picker).await??;
+                let Some(folder) = selected else { return Ok(cancelled_result()); };
+                let fresh_capability_snapshot = folder_import_capability_snapshot(&operation_token, &operation_model).await?;
+                run_folder_read_preflight(&operation_token, Ok(&fresh_capability_snapshot), &operation_mode, false, || {
+                    collect_selected_folder(&folder, &operation_token)
                 })?;
             });
         }
@@ -1331,7 +1337,7 @@ class SelectedFolderImportSecurityOrderTests(unittest.TestCase):
 
     def test_analysis_permission_alone_does_not_authorize_folder_import(self):
         source = self.SOURCE.replace(
-            'require_local_operation(&capability_snapshot, "file.import.selected", &mode)?;',
+            'require_local_operation(&initial_snapshot, "file.import.selected", &mode)?;',
             "",
             1,
         )
@@ -1342,12 +1348,23 @@ class SelectedFolderImportSecurityOrderTests(unittest.TestCase):
 
     def test_receipt_context_must_precede_picker_and_file_read(self):
         source = self.SOURCE.replace(
-            'let receipt = local_receipt_context("folder.import", "analysis-only", &[]);',
+            'let receipt = local_receipt_context("folder.import", "analysis-only", &[])?;',
             "",
         )
         self.assertEqual(
             missing_folder_import_preflight_guards(source),
             ["process_selected_folder:pre-picker-policy-or-receipt-order"],
+        )
+
+    def test_runtime_snapshot_must_follow_receipt_reservation_and_precede_picker(self):
+        source = self.SOURCE.replace(
+            "let capability_snapshot = folder_import_capability_snapshot(&operation_token, &operation_model).await?;",
+            "let capability_snapshot = Ok(snapshot);",
+            1,
+        )
+        self.assertEqual(
+            missing_folder_import_preflight_guards(source),
+            ["process_selected_folder:post-receipt-runtime-preflight-order"],
         )
 
     def test_post_picker_gate_must_require_distinct_import_capability(self):
@@ -1360,7 +1377,6 @@ class SelectedFolderImportSecurityOrderTests(unittest.TestCase):
             missing_folder_import_preflight_guards(source),
             ["run_folder_read_preflight:dedicated-lazy-import-gate"],
         )
-
 
 
 if __name__ == "__main__":
