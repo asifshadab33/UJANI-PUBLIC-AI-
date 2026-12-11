@@ -10,12 +10,33 @@ from __future__ import annotations
 from pathlib import Path
 import re
 
-from check_native_command_security_map import rust_function_body
+from check_native_command_security_map import (
+    find_matching_delimiter,
+    rust_function_body,
+    strip_rust_noncode,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "apps/desktop/src-tauri/src/lib.rs"
 FOLDER_SOURCE = ROOT / "apps/desktop/src-tauri/src/folder_import.rs"
 HISTORY_SOURCE = ROOT / "apps/desktop/src-tauri/src/history.rs"
+
+
+def function_signature(source: str, name: str) -> str:
+    """Return a Rust function signature, using masked syntax to locate its body."""
+    masked = strip_rust_noncode(source)
+    match = re.search(
+        rf"\\bfn\\s+{re.escape(name)}\\s*(?:<[^()]*>)?\\s*\\(",
+        masked,
+    )
+    if not match:
+        raise ValueError(f"native function {name} is missing")
+    opening_paren = masked.find("(", match.start())
+    closing_paren = find_matching_delimiter(masked, opening_paren, "(", ")")
+    opening_brace = masked.find("{", closing_paren + 1)
+    if opening_brace < 0:
+        raise ValueError(f"native function {name} has no body")
+    return source[match.start():opening_brace]
 
 
 def command_body(source: str, name: str) -> str:
@@ -171,7 +192,7 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
     )
 
     folder = command_body(folder_source, "process_selected_folder")
-    signature = folder.split(") ->", 1)[0]
+    signature = function_signature(folder_source, "process_selected_folder")
     if "path:" in signature or "folder_path" in signature:
         raise ValueError(
             "process_selected_folder: webview-supplied filesystem paths are forbidden"
