@@ -1745,3 +1745,14 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 - Head: `9730a5f15c7d1bc0b4bc44b86b383d5d0207647a`; base remains Public main `621e124c3b7e198986da5db99bf4591462e06882`.
 - Exact-head Native IPC policy/manifest parity passed, including the sensitive-handler source-order guard. Android compatibility and SBOM were running; full Rust/React CI, CodeQL, installer, cross-platform native and handle-race workflows remained queued/in progress at this snapshot.
 - PR remains draft and unmerged. The full exact-head CI gate has not yet passed; issue #120 remains open.
+
+
+## 2026-12-11 — issue #120 IPC guard parser hardening
+
+- On the selected-folder import branch, replaced the IPC boundary checker's ad-hoc function-body slicing (which stopped at the first column-zero closing brace and could be confused by comments/string literals) with the shared syntax-aware `rust_function_body` extractor already used by the native security-map checker.
+- The checker now uses balanced delimiters after masking Rust comments, ordinary/raw strings and character literals; its source-order rules therefore inspect the actual function body rather than a truncated nested block or commented-out declaration.
+- Added regression tests for nested blocks, unmatched brace characters in comments, braces inside strings/character literals, and a fake function declaration in a comment.
+- The shared parser is still a lightweight source-analysis utility, not a Rust compiler, runtime authorization proof or substitute for handler-level negative tests.
+- Latest code head before this register update: `411e98b1a7bee3311eaa674f029800b492121e31`. The exact-head IPC policy/manifest parity workflow and full CI were queued/in progress at the last check; no pass is claimed until they complete.
+- Draft PR #615 remains open; issue #120 remains open. Continue full command-by-command capability, consent, scope, receipt, cancellation and denial-before-side-effect review, including peer-preview conditional commands.
+
