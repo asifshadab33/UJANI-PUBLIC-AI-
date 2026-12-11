@@ -262,7 +262,7 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
         ),
     )
 
-    folder_read_gate = command_body(folder_source, "run_folder_read_preflight")
+    folder_read_gate = generic_function_body(folder_source, "run_folder_read_preflight")
     require_order(
         "run_folder_read_preflight",
         folder_read_gate,
