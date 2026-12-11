@@ -18,6 +18,7 @@ from check_native_command_security_map import (
     manifest_mapping_errors,
     missing_cloud_transfer_preflight_guards,
     missing_folder_import_preflight_guards,
+    folder_import_snapshot_branch_errors,
     missing_local_state_mutation_receipt_guards,
     missing_reminder_destructive_confirmation_guards,
     missing_async_os_probe_offload_guards,
