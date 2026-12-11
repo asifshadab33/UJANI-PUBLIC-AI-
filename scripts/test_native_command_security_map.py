@@ -587,6 +587,16 @@ class NativeCommandSideEffectOrderingTests(unittest.TestCase):
             missing_folder_import_preflight_guards(wrong_operation),
             ["process_selected_folder:pre-picker-policy-or-receipt-order"],
         )
+        comment_only_capability = source.replace(
+            '            require_local_operation(snapshot, "file.analyze_text", mode);',
+            '            // require_local_operation(snapshot, "file.analyze_text", mode);',
+            1,
+        )
+        self.assertEqual(
+            missing_folder_import_preflight_guards(comment_only_capability),
+            ["process_selected_folder:pre-picker-policy-or-receipt-order"],
+            "commented capability text must not satisfy the live pre-picker guard",
+        )
         unsafe = source.replace(
             'require_local_operation(snapshot, "file.import.selected", mode);\n            require_local_operation(snapshot, "file.analyze_text", mode);\n            local_receipt_context();',
             'local_receipt_context();',
