@@ -8,7 +8,8 @@ authorization proof, or substitute for handler-level negative tests.
 from __future__ import annotations
 
 from pathlib import Path
-import re
+
+from check_native_command_security_map import rust_function_body
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "apps/desktop/src-tauri/src/lib.rs"
@@ -17,69 +18,28 @@ HISTORY_SOURCE = ROOT / "apps/desktop/src-tauri/src/history.rs"
 
 
 def command_body(source: str, name: str) -> str:
-    marker = f"async fn {name}("
-    start = source.find(marker)
-    if start < 0:
-        raise ValueError(f"native command {name} is missing")
-    end = source.find("\n#[tauri::command]", start)
-    if end < 0:
-        end = len(source)
-    return source[start:end]
+    """Extract the actual body of a native async command, ignoring comments and strings."""
+    return rust_function_body(source, name)
 
 
 def sync_command_body(source: str, name: str) -> str:
-    marker = f"fn {name}("
-    start = source.find(marker)
-    if start < 0:
-        raise ValueError(f"native command {name} is missing")
-    end = source.find("\n#[tauri::command]", start)
-    if end < 0:
-        end = len(source)
-    return source[start:end]
+    """Extract the actual body of a synchronous native command."""
+    return rust_function_body(source, name)
 
 
 def module_command_body(source: str, name: str) -> str:
-    """Extract a command body from a secondary native module for source-order checks."""
-    markers = (f"async fn {name}(", f"fn {name}(")
-    starts = [position for marker in markers if (position := source.find(marker)) >= 0]
-    if not starts:
-        raise ValueError(f"native command {name} is missing from its module")
-    start = min(starts)
-    end = source.find("\n#[tauri::command]", start)
-    if end < 0:
-        end = source.find("\n#[cfg(test)]", start)
-    if end < 0:
-        end = len(source)
-    return source[start:end]
+    """Extract a command body from a secondary native module."""
+    return rust_function_body(source, name)
 
 
 def async_function_body(source: str, name: str) -> str:
-    marker = f"async fn {name}"
-    start = source.find(marker)
-    if start < 0:
-        raise ValueError(f"async helper {name} is missing")
-    signature_end = source.find("(", start)
-    if signature_end < 0:
-        raise ValueError(f"could not find async helper signature: {name}")
-    end = source.find("\n}\n", signature_end)
-    if end < 0:
-        raise ValueError(f"could not bound async helper {name}")
-    return source[start : end + 3]
+    """Extract an async helper's balanced Rust body, not its first nested block."""
+    return rust_function_body(source, name)
 
 
 def generic_function_body(source: str, name: str) -> str:
-    """Extract a simple generic Rust function whose body closes at column zero."""
-    marker = f"fn {name}<"
-    start = source.find(marker)
-    if start < 0:
-        raise ValueError(f"generic helper {name} is missing")
-    opening = source.find("{", start)
-    if opening < 0:
-        raise ValueError(f"generic helper {name} has no body")
-    closing = source.find("\n}\n", opening)
-    if closing < 0:
-        raise ValueError(f"could not bound generic helper {name}")
-    return source[start:closing + 3]
+    """Extract a generic Rust helper using balanced syntax-aware delimiters."""
+    return rust_function_body(source, name)
 
 
 def require_order(name: str, body: str, markers: tuple[str, ...]) -> None:
