@@ -1719,3 +1719,13 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 - A green check on an earlier commit is not reused for a later head. PR #615 and #476 remain draft while their corrected exact-head workflows run.
 - No physical-device, customer deployment, production OIDC, real PostgreSQL adapter, signed-release or human testing is claimed.
 - Neither product is release-ready; the agreed human-testing gate remains both products independently reaching at least 7/10 with the required evidence.
+
+
+### Exact-head regression correction — 11 December 2026, 13:55 IST
+
+- Public PR #615 is now at `db74070ff1bf086a38362abced6c076347572fc3`.
+- The first exact-head CI run exposed two stale unit-test fixtures that still modelled the former generic folder capability gate. Those fixtures were updated to require the dedicated `file.import.selected` and `file.analyze_text` operations, receipt-context creation, managed-runner admission before picker invocation, and the fresh post-picker gate.
+- The next CI run passed the updated 92-test Python security-map suite and its source-wiring checks, but failed the sensitive-receipt source-order guard because it still expected the old picker-token name and pre-managed-runner sequence. The guard has now been updated to assert the actual new order: validate input → register task → capability checks → bounded local runtime probe → receipt context → managed runner/receipt reservation → native picker → fresh capability snapshot → lazy read preflight → traversal.
+- This guard update does not weaken the required checks; it binds the static assertion to the current implementation and still requires the dedicated operation and analysis operation before picker and traversal.
+- Fresh workflows have started on `db74070ff1bf086a38362abced6c076347572fc3`; the complete exact-head result is pending. Do not treat the predecessor failure as resolved until the current run passes.
+- Native IPC command count remains 45 default commands plus 7 peer-preview-only commands; `file.import.selected` is a trusted internal task operation, not a new IPC command.
