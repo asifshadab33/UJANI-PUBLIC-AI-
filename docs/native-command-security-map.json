@@ -356,7 +356,7 @@
     },
     "folder_import::process_selected_folder": {
       "classification": "selected_folder_read_and_local_execution",
-      "capability": "file.import.selected;file.analyze_text;document.summarize (when a model is requested and local runtime is available)",
+      "capability": "file.import.selected;file.analyze_text;document.summarize when a model is requested",
       "scope": "Only the folder explicitly selected through native picker; bounded supported text files",
       "effects": "Reads selected files and runs optional local model; persists metadata receipt",
       "boundary": "dedicated file.import.selected plus file.analyze_text preflight before managed receipt reservation; local runtime probe runs only after managed capacity and durable receipt reservation; native folder picker follows; fresh capability snapshot and both import/analysis gates run again immediately before bounded no-follow traversal",
