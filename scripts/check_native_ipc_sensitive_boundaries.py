@@ -205,13 +205,34 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
             "validate_optional_model_identifier(",
             "register_active_task(",
             "get_capability_snapshot_for_task(",
-            "require_local_operation(",
+            '"file.import.selected"',
+            '"file.analyze_text"',
+            "local_receipt_context(",
+            "run_managed_task_registered(",
             "blocking_pick_folder(",
             "fresh_capability_snapshot",
             "run_folder_read_preflight(",
             "collect_selected_folder(",
-            "local_receipt_context(",
-            "run_managed_task_registered(",
+        ),
+    )
+    folder_read_gate = module_command_body(folder_source, "run_folder_read_preflight")
+    require_order(
+        "run_folder_read_preflight",
+        folder_read_gate,
+        (
+            '"file.import.selected"',
+            '"file.analyze_text"',
+            "start_read()",
+        ),
+    )
+
+    managed_runner = async_function_body(source, "run_managed_task_registered")
+    require_order(
+        "run_managed_task_registered",
+        managed_runner,
+        (
+            "reserve_execution_receipt_slot(",
+            "await_task_with_limits(",
         ),
     )
 
