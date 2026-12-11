@@ -544,16 +544,25 @@ class NativeCommandSideEffectOrderingTests(unittest.TestCase):
         source = """
         async fn process_selected_folder() {
             register_active_task();
-            get_capability_snapshot_for_task().await;
-            require_local_operation(&snapshot, "file.import.selected", &mode);
-            require_local_operation(&snapshot, "file.analyze_text", &mode);
+            get_selected_folder_capability_snapshot_for_task().await;
+            require_local_operation(snapshot, "file.import.selected", mode);
+            require_local_operation(snapshot, "file.analyze_text", mode);
             local_receipt_context();
             run_managed_task_registered();
+            folder_import_capability_snapshot().await;
             blocking_pick_folder();
-            get_capability_snapshot_for_task().await;
+            folder_import_capability_snapshot().await;
             run_folder_read_preflight();
             collect_selected_folder();
         }
+        async fn folder_import_capability_snapshot() {
+            if folder_import_needs_model_runtime() {
+                get_capability_snapshot_for_task().await;
+            } else {
+                get_selected_folder_capability_snapshot_for_task().await;
+            }
+        }
+        fn folder_import_needs_model_runtime() -> bool { true }
         fn run_folder_read_preflight() {
             ensure_task_not_cancelled();
             require_local_operation(snapshot, "file.import.selected", mode);
@@ -562,9 +571,24 @@ class NativeCommandSideEffectOrderingTests(unittest.TestCase):
         }
         """
         self.assertEqual(missing_folder_import_preflight_guards(source), [])
+        self.assertEqual(folder_import_snapshot_branch_errors(source), [])
+        wrong_branch = source.replace(
+            "get_capability_snapshot_for_task().await;\n            } else {\n                get_selected_folder_capability_snapshot_for_task().await;",
+            "get_selected_folder_capability_snapshot_for_task().await;\n            } else {\n                get_capability_snapshot_for_task().await;",
+            1,
+        )
+        self.assertEqual(
+            folder_import_snapshot_branch_errors(wrong_branch),
+            ["folder_import_capability_snapshot:branch-mapping"],
+        )
+        wrong_operation = source.replace('"file.import.selected"', '"file.analyze_text"')
+        self.assertEqual(
+            missing_folder_import_preflight_guards(wrong_operation),
+            ["process_selected_folder:pre-picker-policy-or-receipt-order"],
+        )
         unsafe = source.replace(
-            'require_local_operation(&snapshot, "file.import.selected", &mode);',
-            "",
+            'require_local_operation(snapshot, "file.import.selected", mode);\n            require_local_operation(snapshot, "file.analyze_text", mode);\n            local_receipt_context();',
+            'local_receipt_context();',
             1,
         )
         self.assertEqual(
@@ -576,16 +600,25 @@ class NativeCommandSideEffectOrderingTests(unittest.TestCase):
         source = """
         async fn process_selected_folder(selected_path: PathBuf) {
             register_active_task();
-            get_capability_snapshot_for_task().await;
-            require_local_operation(&snapshot, "file.import.selected", &mode);
-            require_local_operation(&snapshot, "file.analyze_text", &mode);
+            get_selected_folder_capability_snapshot_for_task().await;
+            require_local_operation(snapshot, "file.import.selected", mode);
+            require_local_operation(snapshot, "file.analyze_text", mode);
             local_receipt_context();
             run_managed_task_registered();
+            folder_import_capability_snapshot().await;
             blocking_pick_folder();
-            get_capability_snapshot_for_task().await;
+            folder_import_capability_snapshot().await;
             run_folder_read_preflight();
             collect_selected_folder();
         }
+        async fn folder_import_capability_snapshot() {
+            if folder_import_needs_model_runtime() {
+                get_capability_snapshot_for_task().await;
+            } else {
+                get_selected_folder_capability_snapshot_for_task().await;
+            }
+        }
+        fn folder_import_needs_model_runtime() -> bool { true }
         fn run_folder_read_preflight() {
             ensure_task_not_cancelled();
             require_local_operation(snapshot, "file.import.selected", mode);
