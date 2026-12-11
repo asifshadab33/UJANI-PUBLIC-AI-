@@ -211,3 +211,12 @@ The following entries record the current source behavior on the Public #592 work
 - The selected-folder flow is routed through the managed task/receipt path so receipt capacity is reserved before the picker and selected-folder read. Receipt input metadata excludes paths, filenames and document bytes.
 - Static CI guards require the pre-picker and post-picker operation checks and ensure receipt reservation occurs before the managed future starts. This is source-order regression evidence, not a Tauri runtime authorization proof, filesystem isolation guarantee or installed-device test.
 - Tracked in draft PR #615 and Public issue #120. Exact-head full CI is pending; keep the issue open until command-by-command authorization and runtime denial tests are complete.
+
+
+### 2026-12-11 model-aware selected-folder capability refinement — PR #615
+
+- The initial pre-picker check uses the bounded OS-only selected-folder capability snapshot and requires both `file.import.selected` and `file.analyze_text`. Analysis-only use therefore does not contact or depend on Ollama.
+- If the user requested a model, the full bounded capability snapshot is obtained only inside the managed task, after capacity admission and durable receipt reservation. Ollama availability is derived from that same snapshot; there is no second independent health request or contradictory availability result.
+- Missing, duplicate or non-Available `ollama.local` evidence never enables summarization. When the runtime is available, `document.summarize` is required before the native picker.
+- After folder selection, the same model-aware snapshot strategy runs again. The dedicated import and analysis capabilities are checked again immediately before the lazy no-follow filesystem traversal; summarization is enabled only if the refreshed snapshot still reports exactly one available Ollama runtime.
+- The native command accepts no webview-supplied path. The metadata-only receipt intent excludes paths, filenames and document bytes. This remains source/CI evidence, not proof of renderer invocation denial or installed-device behavior.
