@@ -160,18 +160,8 @@ pub async fn process_selected_folder(
     crate::require_local_operation(&capability_snapshot, "file.import.selected", &mode)?;
     crate::require_local_operation(&capability_snapshot, "file.analyze_text", &mode)?;
 
-    let ollama_available = if model.trim().is_empty() {
-        false
-    } else {
-        crate::await_task_with_limits(
-            &task_token,
-            Duration::from_secs(4),
-            "Local Ollama availability check exceeded its 4-second time budget.",
-            async { Ok(crate::ollama::is_available().await) },
-        ).await?
-    };
-    crate::ensure_task_not_cancelled(&task_token)?;
-    if ollama_available {
+    let wants_local_summary = !model.trim().is_empty();
+    if wants_local_summary {
         crate::require_local_operation(
             &capability_snapshot,
             "document.summarize",
@@ -209,8 +199,23 @@ pub async fn process_selected_folder(
         receipt,
         ujani_core::NetworkActivity::unknown(),
         async move {
-            // The OS picker is reached only after the managed runner has acquired
+            // Runtime probing is also deferred until the managed runner has acquired
             // capacity and reserved durable receipt space.
+            let ollama_available = if operation_model.trim().is_empty() {
+                false
+            } else {
+                crate::await_task_with_limits(
+                    &operation_token,
+                    Duration::from_secs(4),
+                    "Local Ollama availability check exceeded its 4-second time budget.",
+                    async { Ok(crate::ollama::is_available().await) },
+                )
+                .await?
+            };
+            crate::ensure_task_not_cancelled(&operation_token)?;
+
+            // The OS picker is reached only after receipt reservation and the
+            // bounded local runtime probe have completed.
             let picker_token = operation_token.clone();
             let picker = tauri::async_runtime::spawn_blocking(move || -> Result<Option<std::path::PathBuf>, String> {
                 crate::ensure_task_not_cancelled(&picker_token)?;
