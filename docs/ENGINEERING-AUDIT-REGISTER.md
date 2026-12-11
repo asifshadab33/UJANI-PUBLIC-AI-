@@ -1729,3 +1729,12 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 - This guard update does not weaken the required checks; it binds the static assertion to the current implementation and still requires the dedicated operation and analysis operation before picker and traversal.
 - Fresh workflows have started on `db74070ff1bf086a38362abced6c076347572fc3`; the complete exact-head result is pending. Do not treat the predecessor failure as resolved until the current run passes.
 - Native IPC command count remains 45 default commands plus 7 peer-preview-only commands; `file.import.selected` is a trusted internal task operation, not a new IPC command.
+
+
+### 2026-12-11 model-aware receipt-first folder import refinement
+
+- Ported the useful model-aware capability-snapshot refinement from stale PR #593 into current-main PR #615, while preserving PR #615's stronger receipt-before-picker/read ordering.
+- Analysis-only folder import uses the bounded OS-only capability snapshot and does not probe Ollama. A model-backed request obtains the full runtime snapshot only inside the managed runner, after capacity admission and durable receipt reservation.
+- Ollama availability is derived from the same snapshot rather than a second health request. Missing, duplicate or non-Available evidence disables summarization; a requested available model requires the separate `document.summarize` operation before the picker.
+- The same model-aware snapshot is refreshed after picker selection, and the dedicated `file.import.selected` plus `file.analyze_text` operations are rechecked before the lazy read callback.
+- Static guards now cover the OS-only vs model-aware branch, repeated preflight order, receipt-before-runtime-probe, and fresh post-picker gate. Exact-head CI is pending on the new PR head; no runtime IPC or physical-device verification is claimed.
