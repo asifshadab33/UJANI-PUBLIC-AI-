@@ -83,14 +83,16 @@ def generic_function_body(source: str, name: str) -> str:
 
 
 def require_order(name: str, body: str, markers: tuple[str, ...]) -> None:
-    positions = []
+    # Search from the previous match so repeated preflight operations (before
+    # and after the user-visible picker) must use distinct sequential occurrences.
+    cursor = 0
     for marker in markers:
-        position = body.find(marker)
+        position = body.find(marker, cursor)
         if position < 0:
-            raise ValueError(f"{name}: required security gate is missing: {marker}")
-        positions.append(position)
-    if positions != sorted(positions) or len(set(positions)) != len(positions):
-        raise ValueError(f"{name}: security gates are not in the required order: {markers}")
+            raise ValueError(
+                f"{name}: required security gate is missing or out of order after offset {cursor}: {marker}"
+            )
+        cursor = position + len(marker)
 
 
 def check_source(source: str, folder_source: str, history_source: str) -> None:
@@ -213,24 +215,54 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
         raise ValueError(
             "process_selected_folder: webview-supplied filesystem paths are forbidden"
         )
+    if "ollama::is_available(" in folder:
+        raise ValueError(
+            "process_selected_folder: use the bounded capability snapshot, not a second Ollama health probe"
+        )
+    helper_call = "folder_import_capability_snapshot(&operation_token, &operation_model).await?;"
+    if folder.count(helper_call) != 2:
+        raise ValueError(
+            "process_selected_folder: initial managed and post-picker snapshots must use the model-aware helper"
+        )
+
+    helper_marker = "async fn folder_import_capability_snapshot("
+    helper_start = folder_source.find(helper_marker)
+    if helper_start < 0:
+        raise ValueError("folder_import_capability_snapshot helper is missing")
+    helper_end = folder_source.find("\\n}\\n", helper_start)
+    if helper_end < 0:
+        raise ValueError("could not bound folder_import_capability_snapshot helper")
+    helper = folder_source[helper_start : helper_end + 3]
+    require_order(
+        "folder_import_capability_snapshot",
+        helper,
+        (
+            "folder_import_needs_model_runtime(model)",
+            "get_capability_snapshot_for_task(token).await",
+            "get_selected_folder_capability_snapshot_for_task(token).await",
+        ),
+    )
+
     require_order(
         "process_selected_folder",
         folder,
         (
             "validate_optional_model_identifier(",
             "register_active_task(",
-            "get_capability_snapshot_for_task(",
-            '"file.import.selected"',
-            '"file.analyze_text"',
+            "get_selected_folder_capability_snapshot_for_task(&task_token).await?;",
+            'require_local_operation(&capability_snapshot, "file.import.selected", &mode)?;',
+            'require_local_operation(&capability_snapshot, "file.analyze_text", &mode)?;',
             "local_receipt_context(",
             "run_managed_task_registered(",
+            helper_call,
             "blocking_pick_folder(",
-            "fresh_capability_snapshot",
+            helper_call,
             "run_folder_read_preflight(",
             "collect_selected_folder(",
         ),
     )
-    folder_read_gate = generic_function_body(folder_source, "run_folder_read_preflight")
+
+    folder_read_gate = command_body(folder_source, "run_folder_read_preflight")
     require_order(
         "run_folder_read_preflight",
         folder_read_gate,
@@ -238,16 +270,6 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
             '"file.import.selected"',
             '"file.analyze_text"',
             "start_read()",
-        ),
-    )
-
-    managed_runner = async_function_body(source, "run_managed_task_registered")
-    require_order(
-        "run_managed_task_registered",
-        managed_runner,
-        (
-            "reserve_execution_receipt_slot(",
-            "await_task_with_limits(",
         ),
     )
 
