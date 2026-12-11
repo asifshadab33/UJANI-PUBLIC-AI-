@@ -2,7 +2,54 @@
 
 import unittest
 
-from check_native_ipc_sensitive_boundaries import require_order
+from check_native_ipc_sensitive_boundaries import (
+    async_function_body,
+    generic_function_body,
+    require_order,
+)
+
+
+class FunctionBodyExtractionTests(unittest.TestCase):
+    def test_async_extractor_handles_nested_blocks_comments_and_brace_strings(self):
+        source = r'''
+            // async fn target() { this declaration is not code }
+            async fn target() {
+                let braces = "{ this is a string }";
+                /* A comment with unmatched braces: } } { */
+                if true {
+                    let nested = "still inside the function";
+                    assert!(!nested.is_empty());
+                }
+                let close_brace = '}';
+                assert_eq!(close_brace, '}');
+            }
+
+            async fn following() {
+                panic!("must not be included");
+            }
+        '''
+        body = async_function_body(source, "target")
+        self.assertIn("assert!(!nested.is_empty())", body)
+        self.assertIn("let close_brace", body)
+        self.assertNotIn("must not be included", body)
+        self.assertNotIn("this declaration is not code", body)
+
+    def test_generic_extractor_handles_nested_blocks_and_ignores_comment_markers(self):
+        source = r'''
+            // fn target<T>() { fake }
+            fn target<T>(value: T) -> T {
+                if true {
+                    value
+                } else {
+                    panic!("not reached")
+                }
+            }
+        '''
+        body = generic_function_body(source, "target")
+        self.assertIn("if true", body)
+        self.assertIn("panic!", body)
+        self.assertNotIn("fake", body)
+
 
 
 class RequireOrderTests(unittest.TestCase):
