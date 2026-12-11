@@ -502,7 +502,7 @@ def missing_cloud_transfer_preflight_guards(source: str) -> list[str]:
 
 
 def missing_folder_import_preflight_guards(source: str) -> list[str]:
-    """Require a pre-picker check and a fresh post-picker check before folder traversal."""
+    """Require a dedicated folder-import gate and receipt reservation before picker/read."""
     try:
         body = rust_function_body(source, "process_selected_folder")
     except ValueError:
@@ -511,11 +511,16 @@ def missing_folder_import_preflight_guards(source: str) -> list[str]:
     picker_at = body.find("blocking_pick_folder")
     registration_at = body.find("register_active_task")
     initial_snapshot_at = body.find("get_capability_snapshot_for_task")
-    initial_gate_at = body.find("require_local_operation")
+    initial_import_gate_at = body.find('"file.import.selected"')
+    initial_analysis_gate_at = body.find('"file.analyze_text"')
+    receipt_context_at = body.find("local_receipt_context")
+    managed_runner_at = body.find("run_managed_task_registered")
     if not (
-        0 <= registration_at < initial_snapshot_at < initial_gate_at < picker_at
+        0 <= registration_at < initial_snapshot_at
+        < initial_import_gate_at < initial_analysis_gate_at
+        < receipt_context_at < managed_runner_at < picker_at
     ):
-        return ["process_selected_folder:pre-picker-order"]
+        return ["process_selected_folder:pre-picker-policy-or-receipt-order"]
 
     fresh_snapshot_at = body.find("get_capability_snapshot_for_task", picker_at + 1)
     read_gate_at = body.find("run_folder_read_preflight", picker_at + 1)
@@ -529,11 +534,15 @@ def missing_folder_import_preflight_guards(source: str) -> list[str]:
         return ["run_folder_read_preflight:not-found"]
     gate_positions = [
         read_gate.find("ensure_task_not_cancelled"),
-        read_gate.find("require_local_operation"),
+        read_gate.find('"file.import.selected"'),
+        read_gate.find('"file.analyze_text"'),
         read_gate.find("start_read()"),
     ]
-    if not (0 <= gate_positions[0] < gate_positions[1] < gate_positions[2]):
-        return ["run_folder_read_preflight:lazy-gate"]
+    if not (
+        0 <= gate_positions[0] < gate_positions[1]
+        < gate_positions[2] < gate_positions[3]
+    ):
+        return ["run_folder_read_preflight:dedicated-lazy-import-gate"]
 
     try:
         masked = strip_rust_noncode(source)
