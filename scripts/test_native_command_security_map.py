@@ -1244,5 +1244,72 @@ class HistoryDeleteInputValidationTests(unittest.TestCase):
         self.assertEqual(missing_history_delete_input_guards(no_message), ["delete_task_history"])
 
 
+
+class SelectedFolderImportSecurityOrderTests(unittest.TestCase):
+    SOURCE = """
+        fn run_folder_read_preflight(token, snapshot, mode, ollama_available, start_read) {
+            ensure_task_not_cancelled(token)?;
+            require_local_operation(snapshot, "file.import.selected", mode)?;
+            require_local_operation(snapshot, "file.analyze_text", mode)?;
+            if ollama_available {
+                require_local_operation(snapshot, "document.summarize", mode)?;
+            }
+            start_read()
+        }
+
+        async fn process_selected_folder(app, control, task_id, mode, model) {
+            validate_optional_model_identifier(&model)?;
+            register_active_task(&control, &task_id)?;
+            let capability_snapshot = get_capability_snapshot_for_task(&task_token).await?;
+            require_local_operation(&capability_snapshot, "file.import.selected", &mode)?;
+            require_local_operation(&capability_snapshot, "file.analyze_text", &mode)?;
+            let receipt = local_receipt_context("folder.import", "analysis-only", &[]);
+            run_managed_task_registered(app, task_id, receipt, async move {
+                blocking_pick_folder();
+                let fresh_capability_snapshot = get_capability_snapshot_for_task(&task_token).await?;
+                run_folder_read_preflight(&task_token, Ok(&fresh_capability_snapshot), &mode, false, || {
+                    collect_selected_folder(&folder, &task_token)
+                })?;
+            });
+        }
+    """
+
+    def test_folder_import_has_distinct_pre_picker_and_post_picker_gate_and_early_receipt(self):
+        self.assertEqual(missing_folder_import_preflight_guards(self.SOURCE), [])
+
+    def test_analysis_permission_alone_does_not_authorize_folder_import(self):
+        source = self.SOURCE.replace(
+            'require_local_operation(&capability_snapshot, "file.import.selected", &mode)?;',
+            "",
+            1,
+        )
+        self.assertEqual(
+            missing_folder_import_preflight_guards(source),
+            ["process_selected_folder:pre-picker-policy-or-receipt-order"],
+        )
+
+    def test_receipt_context_must_precede_picker_and_file_read(self):
+        source = self.SOURCE.replace(
+            'let receipt = local_receipt_context("folder.import", "analysis-only", &[]);',
+            "",
+        )
+        self.assertEqual(
+            missing_folder_import_preflight_guards(source),
+            ["process_selected_folder:pre-picker-policy-or-receipt-order"],
+        )
+
+    def test_post_picker_gate_must_require_distinct_import_capability(self):
+        source = self.SOURCE.replace(
+            'require_local_operation(snapshot, "file.import.selected", mode)?;',
+            "",
+            1,
+        )
+        self.assertEqual(
+            missing_folder_import_preflight_guards(source),
+            ["run_folder_read_preflight:dedicated-lazy-import-gate"],
+        )
+
+
+
 if __name__ == "__main__":
     unittest.main()
