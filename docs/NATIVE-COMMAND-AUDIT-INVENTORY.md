@@ -202,3 +202,12 @@ The following entries record the current source behavior on the Public #592 work
 - `cancel_active_task` delegates identifier validation and cancellation state changes to `request_task_cancellation`. It now routes its progress acknowledgement through `acknowledge_accepted_cancellation`, which invokes the event-emission closure only when the cancellation was actually accepted.
 - Added Rust regressions proving rejected/unknown cancellation emits zero acknowledgements and accepted cancellation emits exactly one.
 - This closes a narrow IPC feedback-integrity gap: the UI cannot be told that an unaccepted cancellation was accepted. It does not prove renderer invocation authorization, event delivery, or cancellation of an OS-level operation; those remain runtime/device validation items under issue #120.
+
+
+## 2026-12-11 — selected-folder import authorization and receipt order
+
+- Added the internal trusted local task operation `file.import.selected`. This is **not** a new Tauri IPC command and does not change the 45-command inventory count.
+- The native `folder_import::process_selected_folder` handler now requires both `file.import.selected` and `file.analyze_text` before showing the native picker. It repeats both checks against a fresh capability snapshot after selection and before the lazy filesystem-read callback.
+- The selected-folder flow is routed through the managed task/receipt path so receipt capacity is reserved before the picker and selected-folder read. Receipt input metadata excludes paths, filenames and document bytes.
+- Static CI guards require the pre-picker and post-picker operation checks and ensure receipt reservation occurs before the managed future starts. This is source-order regression evidence, not a Tauri runtime authorization proof, filesystem isolation guarantee or installed-device test.
+- Tracked in draft PR #615 and Public issue #120. Exact-head full CI is pending; keep the issue open until command-by-command authorization and runtime denial tests are complete.
