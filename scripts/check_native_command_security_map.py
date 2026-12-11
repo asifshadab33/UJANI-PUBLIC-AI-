@@ -541,6 +541,20 @@ def folder_import_snapshot_branch_errors(source: str) -> list[str]:
     return []
 
 
+def capability_check_call_position(masked_body: str, source_body: str, capability: str) -> int:
+    """Return a capability's position only when it is an argument to live code."""
+    for match in re.finditer(r"\\brequire_local_operation\\s*\\(", masked_body):
+        opening = masked_body.find("(", match.start())
+        try:
+            closing = find_matching_delimiter(masked_body, opening, "(", ")")
+        except ValueError:
+            continue
+        arguments = source_body[opening + 1:closing]
+        if re.search(r'"' + re.escape(capability) + r'"', arguments):
+            return match.start()
+    return -1
+
+
 def missing_folder_import_preflight_guards(source: str) -> list[str]:
     """Require a dedicated import gate and receipt reservation before picker/read."""
     try:
@@ -552,8 +566,12 @@ def missing_folder_import_preflight_guards(source: str) -> list[str]:
     picker_at = body.find("blocking_pick_folder")
     registration_at = body.find("register_active_task")
     initial_snapshot_at = body.find("get_selected_folder_capability_snapshot_for_task")
-    initial_import_gate_at = source_body.find('"file.import.selected"')
-    initial_analysis_gate_at = source_body.find('"file.analyze_text"')
+    initial_import_gate_at = capability_check_call_position(
+        body, source_body, "file.import.selected"
+    )
+    initial_analysis_gate_at = capability_check_call_position(
+        body, source_body, "file.analyze_text"
+    )
     receipt_context_at = body.find("local_receipt_context")
     managed_runner_at = body.find("run_managed_task_registered")
     if not (
