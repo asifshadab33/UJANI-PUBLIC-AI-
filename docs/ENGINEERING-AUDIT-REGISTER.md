@@ -1738,3 +1738,10 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 - Ollama availability is derived from the same snapshot rather than a second health request. Missing, duplicate or non-Available evidence disables summarization; a requested available model requires the separate `document.summarize` operation before the picker.
 - The same model-aware snapshot is refreshed after picker selection, and the dedicated `file.import.selected` plus `file.analyze_text` operations are rechecked before the lazy read callback.
 - Static guards now cover the OS-only vs model-aware branch, repeated preflight order, receipt-before-runtime-probe, and fresh post-picker gate. Exact-head CI is pending on the new PR head; no runtime IPC or physical-device verification is claimed.
+
+
+### Exact-head CI snapshot — PR #615, 11 December 2026
+
+- Head: `9730a5f15c7d1bc0b4bc44b86b383d5d0207647a`; base remains Public main `621e124c3b7e198986da5db99bf4591462e06882`.
+- Exact-head Native IPC policy/manifest parity passed, including the sensitive-handler source-order guard. Android compatibility and SBOM were running; full Rust/React CI, CodeQL, installer, cross-platform native and handle-race workflows remained queued/in progress at this snapshot.
+- PR remains draft and unmerged. The full exact-head CI gate has not yet passed; issue #120 remains open.
