@@ -26,7 +26,7 @@ def function_signature(source: str, name: str) -> str:
     """Return a Rust function signature, using masked syntax to locate its body."""
     masked = strip_rust_noncode(source)
     match = re.search(
-        rf"\\bfn\\s+{re.escape(name)}\\s*(?:<[^()]*>)?\\s*\\(",
+        rf"\bfn\s+{re.escape(name)}\s*(?:<[^()]*>)?\s*\(",
         masked,
     )
     if not match:
