@@ -67,6 +67,21 @@ def async_function_body(source: str, name: str) -> str:
     return source[start : end + 3]
 
 
+def generic_function_body(source: str, name: str) -> str:
+    """Extract a simple generic Rust function whose body closes at column zero."""
+    marker = f"fn {name}<"
+    start = source.find(marker)
+    if start < 0:
+        raise ValueError(f"generic helper {name} is missing")
+    opening = source.find("{", start)
+    if opening < 0:
+        raise ValueError(f"generic helper {name} has no body")
+    closing = source.find("\n}\n", opening)
+    if closing < 0:
+        raise ValueError(f"could not bound generic helper {name}")
+    return source[start:closing + 3]
+
+
 def require_order(name: str, body: str, markers: tuple[str, ...]) -> None:
     positions = []
     for marker in markers:
@@ -215,7 +230,7 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
             "collect_selected_folder(",
         ),
     )
-    folder_read_gate = module_command_body(folder_source, "run_folder_read_preflight")
+    folder_read_gate = generic_function_body(folder_source, "run_folder_read_preflight")
     require_order(
         "run_folder_read_preflight",
         folder_read_gate,
