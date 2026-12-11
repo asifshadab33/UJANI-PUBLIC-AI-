@@ -4,9 +4,26 @@ import unittest
 
 from check_native_ipc_sensitive_boundaries import (
     async_function_body,
+    function_signature,
     generic_function_body,
     require_order,
 )
+
+
+class FunctionSignatureTests(unittest.TestCase):
+    def test_signature_extractor_preserves_real_parameters_not_body_text(self):
+        source = r'''
+            async fn process_selected_folder(app: App, mode: String) -> Result<(), String> {
+                let message = "path: is ordinary body text";
+                assert!(message.contains("path:"));
+                Ok(())
+            }
+        '''
+        signature = function_signature(source, "process_selected_folder")
+        self.assertIn("app: App", signature)
+        self.assertIn("mode: String", signature)
+        self.assertNotIn("path:", signature)
+        self.assertNotIn("message", signature)
 
 
 class FunctionBodyExtractionTests(unittest.TestCase):
