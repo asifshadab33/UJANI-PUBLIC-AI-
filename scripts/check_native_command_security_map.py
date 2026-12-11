@@ -552,8 +552,8 @@ def missing_folder_import_preflight_guards(source: str) -> list[str]:
     picker_at = body.find("blocking_pick_folder")
     registration_at = body.find("register_active_task")
     initial_snapshot_at = body.find("get_selected_folder_capability_snapshot_for_task")
-    initial_import_gate_at = body.find('"file.import.selected"')
-    initial_analysis_gate_at = body.find('"file.analyze_text"')
+    initial_import_gate_at = source_body.find('"file.import.selected"')
+    initial_analysis_gate_at = source_body.find('"file.analyze_text"')
     receipt_context_at = body.find("local_receipt_context")
     managed_runner_at = body.find("run_managed_task_registered")
     if not (
