@@ -8,6 +8,7 @@ authorization proof, or substitute for handler-level negative tests.
 from __future__ import annotations
 
 from pathlib import Path
+import re
 
 from check_native_command_security_map import rust_function_body
 
