@@ -1869,3 +1869,16 @@ This section supersedes older baseline snapshots above where they conflict. The 
 3. Enterprise: implement customer-independent production host composition and transactional inventory/replay/audit interfaces where possible; stop at explicit customer provider boundaries rather than adding arbitrary vendors.
 4. Enterprise: improve the operator workflow only where it consumes real tenant-scoped service data; keep the current UI read-only until service authority is real.
 5. Both: have an administrator enable and verify branch protections; obtain dependency-alert access; then complete cross-platform installed-device and independent security/release reviews.
+
+
+## Live correction — 12 December 2026, evening follow-up
+
+This correction supersedes the earlier status of Public PR #618 in this register.
+
+- Public PR #618 was changed from draft to ready and squash-merged after all eight exact-head workflows completed: UJANI CI, CodeQL, SBOM, Android compatibility, installer-size audit, IPC policy/manifest parity and security-sensitive change watch passed; unsigned preview installers were skipped by design.
+- Merge commit: `d17826afaf22ffd9969d865bd95a4e34bd483f3e`. The tested PR head was `2c0d49666df440e8b3c317d20c71a34a8c8666c7`.
+- The test adds a 12-command matrix across external-transfer, scoped-local-read, local-mutation and native-consent policy classes, checking untrusted window/origin denial before the registered handler closure runs. It is global dispatch-boundary regression coverage only; it does not complete per-handler capability, consent, scope, receipt or alternate IPC-path enforcement. Issue #120 remains open.
+- Post-merge Public main workflows on `d17826afaf22ffd9969d865bd95a4e34bd483f3e`: native IPC parity passed; UJANI CI, CodeQL and SBOM were still running at the last poll. Do not reuse PR-head results as post-merge results.
+- Enterprise main remains `0e269e62e84e7670b8db8a3d0fd02462194d602f`; Enterprise CI, CodeQL, SBOM and Rust dependency audit passed on that exact main SHA.
+- Dependency alert inboxes were not retrievable through the connected GitHub integration; no “zero alerts” claim is made. Branch-protection administration is likewise not verifiable here.
+- This register update is documentation only. It does not change product runtime or release status. Local cargo formatting/tests/builds and installed-device verification remain unavailable in this environment.
