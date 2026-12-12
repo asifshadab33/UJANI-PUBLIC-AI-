@@ -703,25 +703,33 @@ def missing_history_destructive_confirmation_guards(source: str) -> list[str]:
 
 
 def missing_history_listing_receipt_guards(source: str) -> list[str]:
-    """Require a metadata-only receipt around history listing's migration/retention writes."""
+    """Require the async command to delegate to a worker retaining its metadata-only receipt."""
     try:
         command = rust_function_body(source, "list_task_history")
+        worker = rust_function_body(source, "list_task_history_blocking")
     except ValueError:
         return ["list_task_history"]
 
-    receipt_at = command.find("with_local_state_receipt")
-    migration_at = command.find("migrate_plaintext_rows")
-    cleanup_at = command.find("DELETE FROM task_history")
-    read_at = command.find("list_secure")
+    # The command must remain a thin async boundary. Inspect the worker separately
+    # so moving SQLite/keyring work off the runtime cannot hide receipt invariants.
+    if not (
+        "spawn_blocking" in command
+        and "list_task_history_blocking" in command
+        and ".await" in command
+    ):
+        return ["list_task_history"]
+
+    receipt_at = worker.find("with_local_state_receipt")
+    migration_at = worker.find("migrate_plaintext_rows")
+    cleanup_at = worker.find("DELETE FROM task_history")
+    read_at = worker.find("list_secure")
     if not (0 <= receipt_at < migration_at < read_at and receipt_at < cleanup_at < read_at):
         return ["list_task_history"]
-    if '"history.entry.list"' not in command or "history.entry.list-maintenance.v1" not in command:
+    if '"history.entry.list"' not in worker or "history.entry.list-maintenance.v1" not in worker:
         return ["list_task_history"]
-    if "serde_json::to_vec(&entries.len())" not in command:
+    if "serde_json::to_vec(&entries.len())" not in worker:
         return ["list_task_history"]
     return []
-
-
 
 
 def missing_history_key_recovery_guards(source: str) -> list[str]:
