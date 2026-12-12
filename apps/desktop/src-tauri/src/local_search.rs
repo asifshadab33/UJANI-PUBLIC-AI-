@@ -12,6 +12,7 @@ use std::{
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
 use tokio_util::sync::CancellationToken;
+use tokio_util::sync::CancellationToken;
 
 const MAX_DEPTH: usize = 6;
 const MAX_ENTRIES: usize = 5_000;
@@ -314,8 +315,15 @@ pub async fn find_local_files(
                 let read_path = candidate.path.clone();
                 let read_root = root.clone();
                 let expected_identity = candidate.identity.clone();
+                let read_token = token.clone();
                 match tauri::async_runtime::spawn_blocking(move || {
-                    read_bounded(&read_root, &read_path, MAX_TEXT_FILE_BYTES, expected_identity.as_deref())
+                    read_bounded_with_cancellation(
+                        &read_root,
+                        &read_path,
+                        MAX_TEXT_FILE_BYTES,
+                        expected_identity.as_deref(),
+                        &read_token,
+                    )
                 }).await {
                     Ok(Ok(bytes)) => {
                         let actual_bytes = bytes.len() as u64;
@@ -349,8 +357,15 @@ pub async fn find_local_files(
             let read_path = candidate.path.clone();
             let read_root = root.clone();
             let expected_identity = candidate.identity.clone();
+            let read_token = token.clone();
             match tauri::async_runtime::spawn_blocking(move || {
-                read_bounded(&read_root, &read_path, MAX_PDF_BYTES, expected_identity.as_deref())
+                read_bounded_with_cancellation(
+                    &read_root,
+                    &read_path,
+                    MAX_PDF_BYTES,
+                    expected_identity.as_deref(),
+                    &read_token,
+                )
             }).await {
                 Ok(Ok(bytes)) if bytes.starts_with(b"%PDF-") => {
                     let actual_bytes = bytes.len() as u64;
@@ -576,15 +591,47 @@ fn collect_candidates(folder: &Path, token: &CancellationToken) -> Result<(PathB
     Ok((walked.root, candidates, scanned_files, truncated))
 }
 
+/// Read a stream in bounded chunks, checking cancellation between blocking reads.
+/// A single OS read cannot be interrupted portably, but cancellation stops subsequent
+/// reads promptly instead of allowing a large/network-mounted file to drain unchecked.
+fn read_bounded_stream<R: Read>(
+    reader: R,
+    limit: u64,
+    cancellation: &CancellationToken,
+) -> Result<Vec<u8>, String> {
+    let mut reader = reader.take(limit.saturating_add(1));
+    let capacity = usize::try_from(limit.min(64 * 1024)).unwrap_or(0);
+    let mut bytes = Vec::with_capacity(capacity);
+    let mut chunk = [0u8; 64 * 1024];
+    loop {
+        if cancellation.is_cancelled() {
+            return Err("File search cancelled by user.".into());
+        }
+        let count = reader.read(&mut chunk).map_err(|error| error.to_string())?;
+        if count == 0 {
+            break;
+        }
+        bytes.extend_from_slice(&chunk[..count]);
+        if bytes.len() as u64 > limit {
+            return Err("File grew beyond the search limit.".into());
+        }
+    }
+    Ok(bytes)
+}
+
 /// Opens and reads one regular file with a hard byte cap; validation uses the opened handle.
 /// Reads at most `limit` bytes from a regular file without following its final link.
-fn read_bounded(
+fn read_bounded_with_cancellation(
     root: &Path,
     path: &Path,
     limit: u64,
     expected_identity: Option<&str>,
+    cancellation: &CancellationToken,
 ) -> Result<Vec<u8>, String> {
-    let mut file = crate::safe_fs::open_regular_file_under_root(root, path).map_err(|e| e.to_string())?;
+    if cancellation.is_cancelled() {
+        return Err("File search cancelled by user.".into());
+    }
+    let file = crate::safe_fs::open_regular_file_under_root(root, path).map_err(|e| e.to_string())?;
     let metadata = file.metadata().map_err(|e| e.to_string())?;
     if !metadata.is_file() || metadata.len() > limit
         || expected_identity.is_none()
@@ -600,11 +647,17 @@ fn read_bounded(
             return Err("Reparse-point files are not eligible for bounded reading.".into());
         }
     }
-    let capacity = usize::try_from(metadata.len()).unwrap_or(0);
-    let mut bytes = Vec::with_capacity(capacity);
-    file.by_ref().take(limit.saturating_add(1)).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
-    if bytes.len() as u64 > limit { return Err("File grew beyond the search limit.".into()); }
-    Ok(bytes)
+    read_bounded_stream(file, limit, cancellation)
+}
+
+/// Test/helper compatibility wrapper for synchronous callers that do not cancel.
+fn read_bounded(
+    root: &Path,
+    path: &Path,
+    limit: u64,
+    expected_identity: Option<&str>,
+) -> Result<Vec<u8>, String> {
+    read_bounded_with_cancellation(root, path, limit, expected_identity, &CancellationToken::new())
 }
 
 
@@ -612,6 +665,44 @@ fn read_bounded(
 mod tests {
     use super::*;
     use std::{fs, time::{SystemTime, UNIX_EPOCH}};
+
+    #[test]
+    fn bounded_stream_stops_reading_after_cancellation_between_chunks() {
+        struct CancellingReader {
+            inner: std::io::Cursor<Vec<u8>>,
+            token: CancellationToken,
+            cancelled_after_first_read: bool,
+        }
+        impl Read for CancellingReader {
+            fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+                let count = self.inner.read(buffer)?;
+                if count > 0 && !self.cancelled_after_first_read {
+                    self.cancelled_after_first_read = true;
+                    self.token.cancel();
+                }
+                Ok(count)
+            }
+        }
+
+        let token = CancellationToken::new();
+        let reader = CancellingReader {
+            inner: std::io::Cursor::new(vec![7u8; 128 * 1024]),
+            token: token.clone(),
+            cancelled_after_first_read: false,
+        };
+        let result = read_bounded_stream(reader, 256 * 1024, &token);
+        assert_eq!(result.unwrap_err(), "File search cancelled by user.");
+    }
+
+    #[test]
+    fn bounded_stream_rejects_pre_cancelled_reads_and_oversized_streams() {
+        let token = CancellationToken::new();
+        token.cancel();
+        assert!(read_bounded_stream(std::io::Cursor::new(b"data"), 16, &token).is_err());
+
+        let active = CancellationToken::new();
+        assert!(read_bounded_stream(std::io::Cursor::new(vec![0u8; 17]), 16, &active).is_err());
+    }
 
     #[test]
     fn match_preview_returns_a_bounded_excerpt_for_rare_exact_terms() {
