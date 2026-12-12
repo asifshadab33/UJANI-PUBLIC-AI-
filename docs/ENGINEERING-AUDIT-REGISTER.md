@@ -1783,3 +1783,12 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 - Enterprise current main `c2f075716d46d388970195414e1c3746f6c2536e` passed its policy tests on Linux, Windows and macOS, PostgreSQL 16/17 tenant-isolation workflows, CodeQL, SBOM and Rust dependency audit.
 - Enterprise issues #90, #353 and #356 remain open for the deployable authenticated host, production tenant database identity composition and independent consent anti-rollback provider. Remote execution remains disabled.
 - A corresponding live Enterprise backlog correction is proposed in PR [#477](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/477).
+
+
+## 2026-12-12 — Public issue #120 local-search cancellation integration
+
+- Continued the selected-folder security work on draft PR #615 from current main. Ported the cancellation-aware native folder-picker waiter from the older #610 branch into `local_search::find_local_files`, avoiding a separate stale-branch dependency.
+- The source-order guard now requires task registration, selected-folder capability preflight, native picker, cancellation-aware wait, cancellation check, a fresh post-picker capability snapshot, and a second preflight before directory traversal.
+- Implementation commits: `f79e9712ef4e5f50a05ba27a2016fbe1bd2ac991` and `959405419b9e946556c84cfa9bde6dfa31cdeae2`.
+- On the latter exact head, Native IPC policy-manifest parity, SBOM and security-sensitive change watch passed; full CI, CodeQL, Android, filesystem handle-race and installer-size checks were in progress. Exact-head verification restarts after this register update.
+- This remains a static source-order guard plus automated build/test work, not installed Tauri runtime or OS picker evidence. Issue #120 remains open for the full command-level authorization/consent/receipt matrix, alternate IPC paths and updater receipt integration.
