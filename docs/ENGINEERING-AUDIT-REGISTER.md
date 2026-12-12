@@ -1800,3 +1800,13 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 - The updater installation path still calls the frontend updater plugin directly. A native pre-mutation receipt reservation and metadata-only outcome receipt for install/relaunch have not been implemented; do not count this as updater receipt closure.
 - Public issue #120 remains open. The exact-head #615 automated run must pass after this addition; Android runner dependency resolution previously failed because Maven Central returned HTTP 429, and that job was retried. Installed-device behavior and full command-by-command denial-before-side-effect coverage remain outstanding.
 - Live baseline correction for this reconciliation: Public `main` is `621e124c3b7e198986da5db99bf4591462e06882`; Enterprise `main` is `e45f7816e6780492ac6147f8ae0df13d054e4a8c`. Earlier entries referencing Public `6df725d...` or Enterprise `c2f0757...` describe older snapshots, not today's live heads.
+
+
+## 2026-12-12 — #610/#615 reconciliation: unique Public changes ported
+
+- Reviewed older draft PR #610 against current-main draft PR #615. Ported the manual-only updater behavior and its stronger plugin-surface source guard/mapping into #615; no duplicate app IPC command was introduced.
+- Ported the unique history-listing offload from #610: `list_task_history` now delegates SQLite/keyring/migration/retention work to a blocking worker while retaining metadata-only receipt reservation inside that worker.
+- Ported AST-based duplicate-literal-key detection into `scripts/check_sensitive_command_receipts.py` and added `scripts/test_sensitive_command_receipts.py` so duplicate policy keys cannot be silently overwritten.
+- Updated `scripts/check_native_command_security_map.py` and its tests to require the history worker/receipt boundary. These checks are static guards; platform runtime and crash-atomicity evidence remain outstanding.
+- #615 now includes these unique changes plus the fresh-main selected-folder cancellation/capability/receipt hardening. #610 remains open as a stale-base comparison source until the fresh #615 exact-head CI completes and all remaining unique diffs are reconciled; do not merge both branches.
+- Public issue #120 remains open for the full per-command authorization/consent/receipt matrix, updater install/relaunch receipt boundary, alternate IPC paths and installed-device verification.
