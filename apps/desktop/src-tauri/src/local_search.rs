@@ -650,6 +650,7 @@ fn read_bounded_with_cancellation(
 }
 
 /// Test/helper compatibility wrapper for synchronous callers that do not cancel.
+#[cfg(test)]
 fn read_bounded(
     root: &Path,
     path: &Path,
