@@ -4,11 +4,35 @@
 This is a source-wiring guard, not proof that a receipt is cryptographically
 anchored or that every command's authorization policy is correct.
 """
+import ast
 from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
 TAURI = ROOT / "apps/desktop/src-tauri/src"
+
+
+def duplicate_literal_dict_keys(source: str) -> list[tuple[object, int, int]]:
+    """Find duplicate literal keys before Python silently overwrites them."""
+    tree = ast.parse(source)
+    duplicates: list[tuple[object, int, int]] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Dict):
+            continue
+        seen: dict[object, int] = {}
+        for key in node.keys:
+            if key is None:
+                continue
+            try:
+                value = ast.literal_eval(key)
+                hash(value)
+            except (ValueError, TypeError, SyntaxError):
+                continue
+            if value in seen:
+                duplicates.append((value, seen[value], key.lineno))
+            else:
+                seen[value] = key.lineno
+    return duplicates
 
 
 def function_body(relative_path: str, name: str) -> str:
@@ -233,10 +257,13 @@ REQUIRED_ORDERED_MARKERS = {
         "if !is_enabled(&db)?",
     ),
     ("history.rs", "list_task_history"): (
-        "settings_read_only(&app)?",
+        "spawn_blocking(move || list_task_history_blocking(&app))",
+    ),
+    ("history.rs", "list_task_history_blocking"): (
+        "settings_read_only(app)?",
         "if !settings.enabled",
         "with_local_state_receipt(",
-        "let db = open(&app)?",
+        "let db = open(app)?",
         "migrate_plaintext_rows(&db, &key)?",
         "DELETE FROM task_history WHERE created_at < ?1",
         "list_secure(&db, &key)?",
@@ -443,6 +470,9 @@ def require_ordered_markers(
 
 
 def main() -> None:
+    duplicates = duplicate_literal_dict_keys(Path(__file__).read_text(encoding="utf-8"))
+    if duplicates:
+        raise SystemExit(f"duplicate literal keys in receipt policy configuration: {duplicates}")
     for (path, name), markers in REQUIRED_MARKERS.items():
         body = function_body(path, name)
         missing = [marker for marker in markers if marker not in body]
