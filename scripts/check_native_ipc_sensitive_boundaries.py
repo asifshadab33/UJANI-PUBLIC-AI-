@@ -10,80 +10,100 @@ from __future__ import annotations
 from pathlib import Path
 import re
 
+from check_native_command_security_map import (
+    find_matching_delimiter,
+    rust_function_body,
+    strip_rust_noncode,
+)
+
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "apps/desktop/src-tauri/src/lib.rs"
 FOLDER_SOURCE = ROOT / "apps/desktop/src-tauri/src/folder_import.rs"
 HISTORY_SOURCE = ROOT / "apps/desktop/src-tauri/src/history.rs"
+LOCAL_SEARCH_SOURCE = ROOT / "apps/desktop/src-tauri/src/local_search.rs"
+
+
+def function_signature(source: str, name: str) -> str:
+    """Return a Rust function signature, using masked syntax to locate its body."""
+    masked = strip_rust_noncode(source)
+    match = re.search(
+        rf"\bfn\s+{re.escape(name)}\s*(?:<[^()]*>)?\s*\(",
+        masked,
+    )
+    if not match:
+        raise ValueError(f"native function {name} is missing")
+    opening_paren = masked.find("(", match.start())
+    closing_paren = find_matching_delimiter(masked, opening_paren, "(", ")")
+    opening_brace = masked.find("{", closing_paren + 1)
+    if opening_brace < 0:
+        raise ValueError(f"native function {name} has no body")
+    return source[match.start():opening_brace]
 
 
 def command_body(source: str, name: str) -> str:
-    marker = f"async fn {name}("
-    start = source.find(marker)
-    if start < 0:
-        raise ValueError(f"native command {name} is missing")
-    end = source.find("\n#[tauri::command]", start)
-    if end < 0:
-        end = len(source)
-    return source[start:end]
+    """Extract the actual body of a native async command, ignoring comments and strings."""
+    return rust_function_body(source, name)
 
 
 def sync_command_body(source: str, name: str) -> str:
-    marker = f"fn {name}("
-    start = source.find(marker)
-    if start < 0:
-        raise ValueError(f"native command {name} is missing")
-    end = source.find("\n#[tauri::command]", start)
-    if end < 0:
-        end = len(source)
-    return source[start:end]
+    """Extract the actual body of a synchronous native command."""
+    return rust_function_body(source, name)
 
 
 def module_command_body(source: str, name: str) -> str:
-    """Extract a command body from a secondary native module for source-order checks."""
-    markers = (f"async fn {name}(", f"fn {name}(")
-    starts = [position for marker in markers if (position := source.find(marker)) >= 0]
-    if not starts:
-        raise ValueError(f"native command {name} is missing from its module")
-    start = min(starts)
-    end = source.find("\n#[tauri::command]", start)
-    if end < 0:
-        end = source.find("\n#[cfg(test)]", start)
-    if end < 0:
-        end = len(source)
-    return source[start:end]
+    """Extract a command body from a secondary native module."""
+    return rust_function_body(source, name)
 
 
 def async_function_body(source: str, name: str) -> str:
-    marker = f"async fn {name}"
-    start = source.find(marker)
-    if start < 0:
-        raise ValueError(f"async helper {name} is missing")
-    signature_end = source.find("(", start)
-    if signature_end < 0:
-        raise ValueError(f"could not find async helper signature: {name}")
-    end = source.find("\n}\n", signature_end)
-    if end < 0:
-        raise ValueError(f"could not bound async helper {name}")
-    return source[start : end + 3]
+    """Extract an async helper's balanced Rust body, not its first nested block."""
+    return rust_function_body(source, name)
+
+
+def generic_function_body(source: str, name: str) -> str:
+    """Extract a generic Rust helper using balanced syntax-aware delimiters."""
+    return rust_function_body(source, name)
 
 
 def require_order(name: str, body: str, markers: tuple[str, ...]) -> None:
-    positions = []
+    # Search from the previous match so repeated preflight operations (before
+    # and after the user-visible picker) must use distinct sequential occurrences.
+    cursor = 0
     for marker in markers:
-        position = body.find(marker)
+        position = body.find(marker, cursor)
         if position < 0:
-            raise ValueError(f"{name}: required security gate is missing: {marker}")
-        positions.append(position)
-    if positions != sorted(positions) or len(set(positions)) != len(positions):
-        raise ValueError(f"{name}: security gates are not in the required order: {markers}")
+            raise ValueError(
+                f"{name}: required security gate is missing or out of order after offset {cursor}: {marker}"
+            )
+        cursor = position + len(marker)
 
 
-def check_source(source: str, folder_source: str, history_source: str) -> None:
+def check_source(source: str, folder_source: str, history_source: str, local_search_source: str) -> None:
     picker = async_function_body(source, "await_selected_folder_picker")
     require_order(
         "await_selected_folder_picker",
         picker,
         ("tokio::select! {", "biased;", "_ = token.cancelled()", "result = picker"),
+    )
+
+    # Local search must not leave the IPC task waiting on a blocking native
+    # picker after cancellation. Revalidate the selected-folder scope before
+    # the first directory traversal as well.
+    local_search = command_body(local_search_source, "find_local_files")
+    require_order(
+        "find_local_files",
+        local_search,
+        (
+            "register_active_task(",
+            "get_selected_folder_capability_snapshot_for_task(&token).await",
+            "run_selected_folder_preflight(",
+            "blocking_pick_folder()",
+            "super::await_selected_folder_picker(",
+            "if token.is_cancelled()",
+            "get_selected_folder_capability_snapshot_for_task(&token).await",
+            "run_selected_folder_preflight(",
+            "collect_candidates(",
+        ),
     )
 
     task_limiter = async_function_body(source, "await_task_with_limits")
@@ -193,25 +213,66 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
     )
 
     folder = command_body(folder_source, "process_selected_folder")
-    signature = folder.split(") ->", 1)[0]
+    signature = function_signature(folder_source, "process_selected_folder")
     if "path:" in signature or "folder_path" in signature:
         raise ValueError(
             "process_selected_folder: webview-supplied filesystem paths are forbidden"
         )
+    if "ollama::is_available(" in folder:
+        raise ValueError(
+            "process_selected_folder: use the bounded capability snapshot, not a second Ollama health probe"
+        )
+    helper_call = "folder_import_capability_snapshot(&operation_token, &operation_model).await?;"
+    if folder.count(helper_call) != 2:
+        raise ValueError(
+            "process_selected_folder: initial managed and post-picker snapshots must use the model-aware helper"
+        )
+
+    helper_marker = "async fn folder_import_capability_snapshot("
+    helper_start = folder_source.find(helper_marker)
+    if helper_start < 0:
+        raise ValueError("folder_import_capability_snapshot helper is missing")
+    helper_end = folder_source.find("\n}\n", helper_start)
+    if helper_end < 0:
+        raise ValueError("could not bound folder_import_capability_snapshot helper")
+    helper = folder_source[helper_start : helper_end + 3]
+    require_order(
+        "folder_import_capability_snapshot",
+        helper,
+        (
+            "folder_import_needs_model_runtime(model)",
+            "get_capability_snapshot_for_task(token).await",
+            "get_selected_folder_capability_snapshot_for_task(token).await",
+        ),
+    )
+
     require_order(
         "process_selected_folder",
         folder,
         (
             "validate_optional_model_identifier(",
             "register_active_task(",
-            "get_capability_snapshot_for_task(",
-            "require_local_operation(",
-            "blocking_pick_folder(",
-            "fresh_capability_snapshot",
-            "run_folder_read_preflight(",
-            "collect_selected_folder(",
+            "get_selected_folder_capability_snapshot_for_task(&task_token).await?;",
+            'require_local_operation(&capability_snapshot, "file.import.selected", &mode)?;',
+            'require_local_operation(&capability_snapshot, "file.analyze_text", &mode)?;',
             "local_receipt_context(",
             "run_managed_task_registered(",
+            helper_call,
+            "blocking_pick_folder(",
+            helper_call,
+            "run_folder_read_preflight(",
+            "collect_selected_folder(",
+        ),
+    )
+
+    folder_read_gate = generic_function_body(folder_source, "run_folder_read_preflight")
+    require_order(
+        "run_folder_read_preflight",
+        folder_read_gate,
+        (
+            '"file.import.selected"',
+            '"file.analyze_text"',
+            "start_read()",
         ),
     )
 
@@ -302,18 +363,28 @@ def check_source(source: str, folder_source: str, history_source: str) -> None:
         ),
     )
 
-    # History listing can create the database, migrate legacy rows and prune
-    # expired entries. Probe settings read-only first, then reserve the receipt
-    # before the first mutating open().
+    # The async IPC command is deliberately thin. SQLite/keyring access,
+    # bounded legacy migration and retention cleanup run in a blocking worker.
+    # The receipt remains inside that worker before the first mutating open().
     history_list = module_command_body(history_source, "list_task_history")
     require_order(
         "list_task_history",
         history_list,
         (
-            "settings_read_only(&app)?",
+            "tauri::async_runtime::spawn_blocking(move || list_task_history_blocking(&app))",
+            ".await",
+            ".map_err(",
+        ),
+    )
+    history_worker = module_command_body(history_source, "list_task_history_blocking")
+    require_order(
+        "list_task_history_blocking",
+        history_worker,
+        (
+            "settings_read_only(app)?",
             "if !settings.enabled",
             "crate::with_local_state_receipt(",
-            "let db = open(&app)?;",
+            "let db = open(app)?;",
             "if !is_enabled(&db)?",
             "let key = history_key(&db)?;",
             "migrate_plaintext_rows(&db, &key)?;",
@@ -388,6 +459,7 @@ def main() -> int:
             SOURCE.read_text(encoding="utf-8"),
             FOLDER_SOURCE.read_text(encoding="utf-8"),
             HISTORY_SOURCE.read_text(encoding="utf-8"),
+            LOCAL_SEARCH_SOURCE.read_text(encoding="utf-8"),
         )
     except (OSError, ValueError) as error:
         print(f"Native IPC sensitive-boundary guard failed: {error}")

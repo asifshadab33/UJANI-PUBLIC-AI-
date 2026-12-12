@@ -35,12 +35,44 @@ fn run_folder_read_preflight<T>(
     crate::ensure_task_not_cancelled(token)?;
     let snapshot = snapshot?;
     crate::ensure_task_not_cancelled(token)?;
+    crate::require_local_operation(snapshot, "file.import.selected", mode)?;
     crate::require_local_operation(snapshot, "file.analyze_text", mode)?;
     if ollama_available {
         crate::require_local_operation(snapshot, "document.summarize", mode)?;
     }
     crate::ensure_task_not_cancelled(token)?;
     Ok(start_read())
+}
+
+fn folder_import_needs_model_runtime(model: &str) -> bool {
+    !model.trim().is_empty()
+}
+
+/// Read Ollama availability from the already validated capability snapshot.
+/// Missing, duplicate or non-Available evidence never enables summarization.
+fn local_ollama_available(snapshot: &crate::CapabilitySnapshot) -> bool {
+    let mut matching = snapshot
+        .capabilities
+        .iter()
+        .filter(|capability| capability.id == "ollama.local");
+    matches!(
+        (matching.next(), matching.next()),
+        (Some(capability), None)
+            if capability.state == ujani_core::capability::CapabilityState::Available
+    )
+}
+
+/// Analysis-only folder imports use the OS-only capability probe. A model-backed
+/// request uses the bounded full snapshot, avoiding a second Ollama health request.
+async fn folder_import_capability_snapshot(
+    token: &CancellationToken,
+    model: &str,
+) -> Result<crate::CapabilitySnapshot, String> {
+    if folder_import_needs_model_runtime(model) {
+        crate::get_capability_snapshot_for_task(token).await
+    } else {
+        crate::get_selected_folder_capability_snapshot_for_task(token).await
+    }
 }
 
 /// Returns whether a direct-child path has an extension accepted by folder import.
@@ -146,117 +178,40 @@ pub async fn process_selected_folder(
     if mode != "fortress" && mode != "smart" {
         return Err("Folder processing is local-only. Select Fortress or Smart.".into());
     }
-    // Reject malformed model metadata before task registration, the OS picker,
-    // capability discovery or any selected-folder file read.
     validate_optional_model_identifier(&model)?;
 
-    // Reserve the task ID before capability probes, opening the OS picker, or reading
-    // selected files. Duplicate/invalid IDs must be rejected before those side effects.
     let registration = crate::register_active_task(&control, &task_id)?;
     let task_token = registration.token.clone();
     crate::ensure_task_not_cancelled(&task_token)?;
 
-    // Require a live CPU plan before opening the native picker. If a local model
-    // is available and requested, preflight the model-backed summary as well.
-    let capability_snapshot = crate::get_capability_snapshot_for_task(&task_token).await?;
+    // Check the dedicated folder-import and analysis capabilities using the
+    // bounded OS-only snapshot. This keeps analysis-only use independent of Ollama.
+    let capability_snapshot =
+        crate::get_selected_folder_capability_snapshot_for_task(&task_token).await?;
     crate::ensure_task_not_cancelled(&task_token)?;
+    crate::require_local_operation(&capability_snapshot, "file.import.selected", &mode)?;
     crate::require_local_operation(&capability_snapshot, "file.analyze_text", &mode)?;
-    let ollama_available = if model.trim().is_empty() {
-        false
-    } else {
-        crate::await_task_with_limits(
-            &task_token,
-            Duration::from_secs(4),
-            "Local Ollama availability check exceeded its 4-second time budget.",
-            async { Ok(crate::ollama::is_available().await) },
-        ).await?
-    };
-    crate::ensure_task_not_cancelled(&task_token)?;
-    if ollama_available {
-        crate::require_local_operation(
-            &capability_snapshot,
-            "document.summarize",
-            &mode,
-        )?;
-    }
-    // Capability/model preflight can yield while the user cancels the task.
-    // Re-check immediately before opening the native picker so a cancelled
-    // operation cannot initiate another user-visible side effect.
-    crate::ensure_task_not_cancelled(&task_token)?;
 
-    // Keep the native folder picker and all path handling in Rust. The webview
-    // never supplies a filesystem path or receives a persistent directory grant.
-    let picker_app = app.clone();
-    let picker_token = task_token.clone();
-    let picker = tauri::async_runtime::spawn_blocking(move || -> Result<Option<std::path::PathBuf>, String> {
-        crate::ensure_task_not_cancelled(&picker_token)?;
-        let Some(folder) = picker_app.dialog().file().blocking_pick_folder() else {
-            return Ok(None);
-        };
-        let path = folder
-            .into_path()
-            .map_err(|_| "The selected folder path is not a local filesystem path.".to_string())?;
-        Ok(Some(path))
-    });
-    let selected = crate::await_selected_folder_picker(
-        &task_token,
-        picker,
-        "Folder import cancelled by user.",
-        "Folder selection worker failed",
-    )
-    .await??;
-
-    let Some(folder) = selected else {
-        return Ok(FolderImportResult {
-            cancelled: true,
-            files: Vec::new(),
-            total_bytes: 0,
-            skipped_file_count: 0,
-            skipped_file_names: Vec::new(),
-        });
-    };
-
-    // Capabilities may change while the user is deciding which folder to share.
-    // Re-check after selection and before traversal so stale preflight cannot read files.
-    let fresh_capability_snapshot =
-        crate::get_capability_snapshot_for_task(&task_token).await?;
-    let collect_token = task_token.clone();
-    let selected_folder_read = run_folder_read_preflight(
-        &task_token,
-        Ok(&fresh_capability_snapshot),
-        &mode,
-        ollama_available,
-        move || {
-            tauri::async_runtime::spawn_blocking(move || {
-                collect_selected_folder(&folder, &collect_token)
-            })
-        },
-    )?;
-    let collected = selected_folder_read
-        .await
-        .map_err(|error| format!("Selected-folder read worker failed: {error}"))??;
-    let files = collected.files;
-    let skipped_file_count = collected.skipped_file_count;
-    let skipped_file_names = collected.skipped_file_names;
-
-    // Receipts intentionally contain operational metadata only. Never hash or
-    // record selected paths, filenames or document bytes: even a digest can leak
-    // equality/linkability for private or low-entropy documents.
+    // Construct metadata-only receipt intent now; the managed runner reserves
+    // durable receipt capacity before any model-runtime probe, picker or file read.
     let receipt_model = if model.trim().is_empty() {
         "analysis-only"
     } else {
         model.as_str()
     };
-    let receipt_fields =
-        folder_import_receipt_fields(&mode, &model, &files, skipped_file_count);
+    let receipt_fields = folder_import_receipt_fields(&mode, &model, &[], 0);
     let receipt_field_refs: Vec<&[u8]> =
         receipt_fields.iter().map(Vec::as_slice).collect();
-    crate::ensure_task_not_cancelled(&task_token)?;
     let receipt = crate::local_receipt_context(
         "folder.import",
         receipt_model,
         &receipt_field_refs,
     )?;
+
+    let picker_app = app.clone();
+    let operation_token = task_token.clone();
+    let operation_mode = mode.clone();
+    let operation_model = model.clone();
 
     crate::run_managed_task_registered(
         app,
@@ -265,18 +220,99 @@ pub async fn process_selected_folder(
         receipt,
         ujani_core::NetworkActivity::unknown(),
         async move {
+            // The runner has now admitted capacity and reserved the receipt slot.
+            // Only a requested model triggers the bounded full runtime snapshot.
+            let capability_snapshot =
+                folder_import_capability_snapshot(&operation_token, &operation_model).await?;
+            crate::ensure_task_not_cancelled(&operation_token)?;
+            crate::require_local_operation(
+                &capability_snapshot,
+                "file.import.selected",
+                &operation_mode,
+            )?;
+            crate::require_local_operation(
+                &capability_snapshot,
+                "file.analyze_text",
+                &operation_mode,
+            )?;
+            let ollama_available = local_ollama_available(&capability_snapshot);
+            if ollama_available {
+                crate::require_local_operation(
+                    &capability_snapshot,
+                    "document.summarize",
+                    &operation_mode,
+                )?;
+            }
+            crate::ensure_task_not_cancelled(&operation_token)?;
+
+            // Native picker only after receipt reservation and all requested
+            // local-operation checks. No webview-supplied path is accepted.
+            let picker_token = operation_token.clone();
+            let picker = tauri::async_runtime::spawn_blocking(move || -> Result<Option<std::path::PathBuf>, String> {
+                crate::ensure_task_not_cancelled(&picker_token)?;
+                let Some(folder) = picker_app.dialog().file().blocking_pick_folder() else {
+                    return Ok(None);
+                };
+                let path = folder
+                    .into_path()
+                    .map_err(|_| "The selected folder path is not a local filesystem path.".to_string())?;
+                Ok(Some(path))
+            });
+            let selected = crate::await_selected_folder_picker(
+                &operation_token,
+                picker,
+                "Folder import cancelled by user.",
+                "Folder selection worker failed",
+            )
+            .await??;
+
+            let Some(folder) = selected else {
+                return Ok(FolderImportResult {
+                    cancelled: true,
+                    files: Vec::new(),
+                    total_bytes: 0,
+                    skipped_file_count: 0,
+                    skipped_file_names: Vec::new(),
+                });
+            };
+
+            // Refresh the same model-aware capability view after the user selects
+            // a folder. A stale or revoked capability must stop before traversal.
+            let fresh_capability_snapshot =
+                folder_import_capability_snapshot(&operation_token, &operation_model).await?;
+            crate::ensure_task_not_cancelled(&operation_token)?;
+            let fresh_ollama_available = local_ollama_available(&fresh_capability_snapshot);
+            let collect_token = operation_token.clone();
+            let selected_folder_read = run_folder_read_preflight(
+                &operation_token,
+                Ok(&fresh_capability_snapshot),
+                &operation_mode,
+                fresh_ollama_available,
+                move || {
+                    tauri::async_runtime::spawn_blocking(move || {
+                        collect_selected_folder(&folder, &collect_token)
+                    })
+                },
+            )?;
+            let collected = selected_folder_read
+                .await
+                .map_err(|error| format!("Selected-folder read worker failed: {error}"))??;
+            let files = collected.files;
+            let skipped_file_count = collected.skipped_file_count;
+            let skipped_file_names = collected.skipped_file_names;
             let total_bytes = files.iter().map(|file| file.size_bytes).sum();
             let mut results = Vec::with_capacity(files.len());
 
             for file in files {
+                crate::ensure_task_not_cancelled(&operation_token)?;
                 let analysis =
                     crate::task_engine::LocalTaskEngine::analyze_text(&file.name, &file.content)?;
-                let (summary, note) = if ollama_available {
+                let (summary, note) = if fresh_ollama_available {
                     match crate::task_engine::LocalTaskEngine::process_document(
                         file.name.clone(),
                         file.content,
-                        mode.clone(),
-                        model.clone(),
+                        operation_mode.clone(),
+                        operation_model.clone(),
                         None,
                         |_, _| {},
                     )
@@ -424,7 +460,8 @@ fn collect_selected_folder_with_budget(
 mod tests {
     use super::{
         collect_selected_folder, collect_selected_folder_with_budget,
-        validate_optional_model_identifier, MAX_FILE_BYTES, MAX_TOTAL_BYTES,
+        folder_import_needs_model_runtime, validate_optional_model_identifier, MAX_FILE_BYTES,
+        MAX_TOTAL_BYTES,
     };
     #[cfg(unix)]
     use super::MAX_REPORTED_SKIPPED_FILE_NAMES;
@@ -531,6 +568,41 @@ mod tests {
             "skipped-file count must bind the receipt shape"
         );
     }
+    #[test]
+    fn analysis_only_folder_import_does_not_require_model_runtime() {
+        assert!(!folder_import_needs_model_runtime(""));
+        assert!(!folder_import_needs_model_runtime("   "));
+        assert!(folder_import_needs_model_runtime("qwen2.5:1.5b"));
+    }
+
+    #[test]
+    fn folder_import_uses_only_an_available_ollama_capability_from_its_snapshot() {
+        let mut snapshot = crate::selected_folder_capability_snapshot(4096, true, false);
+        assert!(!super::local_ollama_available(&snapshot));
+
+        snapshot.capabilities.push(ujani_core::capability::CapabilityRecord {
+            id: "ollama.local".into(),
+            category: "model_runtime".into(),
+            state: ujani_core::capability::CapabilityState::Unavailable,
+            source: "test loopback health check".into(),
+            detail: "Ollama is not detected".into(),
+        });
+        assert!(!super::local_ollama_available(&snapshot));
+
+        snapshot.capabilities.last_mut().unwrap().state =
+            ujani_core::capability::CapabilityState::Available;
+        assert!(super::local_ollama_available(&snapshot));
+
+        snapshot.capabilities.push(ujani_core::capability::CapabilityRecord {
+            id: "ollama.local".into(),
+            category: "model_runtime".into(),
+            state: ujani_core::capability::CapabilityState::Available,
+            source: "duplicate test capability".into(),
+            detail: "Conflicting duplicate must fail closed".into(),
+        });
+        assert!(!super::local_ollama_available(&snapshot));
+    }
+
     #[test]
     fn optional_model_identifier_allows_analysis_only_and_valid_models() {
         assert!(validate_optional_model_identifier("").is_ok());

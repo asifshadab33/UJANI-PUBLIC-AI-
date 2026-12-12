@@ -17,6 +17,19 @@ This is a first-layer origin/command-coverage boundary, not proof of per-operati
 
 The current `ujani_invoke_handler!` registration contains **45 statically named command entries**, plus a feature-supplied peer-command expansion. The main native source also contains 24 directly annotated command functions; module-level commands are registered by qualified module path. The inventory must be refreshed whenever the handler or command modules change.
 
+
+## Tauri plugin invocation surfaces outside the app command registry
+
+The following APIs are exposed through Tauri plugin capability files rather than the 45-command UJANI handler inventory. They are separate permission-gated invocation surfaces and must not be assumed covered merely because the app-command manifest is complete.
+
+| Plugin surface | Capability grant | Caller / effect | Consent and receipt status |
+|---|---|---|---|
+| Updater | `updater:default` in `apps/desktop/src-tauri/capabilities/desktop-updater.json` (desktop only) | `apps/desktop/src/UpdateNotice.tsx`; `check()` contacts the configured update endpoint; `downloadAndInstall()` downloads and installs the signed update. | Update metadata checks are user-initiated from Updates & releases only. Installation remains a separate explicit Install and restart action. The updater plugin path is not yet integrated with the local execution-receipt ledger; this remains an issue #120 acceptance gap. |
+| Process restart | `process:allow-restart` in `apps/desktop/src-tauri/capabilities/default.json` | `UpdateNotice.tsx` calls `relaunch()` only after a successful explicit update installation; no shell or arbitrary process execution is exposed. | Inherits the explicit update-install action. A dedicated updater/install receipt boundary is still required. |
+
+A static regression guard requires exactly one updater metadata-check call site, reachable through the explicit user-action event, rejects startup checks, and preserves the separate install click. This is source-level CI evidence only; it does not replace Tauri runtime permission tests, signed-update device testing or receipt integration.
+
+
 ## Registered command inventory
 
 | Area | Registered command |
@@ -202,3 +215,45 @@ The following entries record the current source behavior on the Public #592 work
 - `cancel_active_task` delegates identifier validation and cancellation state changes to `request_task_cancellation`. It now routes its progress acknowledgement through `acknowledge_accepted_cancellation`, which invokes the event-emission closure only when the cancellation was actually accepted.
 - Added Rust regressions proving rejected/unknown cancellation emits zero acknowledgements and accepted cancellation emits exactly one.
 - This closes a narrow IPC feedback-integrity gap: the UI cannot be told that an unaccepted cancellation was accepted. It does not prove renderer invocation authorization, event delivery, or cancellation of an OS-level operation; those remain runtime/device validation items under issue #120.
+
+
+## 2026-12-11 — selected-folder import authorization and receipt order
+
+- Added the internal trusted local task operation `file.import.selected`. This is **not** a new Tauri IPC command and does not change the 45-command inventory count.
+- The native `folder_import::process_selected_folder` handler now requires both `file.import.selected` and `file.analyze_text` before showing the native picker. It repeats both checks against a fresh capability snapshot after selection and before the lazy filesystem-read callback.
+- The selected-folder flow is routed through the managed task/receipt path so receipt capacity is reserved before the picker and selected-folder read. Receipt input metadata excludes paths, filenames and document bytes.
+- Static CI guards require the pre-picker and post-picker operation checks and ensure receipt reservation occurs before the managed future starts. This is source-order regression evidence, not a Tauri runtime authorization proof, filesystem isolation guarantee or installed-device test.
+- Tracked in draft PR #615 and Public issue #120. Exact-head full CI is pending; keep the issue open until command-by-command authorization and runtime denial tests are complete.
+
+
+### 2026-12-11 model-aware selected-folder capability refinement — PR #615
+
+- The initial pre-picker check uses the bounded OS-only selected-folder capability snapshot and requires both `file.import.selected` and `file.analyze_text`. Analysis-only use therefore does not contact or depend on Ollama.
+- If the user requested a model, the full bounded capability snapshot is obtained only inside the managed task, after capacity admission and durable receipt reservation. Ollama availability is derived from that same snapshot; there is no second independent health request or contradictory availability result.
+- Missing, duplicate or non-Available `ollama.local` evidence never enables summarization. When the runtime is available, `document.summarize` is required before the native picker.
+- After folder selection, the same model-aware snapshot strategy runs again. The dedicated import and analysis capabilities are checked again immediately before the lazy no-follow filesystem traversal; summarization is enabled only if the refreshed snapshot still reports exactly one available Ollama runtime.
+- The native command accepts no webview-supplied path. The metadata-only receipt intent excludes paths, filenames and document bytes. This remains source/CI evidence, not proof of renderer invocation denial or installed-device behavior.
+
+
+## 2026-12-12 — updater network checks are user initiated
+
+- Removed the automatic update metadata request from `UpdateNotice` component mount. The component now only subscribes to the explicit `ujani-check-updates` event dispatched by the Updates & releases launcher; the request to the updater feed begins only after that user action.
+- Added `scripts/test_updater_manual_only.py`, exercised by the existing Python unittest discovery step in CI, to guard against reintroducing a mount-triggered update check.
+- This reduces unsolicited network activity and preserves the local-first expectation. It does **not** complete updater receipt integration: `downloadAndInstall` still uses the frontend updater plugin directly, and there is not yet a native receipt-reservation/metadata-outcome boundary covering update installation and restart outcomes. Keep issue #120 open for that work and for runtime invocation tests.
+- No new native IPC command was added; the command inventory count is unchanged.
+
+
+## 2026-12-12 — history listing worker and receipt-policy integrity
+
+- `history::list_task_history` is now a thin async IPC boundary. SQLite/keyring access, bounded legacy-row migration and retention cleanup execute in `spawn_blocking` via `list_task_history_blocking`, rather than on an async runtime worker.
+- The worker retains the existing metadata-only `history.entry.list` receipt before opening the mutating database path; output metadata contains only the resulting entry count.
+- The static command-security guard now requires the async-to-blocking-worker delegation and checks the receipt/migration/retention/read order inside the worker. A regression rejects moving the database work back into the async handler.
+- The sensitive receipt checker now uses Python AST inspection to reject duplicate literal dictionary keys in its policy configuration, with a self-test for duplicate detection and checker self-consistency.
+- These are source and CI regression protections, not proof of cross-platform credential-vault behavior, crash-atomic receipt/database commits, or cancellation of an already-running blocking operation. Issue #120 remains open.
+
+
+### 2026-12-12 — PDF and local-search cancellation regression guards
+
+- The source-security checker now requires `local_search::find_local_files` to pass through the cancellation-aware selected-folder picker waiter after preflight.
+- It also requires `process_selected_pdf` to register the task token before the bounded 30-second decoder wait, passing the token into the off-thread decoder wrapper.
+- These are static source-order guards, not evidence of OS-level sandboxing or installed-device cancellation behavior.

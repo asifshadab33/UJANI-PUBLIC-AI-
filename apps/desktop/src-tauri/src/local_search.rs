@@ -190,7 +190,13 @@ pub async fn find_local_files(
             Ok(Some(path))
         }),
     )?;
-    let selected = selected.await.map_err(|e| format!("Folder picker failed: {e}"))??;
+    let selected = super::await_selected_folder_picker(
+        &token,
+        selected,
+        "File search cancelled by user.",
+        "Folder picker failed",
+    )
+    .await??;
 
     if token.is_cancelled() {
         return Err("File search cancelled by user.".into());

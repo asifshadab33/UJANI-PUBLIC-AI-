@@ -4,11 +4,35 @@
 This is a source-wiring guard, not proof that a receipt is cryptographically
 anchored or that every command's authorization policy is correct.
 """
+import ast
 from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
 TAURI = ROOT / "apps/desktop/src-tauri/src"
+
+
+def duplicate_literal_dict_keys(source: str) -> list[tuple[object, int, int]]:
+    """Find duplicate literal keys before Python silently overwrites them."""
+    tree = ast.parse(source)
+    duplicates: list[tuple[object, int, int]] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Dict):
+            continue
+        seen: dict[object, int] = {}
+        for key in node.keys:
+            if key is None:
+                continue
+            try:
+                value = ast.literal_eval(key)
+                hash(value)
+            except (ValueError, TypeError, SyntaxError):
+                continue
+            if value in seen:
+                duplicates.append((value, seen[value], key.lineno))
+            else:
+                seen[value] = key.lineno
+    return duplicates
 
 
 def function_body(relative_path: str, name: str) -> str:
@@ -107,9 +131,19 @@ REQUIRED_POLICY_MARKERS = {
     ),
     ("folder_import.rs", "process_selected_folder"): (
         "validate_optional_model_identifier(&model)?;",
-        "require_local_operation(",
-        '"file.analyze_text"',
-        '"document.summarize"',
+        "crate::register_active_task(&control, &task_id)?;",
+        "crate::get_selected_folder_capability_snapshot_for_task(&task_token).await?;",
+        "crate::require_local_operation(&capability_snapshot, \"file.import.selected\", &mode)?;",
+        "crate::require_local_operation(&capability_snapshot, \"file.analyze_text\", &mode)?;",
+        "folder_import_capability_snapshot(&operation_token, &operation_model).await?",
+        "local_ollama_available(&capability_snapshot)",
+        "crate::local_receipt_context(",
+        "crate::run_managed_task_registered(",
+        "blocking_pick_folder()",
+        "folder_import_capability_snapshot(&operation_token, &operation_model).await?",
+        "local_ollama_available(&fresh_capability_snapshot)",
+        "run_folder_read_preflight(",
+        "collect_selected_folder(&folder, &collect_token)",
     ),
     ("local_search.rs", "find_local_files"): (
         "register_active_task",
@@ -223,10 +257,13 @@ REQUIRED_ORDERED_MARKERS = {
         "if !is_enabled(&db)?",
     ),
     ("history.rs", "list_task_history"): (
-        "settings_read_only(&app)?",
+        "spawn_blocking(move || list_task_history_blocking(&app))",
+    ),
+    ("history.rs", "list_task_history_blocking"): (
+        "settings_read_only(app)?",
         "if !settings.enabled",
         "with_local_state_receipt(",
-        "let db = open(&app)?",
+        "let db = open(app)?",
         "migrate_plaintext_rows(&db, &key)?",
         "DELETE FROM task_history WHERE created_at < ?1",
         "list_secure(&db, &key)?",
@@ -307,17 +344,24 @@ REQUIRED_ORDERED_MARKERS = {
     ("folder_import.rs", "process_selected_folder"): (
         "validate_optional_model_identifier(&model)?;",
         "crate::register_active_task(&control, &task_id)?;",
-        "crate::get_capability_snapshot_for_task(&task_token).await?;",
+        "crate::get_selected_folder_capability_snapshot_for_task(&task_token).await?;",
         "crate::ensure_task_not_cancelled(&task_token)?;",
-        "crate::await_task_with_limits(",
-        "crate::ollama::is_available().await",
-        "crate::ensure_task_not_cancelled(&task_token)?;",
-        "let picker_token = task_token.clone();",
+        'crate::require_local_operation(&capability_snapshot, "file.import.selected", &mode)?;',
+        'crate::require_local_operation(&capability_snapshot, "file.analyze_text", &mode)?;',
+        "crate::local_receipt_context(",
+        "crate::run_managed_task_registered(",
+        "folder_import_capability_snapshot(&operation_token, &operation_model).await?;",
+        "crate::ensure_task_not_cancelled(&operation_token)?;",
+        'crate::require_local_operation( &capability_snapshot, "file.import.selected", &operation_mode, )?;',
+        'crate::require_local_operation( &capability_snapshot, "file.analyze_text", &operation_mode, )?;',
+        "local_ollama_available(&capability_snapshot)",
+        'crate::require_local_operation( &capability_snapshot, "document.summarize", &operation_mode, )?;',
+        "let picker_token = operation_token.clone();",
         "blocking_pick_folder()",
-        "crate::get_capability_snapshot_for_task(&task_token).await?;",
+        "folder_import_capability_snapshot(&operation_token, &operation_model).await?;",
+        "local_ollama_available(&fresh_capability_snapshot)",
         "run_folder_read_preflight(",
         "collect_selected_folder(&folder, &collect_token)",
-        "crate::run_managed_task_registered(",
     ),
     ("local_search.rs", "find_local_files"): (
         "register_active_task",
@@ -410,17 +454,25 @@ REQUIRED_MARKERS = {
 def require_ordered_markers(
     path: str, name: str, body: str, markers: tuple[str, ...]
 ) -> None:
+    # Compare source markers independent of harmless Rust formatting.
+    # This keeps the guard strict about token order while allowing multiline
+    # function calls to remain readable and rustfmt-compliant.
+    normalized_body = re.sub(r"\s+", " ", body)
     cursor = 0
     for marker in markers:
-        position = body.find(marker, cursor)
+        normalized_marker = re.sub(r"\s+", " ", marker).strip()
+        position = normalized_body.find(normalized_marker, cursor)
         if position < 0:
             raise SystemExit(
                 f"{path}:{name} has missing or out-of-order safety marker: {marker}"
             )
-        cursor = position + len(marker)
+        cursor = position + len(normalized_marker)
 
 
 def main() -> None:
+    duplicates = duplicate_literal_dict_keys(Path(__file__).read_text(encoding="utf-8"))
+    if duplicates:
+        raise SystemExit(f"duplicate literal keys in receipt policy configuration: {duplicates}")
     for (path, name), markers in REQUIRED_MARKERS.items():
         body = function_body(path, name)
         missing = [marker for marker in markers if marker not in body]

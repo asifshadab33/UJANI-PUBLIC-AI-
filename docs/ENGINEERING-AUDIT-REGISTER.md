@@ -1688,3 +1688,131 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 - PR #609 head `330195a6854ba8cd3d7df2ff7b913759f799c29e`: SBOM and security watch passed; Android and CodeQL were in progress; native CI and installer-size audit queued. The previous Ubuntu run had 389 passing tests and one stale archive-batch expectation; the test was corrected on this head and needs fresh Linux/macOS/Windows verification.
 - PRs #596 and #591 remain open as fallback branches until the current-main ports #609/#610 pass exact-head CI and integration review. Their unique code/test changes have been reconciled into the current ports; close them only after successful verification.
 - Issue #120 remains incomplete: the full handler-by-handler authorization/consent/scope/receipt audit, runtime denial-before-side-effect tests and updater receipt integration are still pending. No installed-device, signed-release or human verification is claimed.
+
+
+## Engineering reconciliation — 11 December 2026, morning IST
+
+**Current default-branch baselines**
+- Public AI main: `621e124c3b7e198986da5db99bf4591462e06882`.
+- Enterprise AI main: `7ce04bde08a1a0c516abbf7203bde51a72256fb0`.
+- No default-branch merge or release was made in this batch.
+
+### Public AI — issue #120
+
+- Draft [PR #615](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/615) adds a distinct trusted local task operation `file.import.selected`. The ability to analyse caller-supplied text (`file.analyze_text`) is not treated as authority to read a user-selected folder.
+- Both operations are checked before the native folder picker and are rechecked from a fresh capability snapshot immediately before traversal.
+- The selected-folder workflow is executed inside the managed-task/receipt path so durable receipt capacity is reserved before the picker and filesystem read. Receipt input fields remain free of selected paths, filenames and document bytes.
+- Added source-order checks and regression fixtures for the pre-picker and post-picker denial boundaries. The first CI run exposed a generic-Rust-function parser limitation in the checker; the parser was corrected. The exact-head IPC policy/manifest check passed on the preceding PR head; the current branch head has a fresh CI run pending. Do not label the full PR CI-verified until all required checks finish.
+- PR #610 remains a separate draft based on older main. It contains additional history-worker, manual-updater and plugin-permission work. #615 is a narrow fresh-main hardening slice for the selected-folder authorization/receipt-before-read gap; coordinate the overlapping folder-import code before any merge. Do not close or merge either branch based on stale-head checks.
+- Issue #120 remains open. Full handler-by-handler authorization, all runtime denial-before-side-effect paths, updater receipt integration, renderer/runtime invocation tests and installed-device evidence remain incomplete.
+
+### Enterprise AI — control plane
+
+- Draft [PR #476](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/476) adds a composition regression across the async HTTP overview router and `TenantOverviewHttpService`: verified session → request-time bounded principal → tenant transaction → overview load → audit append → commit → HTTP 200. The test asserts `load → audit → commit` before the response.
+- The first exact-head run failed only the formatting check for the new test; formatting was corrected. Fresh exact-head CI, PostgreSQL 16/17, CodeQL, SBOM and dependency checks are pending on the corrected head.
+- Draft [PR #475](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/475) adds exact-boundary and 1 ms-over-boundary future-clock-skew tests for model-inventory v2 preflight. All recorded exact-head CI, PostgreSQL 16/17, CodeQL, RustSec, SBOM and security-watch checks passed; it remains unmerged and draft pending review.
+- The repository has tenant-RLS and runtime-role migrations, a narrow OIDC membership resolver, idempotent database audit append and PostgreSQL 16/17 security tests. These are foundations, not a deployed service.
+- Issue #90 remains open. A concrete Rust PostgreSQL pool/transaction/repository/audit adapter, configured OIDC/JWKS verifier, deployable HTTPS host/cookie issuance, production key-provider and independent anti-rollback anchor, and customer deployment/restore evidence are still absent or externally dependent. Remote execution and lease dispatch remain disabled.
+
+### Verification and release status
+
+- A green check on an earlier commit is not reused for a later head. PR #615 and #476 remain draft while their corrected exact-head workflows run.
+- No physical-device, customer deployment, production OIDC, real PostgreSQL adapter, signed-release or human testing is claimed.
+- Neither product is release-ready; the agreed human-testing gate remains both products independently reaching at least 7/10 with the required evidence.
+
+
+### Exact-head regression correction — 11 December 2026, 13:55 IST
+
+- Public PR #615 is now at `db74070ff1bf086a38362abced6c076347572fc3`.
+- The first exact-head CI run exposed two stale unit-test fixtures that still modelled the former generic folder capability gate. Those fixtures were updated to require the dedicated `file.import.selected` and `file.analyze_text` operations, receipt-context creation, managed-runner admission before picker invocation, and the fresh post-picker gate.
+- The next CI run passed the updated 92-test Python security-map suite and its source-wiring checks, but failed the sensitive-receipt source-order guard because it still expected the old picker-token name and pre-managed-runner sequence. The guard has now been updated to assert the actual new order: validate input → register task → capability checks → bounded local runtime probe → receipt context → managed runner/receipt reservation → native picker → fresh capability snapshot → lazy read preflight → traversal.
+- This guard update does not weaken the required checks; it binds the static assertion to the current implementation and still requires the dedicated operation and analysis operation before picker and traversal.
+- Fresh workflows have started on `db74070ff1bf086a38362abced6c076347572fc3`; the complete exact-head result is pending. Do not treat the predecessor failure as resolved until the current run passes.
+- Native IPC command count remains 45 default commands plus 7 peer-preview-only commands; `file.import.selected` is a trusted internal task operation, not a new IPC command.
+
+
+### 2026-12-11 model-aware receipt-first folder import refinement
+
+- Ported the useful model-aware capability-snapshot refinement from stale PR #593 into current-main PR #615, while preserving PR #615's stronger receipt-before-picker/read ordering.
+- Analysis-only folder import uses the bounded OS-only capability snapshot and does not probe Ollama. A model-backed request obtains the full runtime snapshot only inside the managed runner, after capacity admission and durable receipt reservation.
+- Ollama availability is derived from the same snapshot rather than a second health request. Missing, duplicate or non-Available evidence disables summarization; a requested available model requires the separate `document.summarize` operation before the picker.
+- The same model-aware snapshot is refreshed after picker selection, and the dedicated `file.import.selected` plus `file.analyze_text` operations are rechecked before the lazy read callback.
+- Static guards now cover the OS-only vs model-aware branch, repeated preflight order, receipt-before-runtime-probe, and fresh post-picker gate. Exact-head CI is pending on the new PR head; no runtime IPC or physical-device verification is claimed.
+
+
+### Exact-head CI snapshot — PR #615, 11 December 2026
+
+- Head: `9730a5f15c7d1bc0b4bc44b86b383d5d0207647a`; base remains Public main `621e124c3b7e198986da5db99bf4591462e06882`.
+- Exact-head Native IPC policy/manifest parity passed, including the sensitive-handler source-order guard. Android compatibility and SBOM were running; full Rust/React CI, CodeQL, installer, cross-platform native and handle-race workflows remained queued/in progress at this snapshot.
+- PR remains draft and unmerged. The full exact-head CI gate has not yet passed; issue #120 remains open.
+
+
+## 2026-12-11 — issue #120 IPC guard parser hardening
+
+- On the selected-folder import branch, replaced the IPC boundary checker's ad-hoc function-body slicing (which stopped at the first column-zero closing brace and could be confused by comments/string literals) with the shared syntax-aware `rust_function_body` extractor already used by the native security-map checker.
+- The checker now uses balanced delimiters after masking Rust comments, ordinary/raw strings and character literals; its source-order rules therefore inspect the actual function body rather than a truncated nested block or commented-out declaration.
+- Added regression tests for nested blocks, unmatched brace characters in comments, braces inside strings/character literals, and a fake function declaration in a comment.
+- The shared parser is still a lightweight source-analysis utility, not a Rust compiler, runtime authorization proof or substitute for handler-level negative tests.
+- Latest code head before this register update: `411e98b1a7bee3311eaa674f029800b492121e31`. The exact-head IPC policy/manifest parity workflow and full CI were queued/in progress at the last check; no pass is claimed until they complete.
+- Draft PR #615 remains open; issue #120 remains open. Continue full command-by-command capability, consent, scope, receipt, cancellation and denial-before-side-effect review, including peer-preview conditional commands.
+
+
+
+### 2026-12-11 — folder-import guard false-positive hardening
+
+- Updated the selected-folder static guard to associate each required capability string with an actual live `require_local_operation(...)` call, using masked-code call locations and the original source slice for that call's arguments. A capability name appearing only in a comment can no longer satisfy the pre-picker policy check.
+- Added a regression fixture that removes the live analysis guard and leaves only a commented-out imitation; the guard must reject it.
+- This strengthens source-level integration evidence only. Exact-head CI for the latest PR #615 commit is pending; no local Python/Rust test execution, runtime IPC authorization proof, or installed-device result is claimed.
+
+
+## Engineering reconciliation — 12 December 2026
+
+**Live baselines**
+- Public `main`: `621e124c3b7e198986da5db99bf4591462e06882`.
+- Enterprise `main`: `c2f075716d46d388970195414e1c3746f6c2536e`.
+- Public PR #615 branch head after this run's checker correction: `499c41015e0a52e18ade5280f3c5563b2d7e1df5`.
+
+**Public issue #120 / PR #615**
+- PR #615 adds a dedicated selected-folder import capability and keeps analysis-only import independent of Ollama. The pre-picker and post-picker capability checks remain in the handler; model-aware discovery is performed only after managed-task receipt reservation when a model is requested.
+- The 11 December exact-head CI failure was isolated to `scripts/check_sensitive_command_receipts.py`: the checker compared a single-line source marker against a correctly formatted multi-line Rust call. The checker now normalises whitespace for source-marker matching while preserving strict marker ordering; a follow-up corrected the regex to use Python's whitespace class (`\\s`) rather than a literal backslash sequence. This changes static-guard formatting tolerance, not runtime authorization.
+- New exact-head workflow runs on `499c41015e0a52e18ade5280f3c5563b2d7e1df5` had not yet appeared in the GitHub Actions run listing at the time of this update; earlier runs on intermediate heads are not accepted as verification. Native IPC manifest parity and security-sensitive change watch passed; CI, CodeQL, Android compatibility, filesystem race tests, SBOM and installer audit were still in progress. Do not mark PR #615 verified or merge it until all required checks finish.
+- Public main SHA `621e124c3b7e198986da5db99bf4591462e06882` had Rust lint, frontend build, Rust core tests, Linux and Windows native tests, frontend/Rust dependency audits and CodeQL pass; the macOS native job was cancelled, so complete cross-platform verification is not green.
+
+**Cross-repository / Enterprise corrections**
+- Shared task-contract v1 and model/runtime inventory v2 schema blobs remain identical. Enterprise has authenticated v2 intake/preflight code and migration 0014, but production transactional acceptance, durable replay integration and live operator projection remain unverified.
+- Enterprise current main `c2f075716d46d388970195414e1c3746f6c2536e` passed its policy tests on Linux, Windows and macOS, PostgreSQL 16/17 tenant-isolation workflows, CodeQL, SBOM and Rust dependency audit.
+- Enterprise issues #90, #353 and #356 remain open for the deployable authenticated host, production tenant database identity composition and independent consent anti-rollback provider. Remote execution remains disabled.
+- A corresponding live Enterprise backlog correction is proposed in PR [#477](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/477).
+
+
+## 2026-12-12 — Public issue #120 local-search cancellation integration
+
+- Continued the selected-folder security work on draft PR #615 from current main. Ported the cancellation-aware native folder-picker waiter from the older #610 branch into `local_search::find_local_files`, avoiding a separate stale-branch dependency.
+- The source-order guard now requires task registration, selected-folder capability preflight, native picker, cancellation-aware wait, cancellation check, a fresh post-picker capability snapshot, and a second preflight before directory traversal.
+- Implementation commits: `f79e9712ef4e5f50a05ba27a2016fbe1bd2ac991` and `959405419b9e946556c84cfa9bde6dfa31cdeae2`.
+- On the latter exact head, Native IPC policy-manifest parity, SBOM and security-sensitive change watch passed; full CI, CodeQL, Android, filesystem handle-race and installer-size checks were in progress. Exact-head verification restarts after this register update.
+- This remains a static source-order guard plus automated build/test work, not installed Tauri runtime or OS picker evidence. Issue #120 remains open for the full command-level authorization/consent/receipt matrix, alternate IPC paths and updater receipt integration.
+
+
+## 2026-12-12 — Public updater and #120 hardening
+
+- Draft PR #615 now carries the manual-only updater change already present on the older #610 branch, plus the stronger source guard and plugin-surface mapping from #610 in `scripts/check_native_command_security_map.py`, `scripts/test_native_command_security_map.py` and `docs/native-command-security-map.json`. CI verifies the single explicit user-action event, absence of a startup request, separate install action, and capability-file permission mappings. The temporary duplicate standalone test was removed.
+- The updater installation path still calls the frontend updater plugin directly. A native pre-mutation receipt reservation and metadata-only outcome receipt for install/relaunch have not been implemented; do not count this as updater receipt closure.
+- Public issue #120 remains open. The exact-head #615 automated run must pass after this addition; Android runner dependency resolution previously failed because Maven Central returned HTTP 429, and that job was retried. Installed-device behavior and full command-by-command denial-before-side-effect coverage remain outstanding.
+- Live baseline correction for this reconciliation: Public `main` is `621e124c3b7e198986da5db99bf4591462e06882`; Enterprise `main` is `e45f7816e6780492ac6147f8ae0df13d054e4a8c`. Earlier entries referencing Public `6df725d...` or Enterprise `c2f0757...` describe older snapshots, not today's live heads.
+
+
+## 2026-12-12 — #610/#615 reconciliation: unique Public changes ported
+
+- Reviewed older draft PR #610 against current-main draft PR #615. Ported the manual-only updater behavior and its stronger plugin-surface source guard/mapping into #615; no duplicate app IPC command was introduced.
+- Ported the unique history-listing offload from #610: `list_task_history` now delegates SQLite/keyring/migration/retention work to a blocking worker while retaining metadata-only receipt reservation inside that worker.
+- Ported AST-based duplicate-literal-key detection into `scripts/check_sensitive_command_receipts.py` and added `scripts/test_sensitive_command_receipts.py` so duplicate policy keys cannot be silently overwritten.
+- Updated `scripts/check_native_command_security_map.py` and its tests to require the history worker/receipt boundary. These checks are static guards; platform runtime and crash-atomicity evidence remain outstanding.
+- #615 now includes these unique changes plus the fresh-main selected-folder cancellation/capability/receipt hardening. #610 remains open as a stale-base comparison source until the fresh #615 exact-head CI completes and all remaining unique diffs are reconciled; do not merge both branches.
+- Public issue #120 remains open for the full per-command authorization/consent/receipt matrix, updater install/relaunch receipt boundary, alternate IPC paths and installed-device verification.
+
+
+### 2026-12-12 — PDF and local-search cancellation source guards
+
+- Extended `scripts/check_native_command_security_map.py` and its tests to require the local-search picker waiter to be cancellation-aware and to require the PDF decoder to run through the registered task token plus the 30-second bounded cancellation/deadline wrapper.
+- These checks guard existing source behavior; they do not prove cancellation of an OS-level picker/decoder operation on installed devices.

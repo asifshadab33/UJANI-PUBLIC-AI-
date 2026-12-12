@@ -18,6 +18,11 @@ from check_native_command_security_map import (
     manifest_mapping_errors,
     missing_cloud_transfer_preflight_guards,
     missing_folder_import_preflight_guards,
+    missing_update_network_consent_guards,
+    plugin_surface_mapping_errors,
+    missing_pdf_decode_cancellation_guards,
+    missing_local_search_picker_cancellation_guard,
+    folder_import_snapshot_branch_errors,
     missing_local_state_mutation_receipt_guards,
     missing_reminder_destructive_confirmation_guards,
     missing_async_os_probe_offload_guards,
@@ -544,44 +549,95 @@ class NativeCommandSideEffectOrderingTests(unittest.TestCase):
         source = """
         async fn process_selected_folder() {
             register_active_task();
-            get_capability_snapshot_for_task().await;
-            require_local_operation();
+            get_selected_folder_capability_snapshot_for_task().await;
+            require_local_operation(snapshot, "file.import.selected", mode);
+            require_local_operation(snapshot, "file.analyze_text", mode);
+            local_receipt_context();
+            run_managed_task_registered();
+            folder_import_capability_snapshot().await;
             blocking_pick_folder();
-            get_capability_snapshot_for_task().await;
+            folder_import_capability_snapshot().await;
             run_folder_read_preflight();
             collect_selected_folder();
         }
+        async fn folder_import_capability_snapshot() {
+            if folder_import_needs_model_runtime() {
+                get_capability_snapshot_for_task().await;
+            } else {
+                get_selected_folder_capability_snapshot_for_task().await;
+            }
+        }
+        fn folder_import_needs_model_runtime() -> bool { true }
         fn run_folder_read_preflight() {
             ensure_task_not_cancelled();
-            require_local_operation();
+            require_local_operation(snapshot, "file.import.selected", mode);
+            require_local_operation(snapshot, "file.analyze_text", mode);
             start_read();
         }
         """
         self.assertEqual(missing_folder_import_preflight_guards(source), [])
+        self.assertEqual(folder_import_snapshot_branch_errors(source), [])
+        wrong_branch = source.replace(
+            "get_capability_snapshot_for_task().await;\n            } else {\n                get_selected_folder_capability_snapshot_for_task().await;",
+            "get_selected_folder_capability_snapshot_for_task().await;\n            } else {\n                get_capability_snapshot_for_task().await;",
+            1,
+        )
+        self.assertEqual(
+            folder_import_snapshot_branch_errors(wrong_branch),
+            ["folder_import_capability_snapshot:branch-mapping"],
+        )
+        wrong_operation = source.replace('"file.import.selected"', '"file.analyze_text"')
+        self.assertEqual(
+            missing_folder_import_preflight_guards(wrong_operation),
+            ["process_selected_folder:pre-picker-policy-or-receipt-order"],
+        )
+        comment_only_capability = source.replace(
+            '            require_local_operation(snapshot, "file.analyze_text", mode);',
+            '            // require_local_operation(snapshot, "file.analyze_text", mode);',
+            1,
+        )
+        self.assertEqual(
+            missing_folder_import_preflight_guards(comment_only_capability),
+            ["process_selected_folder:pre-picker-policy-or-receipt-order"],
+            "commented capability text must not satisfy the live pre-picker guard",
+        )
         unsafe = source.replace(
-            "require_local_operation();\n            blocking_pick_folder();",
-            "blocking_pick_folder();\n            require_local_operation();",
+            'require_local_operation(snapshot, "file.import.selected", mode);\n            require_local_operation(snapshot, "file.analyze_text", mode);\n            local_receipt_context();',
+            'local_receipt_context();',
             1,
         )
         self.assertEqual(
             missing_folder_import_preflight_guards(unsafe),
-            ["process_selected_folder:pre-picker-order"],
+            ["process_selected_folder:pre-picker-policy-or-receipt-order"],
         )
 
     def test_folder_import_does_not_accept_a_webview_path(self):
         source = """
         async fn process_selected_folder(selected_path: PathBuf) {
             register_active_task();
-            get_capability_snapshot_for_task().await;
-            require_local_operation();
+            get_selected_folder_capability_snapshot_for_task().await;
+            require_local_operation(snapshot, "file.import.selected", mode);
+            require_local_operation(snapshot, "file.analyze_text", mode);
+            local_receipt_context();
+            run_managed_task_registered();
+            folder_import_capability_snapshot().await;
             blocking_pick_folder();
-            get_capability_snapshot_for_task().await;
+            folder_import_capability_snapshot().await;
             run_folder_read_preflight();
             collect_selected_folder();
         }
+        async fn folder_import_capability_snapshot() {
+            if folder_import_needs_model_runtime() {
+                get_capability_snapshot_for_task().await;
+            } else {
+                get_selected_folder_capability_snapshot_for_task().await;
+            }
+        }
+        fn folder_import_needs_model_runtime() -> bool { true }
         fn run_folder_read_preflight() {
             ensure_task_not_cancelled();
-            require_local_operation();
+            require_local_operation(snapshot, "file.import.selected", mode);
+            require_local_operation(snapshot, "file.analyze_text", mode);
             start_read();
         }
         """
@@ -1013,8 +1069,14 @@ class NativeCommandSecurityMapParserTests(unittest.TestCase):
 
     def test_history_listing_maintenance_is_receipt_wrapped(self):
         source = """
-        fn list_task_history() {
+        async fn list_task_history() -> Result<(), String> {
+            tauri::async_runtime::spawn_blocking(move || list_task_history_blocking(&app))
+                .await
+                .map_err(|error| error.to_string())?
+        }
+        fn list_task_history_blocking(app: &AppHandle) -> Result<(), String> {
             with_local_state_receipt(
+                app,
                 "history.entry.list",
                 b"history.entry.list-maintenance.v1",
                 || {
@@ -1032,6 +1094,8 @@ class NativeCommandSecurityMapParserTests(unittest.TestCase):
         self.assertEqual(missing_history_listing_receipt_guards(unwrapped), ["list_task_history"])
         content_bearing = source.replace("serde_json::to_vec(&entries.len())", "serde_json::to_vec(&entries)")
         self.assertEqual(missing_history_listing_receipt_guards(content_bearing), ["list_task_history"])
+        inline = source.replace("spawn_blocking(move || list_task_history_blocking(&app))", "list_task_history_blocking(&app)")
+        self.assertEqual(missing_history_listing_receipt_guards(inline), ["list_task_history"])
 
     def test_history_receipt_is_metadata_only_and_validation_precedes_reservation(self):
         source = """
@@ -1242,6 +1306,392 @@ class HistoryDeleteInputValidationTests(unittest.TestCase):
         self.assertEqual(missing_history_delete_input_guards(source), ["delete_task_history"])
         no_message = source.replace("Invalid history entry identifier.", "bad input")
         self.assertEqual(missing_history_delete_input_guards(no_message), ["delete_task_history"])
+
+
+
+class SelectedFolderImportSecurityOrderTests(unittest.TestCase):
+    SOURCE = """
+        fn run_folder_read_preflight(token, snapshot, mode, ollama_available, start_read) {
+            ensure_task_not_cancelled(token)?;
+            require_local_operation(snapshot, "file.import.selected", mode)?;
+            require_local_operation(snapshot, "file.analyze_text", mode)?;
+            if ollama_available {
+                require_local_operation(snapshot, "document.summarize", mode)?;
+            }
+            ensure_task_not_cancelled(token)?;
+            start_read()
+        }
+
+        fn folder_import_needs_model_runtime(model: &str) -> bool {
+            !model.trim().is_empty()
+        }
+
+        async fn folder_import_capability_snapshot(token, model) {
+            if folder_import_needs_model_runtime(model) {
+                get_capability_snapshot_for_task(token).await
+            } else {
+                get_selected_folder_capability_snapshot_for_task(token).await
+            }
+        }
+
+        async fn process_selected_folder(app, control, task_id, mode, model) {
+            validate_optional_model_identifier(&model)?;
+            register_active_task(&control, &task_id)?;
+            let initial_snapshot = get_selected_folder_capability_snapshot_for_task(&task_token).await?;
+            require_local_operation(&initial_snapshot, "file.import.selected", &mode)?;
+            require_local_operation(&initial_snapshot, "file.analyze_text", &mode)?;
+            let receipt = local_receipt_context("folder.import", "analysis-only", &[])?;
+            run_managed_task_registered(app, task_id, receipt, async move {
+                let capability_snapshot = folder_import_capability_snapshot(&operation_token, &operation_model).await?;
+                require_local_operation(&capability_snapshot, "file.import.selected", &operation_mode)?;
+                require_local_operation(&capability_snapshot, "file.analyze_text", &operation_mode)?;
+                blocking_pick_folder();
+                let selected = await_selected_folder_picker(&operation_token, picker).await??;
+                let Some(folder) = selected else { return Ok(cancelled_result()); };
+                let fresh_capability_snapshot = folder_import_capability_snapshot(&operation_token, &operation_model).await?;
+                run_folder_read_preflight(&operation_token, Ok(&fresh_capability_snapshot), &operation_mode, false, || {
+                    collect_selected_folder(&folder, &operation_token)
+                })?;
+            });
+        }
+    """
+
+    def test_folder_import_has_distinct_pre_picker_and_post_picker_gate_and_early_receipt(self):
+        self.assertEqual(missing_folder_import_preflight_guards(self.SOURCE), [])
+
+    def test_analysis_permission_alone_does_not_authorize_folder_import(self):
+        source = self.SOURCE.replace(
+            'require_local_operation(&initial_snapshot, "file.import.selected", &mode)?;',
+            "",
+            1,
+        )
+        self.assertEqual(
+            missing_folder_import_preflight_guards(source),
+            ["process_selected_folder:pre-picker-policy-or-receipt-order"],
+        )
+
+    def test_receipt_context_must_precede_picker_and_file_read(self):
+        source = self.SOURCE.replace(
+            'let receipt = local_receipt_context("folder.import", "analysis-only", &[])?;',
+            "",
+        )
+        self.assertEqual(
+            missing_folder_import_preflight_guards(source),
+            ["process_selected_folder:pre-picker-policy-or-receipt-order"],
+        )
+
+    def test_runtime_snapshot_must_follow_receipt_reservation_and_precede_picker(self):
+        source = self.SOURCE.replace(
+            "let capability_snapshot = folder_import_capability_snapshot(&operation_token, &operation_model).await?;",
+            "let capability_snapshot = Ok(snapshot);",
+            1,
+        )
+        self.assertEqual(
+            missing_folder_import_preflight_guards(source),
+            ["process_selected_folder:post-receipt-runtime-preflight-order"],
+        )
+
+    def test_post_picker_gate_must_require_distinct_import_capability(self):
+        source = self.SOURCE.replace(
+            'require_local_operation(snapshot, "file.import.selected", mode)?;',
+            "",
+            1,
+        )
+        self.assertEqual(
+            missing_folder_import_preflight_guards(source),
+            ["run_folder_read_preflight:dedicated-lazy-import-gate"],
+        )
+
+
+class UpdaterPluginConsentTests(unittest.TestCase):
+    def test_update_metadata_check_is_manual_and_install_is_separate(self):
+        source = """
+        async function checkWithTimeout() { return check({ timeout: 8_000 }); }
+        async function checkForUpdates() { await checkWithTimeout(); }
+        useEffect(() => {
+            const onManualCheck = () => { void checkForUpdates(); };
+            window.addEventListener("ujani-check-updates", onManualCheck);
+            return () => window.removeEventListener("ujani-check-updates", onManualCheck);
+        }, []);
+        async function installUpdate() { await available.downloadAndInstall(); await relaunch(); }
+        <button onClick={installUpdate} />
+        """
+        app_source = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
+        self.assertEqual(missing_update_network_consent_guards(source, app_source), [])
+
+    def test_automatic_startup_check_is_rejected(self):
+        source = """
+        async function checkForUpdates() { await checkWithTimeout(); }
+        useEffect(() => {
+            const onManualCheck = () => { void checkForUpdates(); };
+            window.addEventListener("ujani-check-updates", onManualCheck);
+            const runInitialCheck = async () => { await checkWithTimeout(); };
+            void runInitialCheck();
+            return () => window.removeEventListener("ujani-check-updates", onManualCheck);
+        }, []);
+        async function installUpdate() { await available.downloadAndInstall(); await relaunch(); }
+        <button onClick={installUpdate} />
+        """
+        app_source = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
+        self.assertTrue(missing_update_network_consent_guards(source, app_source))
+
+
+    def test_update_event_must_be_dispatched_from_one_explicit_button(self):
+        source = """
+        async function checkWithTimeout() { return check({ timeout: 8_000 }); }
+        async function checkForUpdates() { await checkWithTimeout(); }
+        useEffect(() => {
+            const onManualCheck = () => { void checkForUpdates(); };
+            window.addEventListener("ujani-check-updates", onManualCheck);
+            return () => window.removeEventListener("ujani-check-updates", onManualCheck);
+        }, []);
+        async function installUpdate() { await available.downloadAndInstall(); await relaunch(); }
+        <button onClick={installUpdate} />
+        """
+        duplicate_trigger = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))} ' * 2
+        self.assertTrue(missing_update_network_consent_guards(source, duplicate_trigger))
+
+    def test_plugin_surfaces_must_be_mapped_and_receipt_gap_visible(self):
+        manifest = {
+            "plugin_surfaces": {
+                "updater": {
+                    "permission": "updater:default", "permission_file": "apps/desktop/src-tauri/capabilities/desktop-updater.json",
+                    "caller": "UpdateNotice.tsx", "network_effect": "check", "network_consent": "manual",
+                    "install_effect": "download and install", "install_consent": "separate click",
+                    "receipt": "not-integrated", "status": "partial", "startup_network_check": False,
+                },
+                "process": {
+                    "permission": "process:allow-restart", "permission_file": "apps/desktop/src-tauri/capabilities/default.json",
+                    "caller": "UpdateNotice.tsx", "effects": "restart after install",
+                    "receipt": "inherits update operation gap", "status": "partial",
+                },
+            }
+        }
+        self.assertEqual(plugin_surface_mapping_errors(manifest), [])
+        manifest["plugin_surfaces"]["updater"]["startup_network_check"] = True
+        self.assertTrue(plugin_surface_mapping_errors(manifest))
+
+
+class PdfDecodeCancellationGuardTests(unittest.TestCase):
+    def test_local_search_picker_wait_must_be_cancellation_aware(self):
+        source = """
+        async fn find_local_files() {
+            let selected = run_selected_folder_preflight(&token, || blocking_pick_folder())?;
+            let selected = await_selected_folder_picker(&token, selected, "cancelled", "picker failed").await??;
+        }
+        """
+        self.assertEqual(missing_local_search_picker_cancellation_guard(source), [])
+        unguarded = source.replace("await_selected_folder_picker(&token, selected, \"cancelled\", \"picker failed\").await??;", "selected.await??;")
+        self.assertEqual(
+            missing_local_search_picker_cancellation_guard(unguarded),
+            ["find_local_files:picker-await-must-be-cancellation-aware"],
+        )
+
+    def test_pdf_decode_must_be_wrapped_in_cancellation_and_deadline(self):
+        source = """
+        async fn process_selected_pdf() {
+            let token = registration.token.clone();
+            get_capability_snapshot_for_task(&token).await?;
+            let data = await_task_with_limits(
+                &token,
+                Duration::from_secs(30),
+                "PDF upload decoding exceeded its 30-second time budget.",
+                decode_pdf_upload_off_thread(app.clone(), task_id.clone(), data_base64),
+            ).await?;
+        }
+        """
+        self.assertEqual(missing_pdf_decode_cancellation_guards(source), [])
+        unbounded = source.replace(
+            "await_task_with_limits(\n                &token,\n                Duration::from_secs(30),\n                \"PDF upload decoding exceeded its 30-second time budget.\",\n                ",
+            "",
+        ).replace("            ).await?;", "            .await?;")
+        self.assertEqual(
+            missing_pdf_decode_cancellation_guards(unbounded),
+            ["process_selected_pdf decode must use the bounded cancellation/deadline wrapper"],
+        )
+
+
+class NativeCommandManifestEnumTests(unittest.TestCase):
+    def test_known_read_only_mapping_is_accepted(self):
+        entry = {
+            "classification": "read_only_local",
+            "receipt": "none-read-only",
+            "status": "source-mapped; full review pending",
+        }
+        self.assertEqual(manifest_entry_errors("default_commands", "get_capability_snapshot", entry), [])
+
+    def test_unknown_classification_and_receipt_are_rejected(self):
+        entry = {
+            "classification": "admin_magic",
+            "receipt": "optional-maybe",
+            "status": "source-mapped; full review pending",
+        }
+        errors = manifest_entry_errors("default_commands", "x", entry)
+        self.assertTrue(any("unknown classification" in error for error in errors))
+        self.assertTrue(any("unknown receipt state" in error for error in errors))
+
+    def test_mutating_command_cannot_claim_no_receipt(self):
+        entry = {
+            "classification": "persistent_local_mutation",
+            "receipt": "none-read-only",
+            "status": "source-mapped; full review pending",
+        }
+        errors = manifest_entry_errors("default_commands", "clear_state", entry)
+        self.assertTrue(any("mutating command cannot" in error for error in errors))
+
+
+    def test_external_transfer_and_execution_commands_cannot_claim_no_receipt(self):
+        for classification in (
+            "external_data_transfer",
+            "task_control",
+            "selected_folder_read_and_local_execution",
+        ):
+            with self.subTest(classification=classification):
+                entry = {
+                    "classification": classification,
+                    "receipt": "none-read-only",
+                    "status": "source-mapped; full review pending",
+                }
+                errors = manifest_entry_errors("default_commands", "unsafe", entry)
+                self.assertTrue(any("mutating command cannot be classified as read-only/no-receipt" in error for error in errors))
+
+    def test_external_transfer_requires_native_consent_and_approval_before_dispatch(self):
+        entry = {
+            "classification": "external_data_transfer",
+            "receipt": "metadata-outcome-receipt",
+            "status": "review pending",
+            "consent": "Explicit native consent is required for this task.",
+            "boundary": "Require approval before network dispatch.",
+        }
+        self.assertEqual(manifest_entry_errors("default_commands", "cloud_task", entry), [])
+
+        entry["consent"] = "Consent is implicit."
+        errors = manifest_entry_errors("default_commands", "cloud_task", entry)
+        self.assertTrue(any("native consent and approval before dispatch" in error for error in errors))
+
+        entry["consent"] = "Explicit native consent is required."
+        entry["boundary"] = "Network dispatch follows policy checks."
+        errors = manifest_entry_errors("default_commands", "cloud_task", entry)
+        self.assertTrue(any("native consent and approval before dispatch" in error for error in errors))
+
+        entry["consent"] = None
+        errors = manifest_entry_errors("default_commands", "cloud_task", entry)
+        self.assertTrue(any("native consent and approval before dispatch" in error for error in errors))
+
+    def test_peer_preview_commands_must_keep_their_feature_gate_label(self):
+        entry = {
+            "classification": "peer_trust_mutation",
+            "receipt": "metadata-outcome-receipt",
+            "status": "full review pending",
+        }
+        errors = manifest_entry_errors("peer_preview_commands", "enroll", entry)
+        self.assertTrue(any("peer-preview-only status" in error for error in errors))
+
+    def test_default_command_cannot_be_mislabelled_peer_preview_only(self):
+        entry = {
+            "classification": "read_only_local",
+            "receipt": "none-read-only",
+            "status": "peer-preview only; full review pending",
+        }
+        errors = manifest_entry_errors("default_commands", "x", entry)
+        self.assertTrue(any("cannot be labelled peer-preview only" in error for error in errors))
+
+
+class HistoryDeleteInputValidationTests(unittest.TestCase):
+    def test_invalid_entry_id_is_rejected_before_receipt(self):
+        source = """
+        fn delete_task_history(entry_id) {
+            if entry_id <= 0 {
+                return Err("Invalid history entry identifier.".into());
+            }
+            with_local_state_receipt();
+            DELETE FROM task_history;
+        }
+        """
+        self.assertEqual(missing_history_delete_input_guards(source), [])
+
+    def test_validation_after_receipt_or_missing_rejection_fails(self):
+        source = """
+        fn delete_task_history(entry_id) {
+            with_local_state_receipt();
+            if entry_id <= 0 {
+                return Err("Invalid history entry identifier.".into());
+            }
+            DELETE FROM task_history;
+        }
+        """
+        self.assertEqual(missing_history_delete_input_guards(source), ["delete_task_history"])
+        no_message = source.replace("Invalid history entry identifier.", "bad input")
+        self.assertEqual(missing_history_delete_input_guards(no_message), ["delete_task_history"])
+
+
+class UpdaterPluginConsentTests(unittest.TestCase):
+    def test_update_metadata_check_is_manual_and_install_is_separate(self):
+        source = """
+        async function checkWithTimeout() { return check({ timeout: 8_000 }); }
+        async function checkForUpdates() { await checkWithTimeout(); }
+        useEffect(() => {
+            const onManualCheck = () => { void checkForUpdates(); };
+            window.addEventListener("ujani-check-updates", onManualCheck);
+            return () => window.removeEventListener("ujani-check-updates", onManualCheck);
+        }, []);
+        async function installUpdate() { await available.downloadAndInstall(); await relaunch(); }
+        <button onClick={installUpdate} />
+        """
+        app_source = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
+        self.assertEqual(missing_update_network_consent_guards(source, app_source), [])
+
+    def test_automatic_startup_check_is_rejected(self):
+        source = """
+        async function checkForUpdates() { await checkWithTimeout(); }
+        useEffect(() => {
+            const onManualCheck = () => { void checkForUpdates(); };
+            window.addEventListener("ujani-check-updates", onManualCheck);
+            const runInitialCheck = async () => { await checkWithTimeout(); };
+            void runInitialCheck();
+            return () => window.removeEventListener("ujani-check-updates", onManualCheck);
+        }, []);
+        async function installUpdate() { await available.downloadAndInstall(); await relaunch(); }
+        <button onClick={installUpdate} />
+        """
+        app_source = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
+        self.assertTrue(missing_update_network_consent_guards(source, app_source))
+
+
+    def test_update_event_must_be_dispatched_from_one_explicit_button(self):
+        source = """
+        async function checkWithTimeout() { return check({ timeout: 8_000 }); }
+        async function checkForUpdates() { await checkWithTimeout(); }
+        useEffect(() => {
+            const onManualCheck = () => { void checkForUpdates(); };
+            window.addEventListener("ujani-check-updates", onManualCheck);
+            return () => window.removeEventListener("ujani-check-updates", onManualCheck);
+        }, []);
+        async function installUpdate() { await available.downloadAndInstall(); await relaunch(); }
+        <button onClick={installUpdate} />
+        """
+        duplicate_trigger = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))} ' * 2
+        self.assertTrue(missing_update_network_consent_guards(source, duplicate_trigger))
+
+    def test_plugin_surfaces_must_be_mapped_and_receipt_gap_visible(self):
+        manifest = {
+            "plugin_surfaces": {
+                "updater": {
+                    "permission": "updater:default", "permission_file": "apps/desktop/src-tauri/capabilities/desktop-updater.json",
+                    "caller": "UpdateNotice.tsx", "network_effect": "check", "network_consent": "manual",
+                    "install_effect": "download and install", "install_consent": "separate click",
+                    "receipt": "not-integrated", "status": "partial", "startup_network_check": False,
+                },
+                "process": {
+                    "permission": "process:allow-restart", "permission_file": "apps/desktop/src-tauri/capabilities/default.json",
+                    "caller": "UpdateNotice.tsx", "effects": "restart after install",
+                    "receipt": "inherits update operation gap", "status": "partial",
+                },
+            }
+        }
+        self.assertEqual(plugin_surface_mapping_errors(manifest), [])
+        manifest["plugin_surfaces"]["updater"]["startup_network_check"] = True
+        self.assertTrue(plugin_surface_mapping_errors(manifest))
 
 
 if __name__ == "__main__":
