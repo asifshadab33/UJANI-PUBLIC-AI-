@@ -460,7 +460,8 @@ fn collect_selected_folder_with_budget(
 mod tests {
     use super::{
         collect_selected_folder, collect_selected_folder_with_budget,
-        validate_optional_model_identifier, MAX_FILE_BYTES, MAX_TOTAL_BYTES,
+        folder_import_needs_model_runtime, validate_optional_model_identifier, MAX_FILE_BYTES,
+        MAX_TOTAL_BYTES,
     };
     #[cfg(unix)]
     use super::MAX_REPORTED_SKIPPED_FILE_NAMES;
@@ -567,6 +568,41 @@ mod tests {
             "skipped-file count must bind the receipt shape"
         );
     }
+    #[test]
+    fn analysis_only_folder_import_does_not_require_model_runtime() {
+        assert!(!folder_import_needs_model_runtime(""));
+        assert!(!folder_import_needs_model_runtime("   "));
+        assert!(folder_import_needs_model_runtime("qwen2.5:1.5b"));
+    }
+
+    #[test]
+    fn folder_import_uses_only_an_available_ollama_capability_from_its_snapshot() {
+        let mut snapshot = crate::selected_folder_capability_snapshot(4096, true, false);
+        assert!(!super::local_ollama_available(&snapshot));
+
+        snapshot.capabilities.push(ujani_core::capability::CapabilityRecord {
+            id: "ollama.local".into(),
+            category: "model_runtime".into(),
+            state: ujani_core::capability::CapabilityState::Unavailable,
+            source: "test loopback health check".into(),
+            detail: "Ollama is not detected".into(),
+        });
+        assert!(!super::local_ollama_available(&snapshot));
+
+        snapshot.capabilities.last_mut().unwrap().state =
+            ujani_core::capability::CapabilityState::Available;
+        assert!(super::local_ollama_available(&snapshot));
+
+        snapshot.capabilities.push(ujani_core::capability::CapabilityRecord {
+            id: "ollama.local".into(),
+            category: "model_runtime".into(),
+            state: ujani_core::capability::CapabilityState::Available,
+            source: "duplicate test capability".into(),
+            detail: "Conflicting duplicate must fail closed".into(),
+        });
+        assert!(!super::local_ollama_available(&snapshot));
+    }
+
     #[test]
     fn optional_model_identifier_allows_analysis_only_and_valid_models() {
         assert!(validate_optional_model_identifier("").is_ok());
