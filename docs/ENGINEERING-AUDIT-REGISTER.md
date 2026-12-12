@@ -1763,3 +1763,23 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 - Updated the selected-folder static guard to associate each required capability string with an actual live `require_local_operation(...)` call, using masked-code call locations and the original source slice for that call's arguments. A capability name appearing only in a comment can no longer satisfy the pre-picker policy check.
 - Added a regression fixture that removes the live analysis guard and leaves only a commented-out imitation; the guard must reject it.
 - This strengthens source-level integration evidence only. Exact-head CI for the latest PR #615 commit is pending; no local Python/Rust test execution, runtime IPC authorization proof, or installed-device result is claimed.
+
+
+## Engineering reconciliation — 12 December 2026
+
+**Live baselines**
+- Public `main`: `621e124c3b7e198986da5db99bf4591462e06882`.
+- Enterprise `main`: `c2f075716d46d388970195414e1c3746f6c2536e`.
+- Public PR #615 branch head after this run's checker correction: `9535f06196845e1bf0d346c0ae93e59ad5913861`.
+
+**Public issue #120 / PR #615**
+- PR #615 adds a dedicated selected-folder import capability and keeps analysis-only import independent of Ollama. The pre-picker and post-picker capability checks remain in the handler; model-aware discovery is performed only after managed-task receipt reservation when a model is requested.
+- The 11 December exact-head CI failure was isolated to `scripts/check_sensitive_command_receipts.py`: the checker compared a single-line source marker against a correctly formatted multi-line Rust call. The checker now normalises whitespace for source-marker matching while preserving strict marker ordering. This changes the static guard's formatting tolerance, not runtime authorization.
+- New exact-head workflow runs on `9535f06196845e1bf0d346c0ae93e59ad5913861` were queued/running at the time of this update. Native IPC manifest parity and security-sensitive change watch passed; CI, CodeQL, Android compatibility, filesystem race tests, SBOM and installer audit were still in progress. Do not mark PR #615 verified or merge it until all required checks finish.
+- Public main SHA `621e124c3b7e198986da5db99bf4591462e06882` had Rust lint, frontend build, Rust core tests, Linux and Windows native tests, frontend/Rust dependency audits and CodeQL pass; the macOS native job was cancelled, so complete cross-platform verification is not green.
+
+**Cross-repository / Enterprise corrections**
+- Shared task-contract v1 and model/runtime inventory v2 schema blobs remain identical. Enterprise has authenticated v2 intake/preflight code and migration 0014, but production transactional acceptance, durable replay integration and live operator projection remain unverified.
+- Enterprise current main `c2f075716d46d388970195414e1c3746f6c2536e` passed its policy tests on Linux, Windows and macOS, PostgreSQL 16/17 tenant-isolation workflows, CodeQL, SBOM and Rust dependency audit.
+- Enterprise issues #90, #353 and #356 remain open for the deployable authenticated host, production tenant database identity composition and independent consent anti-rollback provider. Remote execution remains disabled.
+- A corresponding live Enterprise backlog correction is proposed in PR [#477](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/477).
