@@ -250,3 +250,10 @@ The following entries record the current source behavior on the Public #592 work
 - The static command-security guard now requires the async-to-blocking-worker delegation and checks the receipt/migration/retention/read order inside the worker. A regression rejects moving the database work back into the async handler.
 - The sensitive receipt checker now uses Python AST inspection to reject duplicate literal dictionary keys in its policy configuration, with a self-test for duplicate detection and checker self-consistency.
 - These are source and CI regression protections, not proof of cross-platform credential-vault behavior, crash-atomic receipt/database commits, or cancellation of an already-running blocking operation. Issue #120 remains open.
+
+
+### 2026-12-12 — PDF and local-search cancellation regression guards
+
+- The source-security checker now requires `local_search::find_local_files` to pass through the cancellation-aware selected-folder picker waiter after preflight.
+- It also requires `process_selected_pdf` to register the task token before the bounded 30-second decoder wait, passing the token into the off-thread decoder wrapper.
+- These are static source-order guards, not evidence of OS-level sandboxing or installed-device cancellation behavior.
