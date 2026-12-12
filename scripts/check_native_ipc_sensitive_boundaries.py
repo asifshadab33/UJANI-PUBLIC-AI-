@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "apps/desktop/src-tauri/src/lib.rs"
 FOLDER_SOURCE = ROOT / "apps/desktop/src-tauri/src/folder_import.rs"
 HISTORY_SOURCE = ROOT / "apps/desktop/src-tauri/src/history.rs"
+LOCAL_SEARCH_SOURCE = ROOT / "apps/desktop/src-tauri/src/local_search.rs"
 
 
 def function_signature(source: str, name: str) -> str:
@@ -77,12 +78,32 @@ def require_order(name: str, body: str, markers: tuple[str, ...]) -> None:
         cursor = position + len(marker)
 
 
-def check_source(source: str, folder_source: str, history_source: str) -> None:
+def check_source(source: str, folder_source: str, history_source: str, local_search_source: str) -> None:
     picker = async_function_body(source, "await_selected_folder_picker")
     require_order(
         "await_selected_folder_picker",
         picker,
         ("tokio::select! {", "biased;", "_ = token.cancelled()", "result = picker"),
+    )
+
+    # Local search must not leave the IPC task waiting on a blocking native
+    # picker after cancellation. Revalidate the selected-folder scope before
+    # the first directory traversal as well.
+    local_search = command_body(local_search_source, "find_local_files")
+    require_order(
+        "find_local_files",
+        local_search,
+        (
+            "register_active_task(",
+            "get_selected_folder_capability_snapshot_for_task(&token).await",
+            "run_selected_folder_preflight(",
+            "blocking_pick_folder()",
+            "super::await_selected_folder_picker(",
+            "if token.is_cancelled()",
+            "get_selected_folder_capability_snapshot_for_task(&token).await",
+            "run_selected_folder_preflight(",
+            "collect_candidates(",
+        ),
     )
 
     task_limiter = async_function_body(source, "await_task_with_limits")
@@ -428,6 +449,7 @@ def main() -> int:
             SOURCE.read_text(encoding="utf-8"),
             FOLDER_SOURCE.read_text(encoding="utf-8"),
             HISTORY_SOURCE.read_text(encoding="utf-8"),
+            LOCAL_SEARCH_SOURCE.read_text(encoding="utf-8"),
         )
     except (OSError, ValueError) as error:
         print(f"Native IPC sensitive-boundary guard failed: {error}")
