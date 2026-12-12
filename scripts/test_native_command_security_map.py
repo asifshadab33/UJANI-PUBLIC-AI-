@@ -18,6 +18,8 @@ from check_native_command_security_map import (
     manifest_mapping_errors,
     missing_cloud_transfer_preflight_guards,
     missing_folder_import_preflight_guards,
+    missing_update_network_consent_guards,
+    plugin_surface_mapping_errors,
     folder_import_snapshot_branch_errors,
     missing_local_state_mutation_receipt_guards,
     missing_reminder_destructive_confirmation_guards,
@@ -1389,6 +1391,75 @@ class SelectedFolderImportSecurityOrderTests(unittest.TestCase):
             missing_folder_import_preflight_guards(source),
             ["run_folder_read_preflight:dedicated-lazy-import-gate"],
         )
+
+
+class UpdaterPluginConsentTests(unittest.TestCase):
+    def test_update_metadata_check_is_manual_and_install_is_separate(self):
+        source = """
+        async function checkWithTimeout() { return check({ timeout: 8_000 }); }
+        async function checkForUpdates() { await checkWithTimeout(); }
+        useEffect(() => {
+            const onManualCheck = () => { void checkForUpdates(); };
+            window.addEventListener("ujani-check-updates", onManualCheck);
+            return () => window.removeEventListener("ujani-check-updates", onManualCheck);
+        }, []);
+        async function installUpdate() { await available.downloadAndInstall(); await relaunch(); }
+        <button onClick={installUpdate} />
+        """
+        app_source = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
+        self.assertEqual(missing_update_network_consent_guards(source, app_source), [])
+
+    def test_automatic_startup_check_is_rejected(self):
+        source = """
+        async function checkForUpdates() { await checkWithTimeout(); }
+        useEffect(() => {
+            const onManualCheck = () => { void checkForUpdates(); };
+            window.addEventListener("ujani-check-updates", onManualCheck);
+            const runInitialCheck = async () => { await checkWithTimeout(); };
+            void runInitialCheck();
+            return () => window.removeEventListener("ujani-check-updates", onManualCheck);
+        }, []);
+        async function installUpdate() { await available.downloadAndInstall(); await relaunch(); }
+        <button onClick={installUpdate} />
+        """
+        app_source = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
+        self.assertTrue(missing_update_network_consent_guards(source, app_source))
+
+
+    def test_update_event_must_be_dispatched_from_one_explicit_button(self):
+        source = """
+        async function checkWithTimeout() { return check({ timeout: 8_000 }); }
+        async function checkForUpdates() { await checkWithTimeout(); }
+        useEffect(() => {
+            const onManualCheck = () => { void checkForUpdates(); };
+            window.addEventListener("ujani-check-updates", onManualCheck);
+            return () => window.removeEventListener("ujani-check-updates", onManualCheck);
+        }, []);
+        async function installUpdate() { await available.downloadAndInstall(); await relaunch(); }
+        <button onClick={installUpdate} />
+        """
+        duplicate_trigger = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))} ' * 2
+        self.assertTrue(missing_update_network_consent_guards(source, duplicate_trigger))
+
+    def test_plugin_surfaces_must_be_mapped_and_receipt_gap_visible(self):
+        manifest = {
+            "plugin_surfaces": {
+                "updater": {
+                    "permission": "updater:default", "permission_file": "apps/desktop/src-tauri/capabilities/desktop-updater.json",
+                    "caller": "UpdateNotice.tsx", "network_effect": "check", "network_consent": "manual",
+                    "install_effect": "download and install", "install_consent": "separate click",
+                    "receipt": "not-integrated", "status": "partial", "startup_network_check": False,
+                },
+                "process": {
+                    "permission": "process:allow-restart", "permission_file": "apps/desktop/src-tauri/capabilities/default.json",
+                    "caller": "UpdateNotice.tsx", "effects": "restart after install",
+                    "receipt": "inherits update operation gap", "status": "partial",
+                },
+            }
+        }
+        self.assertEqual(plugin_surface_mapping_errors(manifest), [])
+        manifest["plugin_surfaces"]["updater"]["startup_network_check"] = True
+        self.assertTrue(plugin_surface_mapping_errors(manifest))
 
 
 if __name__ == "__main__":
