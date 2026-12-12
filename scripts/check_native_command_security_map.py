@@ -20,6 +20,7 @@ CORE_TASK_GRAPH = ROOT / "crates/ujani-core/src/task_graph.rs"
 APP_SOURCE = ROOT / "apps/desktop/src/App.tsx"
 UPDATE_NOTICE_SOURCE = ROOT / "apps/desktop/src/UpdateNotice.tsx"
 FOLDER_IMPORT = ROOT / "apps/desktop/src-tauri/src/folder_import.rs"
+LOCAL_SEARCH_SOURCE = ROOT / "apps/desktop/src-tauri/src/local_search.rs"
 REMINDER_STORE = ROOT / "apps/desktop/src-tauri/src/reminder_store.rs"
 HISTORY_SOURCE = ROOT / "apps/desktop/src-tauri/src/history.rs"
 CACHE_SOURCE = ROOT / "apps/desktop/src-tauri/src/search_cache.rs"
@@ -1111,6 +1112,46 @@ def plugin_surface_mapping_errors(manifest: dict) -> list[str]:
     return errors
 
 
+
+def missing_pdf_decode_cancellation_guards(source: str) -> list[str]:
+    """Require bounded, cancellation-aware waiting around the off-thread PDF decoder."""
+    try:
+        body = rust_function_body(source, "process_selected_pdf")
+    except ValueError:
+        return ["process_selected_pdf"]
+    token_registration = body.find("let token = registration.token.clone()")
+    timeout_start = body.find("await_task_with_limits")
+    if token_registration < 0:
+        return ["process_selected_pdf task token registration is missing"]
+    if timeout_start < 0:
+        return ["process_selected_pdf decode must use the bounded cancellation/deadline wrapper"]
+    if token_registration > timeout_start:
+        return ["process_selected_pdf task token must be registered before decoder wait"]
+    # The command also uses &token for earlier capability probes. Check the
+    # cancellation token specifically inside the bounded decoder wrapper.
+    deadline = body.find("Duration::from_secs(30)", timeout_start)
+    decoder_token = body.find("&token", timeout_start)
+    decoder = body.find("decode_pdf_upload_off_thread", timeout_start)
+    if min(deadline, decoder_token, decoder) < 0 or not (
+        timeout_start < decoder_token < deadline < decoder
+    ):
+        return ["process_selected_pdf decode cancellation/timeout order"]
+    return []
+
+
+
+def missing_local_search_picker_cancellation_guard(source: str) -> list[str]:
+    """Require file search to stop waiting for the native picker after task cancellation."""
+    try:
+        body = rust_function_body(source, "find_local_files")
+    except ValueError:
+        return ["find_local_files:not-found"]
+    picker_at = body.find("run_selected_folder_preflight")
+    await_at = body.find("await_selected_folder_picker")
+    if not (0 <= picker_at < await_at):
+        return ["find_local_files:picker-await-must-be-cancellation-aware"]
+    return []
+
 def main() -> int:
     source = SOURCE.read_text(encoding="utf-8")
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
@@ -1300,6 +1341,21 @@ def main() -> int:
         errors.append(
             "selected-folder import: task and live capability preflight must precede the native picker "
             "and bounded traversal in " + ", ".join(missing_folder_guards)
+        )
+
+    missing_pdf_guards = missing_pdf_decode_cancellation_guards(source)
+    if missing_pdf_guards:
+        errors.append(
+            "PDF decode: registered task token and bounded cancellation/deadline wrapper are required in "
+            + ", ".join(missing_pdf_guards)
+        )
+
+    local_search_source = LOCAL_SEARCH_SOURCE.read_text(encoding="utf-8")
+    missing_picker_cancellation = missing_local_search_picker_cancellation_guard(local_search_source)
+    if missing_picker_cancellation:
+        errors.append(
+            "local search: native picker wait must observe task cancellation in "
+            + ", ".join(missing_picker_cancellation)
         )
 
     missing_chat_preflight = missing_chat_ipc_preflight_guards(source)
