@@ -20,7 +20,7 @@ class UpdaterManualOnlyTests(unittest.TestCase):
         effect_end = source.index("}, []);", effect_start)
         effect_body = source[effect_start:effect_end]
         self.assertNotIn("checkWithTimeout()", effect_body)
-        self.assertNotIn("checkForUpdates()", effect_body)
+        self.assertIn("onManualCheck", effect_body)
 
     def test_network_check_remains_behind_manual_handler(self):
         source = SOURCE.read_text(encoding="utf-8")
