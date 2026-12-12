@@ -20,6 +20,8 @@ from check_native_command_security_map import (
     missing_folder_import_preflight_guards,
     missing_update_network_consent_guards,
     plugin_surface_mapping_errors,
+    missing_pdf_decode_cancellation_guards,
+    missing_local_search_picker_cancellation_guard,
     folder_import_snapshot_branch_errors,
     missing_local_state_mutation_receipt_guards,
     missing_reminder_destructive_confirmation_guards,
@@ -1399,6 +1401,228 @@ class SelectedFolderImportSecurityOrderTests(unittest.TestCase):
             missing_folder_import_preflight_guards(source),
             ["run_folder_read_preflight:dedicated-lazy-import-gate"],
         )
+
+
+class UpdaterPluginConsentTests(unittest.TestCase):
+    def test_update_metadata_check_is_manual_and_install_is_separate(self):
+        source = """
+        async function checkWithTimeout() { return check({ timeout: 8_000 }); }
+        async function checkForUpdates() { await checkWithTimeout(); }
+        useEffect(() => {
+            const onManualCheck = () => { void checkForUpdates(); };
+            window.addEventListener("ujani-check-updates", onManualCheck);
+            return () => window.removeEventListener("ujani-check-updates", onManualCheck);
+        }, []);
+        async function installUpdate() { await available.downloadAndInstall(); await relaunch(); }
+        <button onClick={installUpdate} />
+        """
+        app_source = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
+        self.assertEqual(missing_update_network_consent_guards(source, app_source), [])
+
+    def test_automatic_startup_check_is_rejected(self):
+        source = """
+        async function checkForUpdates() { await checkWithTimeout(); }
+        useEffect(() => {
+            const onManualCheck = () => { void checkForUpdates(); };
+            window.addEventListener("ujani-check-updates", onManualCheck);
+            const runInitialCheck = async () => { await checkWithTimeout(); };
+            void runInitialCheck();
+            return () => window.removeEventListener("ujani-check-updates", onManualCheck);
+        }, []);
+        async function installUpdate() { await available.downloadAndInstall(); await relaunch(); }
+        <button onClick={installUpdate} />
+        """
+        app_source = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
+        self.assertTrue(missing_update_network_consent_guards(source, app_source))
+
+
+    def test_update_event_must_be_dispatched_from_one_explicit_button(self):
+        source = """
+        async function checkWithTimeout() { return check({ timeout: 8_000 }); }
+        async function checkForUpdates() { await checkWithTimeout(); }
+        useEffect(() => {
+            const onManualCheck = () => { void checkForUpdates(); };
+            window.addEventListener("ujani-check-updates", onManualCheck);
+            return () => window.removeEventListener("ujani-check-updates", onManualCheck);
+        }, []);
+        async function installUpdate() { await available.downloadAndInstall(); await relaunch(); }
+        <button onClick={installUpdate} />
+        """
+        duplicate_trigger = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))} ' * 2
+        self.assertTrue(missing_update_network_consent_guards(source, duplicate_trigger))
+
+    def test_plugin_surfaces_must_be_mapped_and_receipt_gap_visible(self):
+        manifest = {
+            "plugin_surfaces": {
+                "updater": {
+                    "permission": "updater:default", "permission_file": "apps/desktop/src-tauri/capabilities/desktop-updater.json",
+                    "caller": "UpdateNotice.tsx", "network_effect": "check", "network_consent": "manual",
+                    "install_effect": "download and install", "install_consent": "separate click",
+                    "receipt": "not-integrated", "status": "partial", "startup_network_check": False,
+                },
+                "process": {
+                    "permission": "process:allow-restart", "permission_file": "apps/desktop/src-tauri/capabilities/default.json",
+                    "caller": "UpdateNotice.tsx", "effects": "restart after install",
+                    "receipt": "inherits update operation gap", "status": "partial",
+                },
+            }
+        }
+        self.assertEqual(plugin_surface_mapping_errors(manifest), [])
+        manifest["plugin_surfaces"]["updater"]["startup_network_check"] = True
+        self.assertTrue(plugin_surface_mapping_errors(manifest))
+
+
+class PdfDecodeCancellationGuardTests(unittest.TestCase):
+    def test_local_search_picker_wait_must_be_cancellation_aware(self):
+        source = """
+        async fn find_local_files() {
+            let selected = run_selected_folder_preflight(&token, || blocking_pick_folder())?;
+            let selected = await_selected_folder_picker(&token, selected, "cancelled", "picker failed").await??;
+        }
+        """
+        self.assertEqual(missing_local_search_picker_cancellation_guard(source), [])
+        unguarded = source.replace("await_selected_folder_picker(&token, selected, \"cancelled\", \"picker failed\").await??;", "selected.await??;")
+        self.assertEqual(
+            missing_local_search_picker_cancellation_guard(unguarded),
+            ["find_local_files:picker-await-must-be-cancellation-aware"],
+        )
+
+    def test_pdf_decode_must_be_wrapped_in_cancellation_and_deadline(self):
+        source = """
+        async fn process_selected_pdf() {
+            let token = registration.token.clone();
+            get_capability_snapshot_for_task(&token).await?;
+            let data = await_task_with_limits(
+                &token,
+                Duration::from_secs(30),
+                "PDF upload decoding exceeded its 30-second time budget.",
+                decode_pdf_upload_off_thread(app.clone(), task_id.clone(), data_base64),
+            ).await?;
+        }
+        """
+        self.assertEqual(missing_pdf_decode_cancellation_guards(source), [])
+        unbounded = source.replace(
+            "await_task_with_limits(\n                &token,\n                Duration::from_secs(30),\n                \"PDF upload decoding exceeded its 30-second time budget.\",\n                ",
+            "",
+        ).replace("            ).await?;", "            .await?;")
+        self.assertEqual(
+            missing_pdf_decode_cancellation_guards(unbounded),
+            ["process_selected_pdf decode must use the bounded cancellation/deadline wrapper"],
+        )
+
+
+class NativeCommandManifestEnumTests(unittest.TestCase):
+    def test_known_read_only_mapping_is_accepted(self):
+        entry = {
+            "classification": "read_only_local",
+            "receipt": "none-read-only",
+            "status": "source-mapped; full review pending",
+        }
+        self.assertEqual(manifest_entry_errors("default_commands", "get_capability_snapshot", entry), [])
+
+    def test_unknown_classification_and_receipt_are_rejected(self):
+        entry = {
+            "classification": "admin_magic",
+            "receipt": "optional-maybe",
+            "status": "source-mapped; full review pending",
+        }
+        errors = manifest_entry_errors("default_commands", "x", entry)
+        self.assertTrue(any("unknown classification" in error for error in errors))
+        self.assertTrue(any("unknown receipt state" in error for error in errors))
+
+    def test_mutating_command_cannot_claim_no_receipt(self):
+        entry = {
+            "classification": "persistent_local_mutation",
+            "receipt": "none-read-only",
+            "status": "source-mapped; full review pending",
+        }
+        errors = manifest_entry_errors("default_commands", "clear_state", entry)
+        self.assertTrue(any("mutating command cannot" in error for error in errors))
+
+
+    def test_external_transfer_and_execution_commands_cannot_claim_no_receipt(self):
+        for classification in (
+            "external_data_transfer",
+            "task_control",
+            "selected_folder_read_and_local_execution",
+        ):
+            with self.subTest(classification=classification):
+                entry = {
+                    "classification": classification,
+                    "receipt": "none-read-only",
+                    "status": "source-mapped; full review pending",
+                }
+                errors = manifest_entry_errors("default_commands", "unsafe", entry)
+                self.assertTrue(any("mutating command cannot be classified as read-only/no-receipt" in error for error in errors))
+
+    def test_external_transfer_requires_native_consent_and_approval_before_dispatch(self):
+        entry = {
+            "classification": "external_data_transfer",
+            "receipt": "metadata-outcome-receipt",
+            "status": "review pending",
+            "consent": "Explicit native consent is required for this task.",
+            "boundary": "Require approval before network dispatch.",
+        }
+        self.assertEqual(manifest_entry_errors("default_commands", "cloud_task", entry), [])
+
+        entry["consent"] = "Consent is implicit."
+        errors = manifest_entry_errors("default_commands", "cloud_task", entry)
+        self.assertTrue(any("native consent and approval before dispatch" in error for error in errors))
+
+        entry["consent"] = "Explicit native consent is required."
+        entry["boundary"] = "Network dispatch follows policy checks."
+        errors = manifest_entry_errors("default_commands", "cloud_task", entry)
+        self.assertTrue(any("native consent and approval before dispatch" in error for error in errors))
+
+        entry["consent"] = None
+        errors = manifest_entry_errors("default_commands", "cloud_task", entry)
+        self.assertTrue(any("native consent and approval before dispatch" in error for error in errors))
+
+    def test_peer_preview_commands_must_keep_their_feature_gate_label(self):
+        entry = {
+            "classification": "peer_trust_mutation",
+            "receipt": "metadata-outcome-receipt",
+            "status": "full review pending",
+        }
+        errors = manifest_entry_errors("peer_preview_commands", "enroll", entry)
+        self.assertTrue(any("peer-preview-only status" in error for error in errors))
+
+    def test_default_command_cannot_be_mislabelled_peer_preview_only(self):
+        entry = {
+            "classification": "read_only_local",
+            "receipt": "none-read-only",
+            "status": "peer-preview only; full review pending",
+        }
+        errors = manifest_entry_errors("default_commands", "x", entry)
+        self.assertTrue(any("cannot be labelled peer-preview only" in error for error in errors))
+
+
+class HistoryDeleteInputValidationTests(unittest.TestCase):
+    def test_invalid_entry_id_is_rejected_before_receipt(self):
+        source = """
+        fn delete_task_history(entry_id) {
+            if entry_id <= 0 {
+                return Err("Invalid history entry identifier.".into());
+            }
+            with_local_state_receipt();
+            DELETE FROM task_history;
+        }
+        """
+        self.assertEqual(missing_history_delete_input_guards(source), [])
+
+    def test_validation_after_receipt_or_missing_rejection_fails(self):
+        source = """
+        fn delete_task_history(entry_id) {
+            with_local_state_receipt();
+            if entry_id <= 0 {
+                return Err("Invalid history entry identifier.".into());
+            }
+            DELETE FROM task_history;
+        }
+        """
+        self.assertEqual(missing_history_delete_input_guards(source), ["delete_task_history"])
+        no_message = source.replace("Invalid history entry identifier.", "bad input")
+        self.assertEqual(missing_history_delete_input_guards(no_message), ["delete_task_history"])
 
 
 class UpdaterPluginConsentTests(unittest.TestCase):
