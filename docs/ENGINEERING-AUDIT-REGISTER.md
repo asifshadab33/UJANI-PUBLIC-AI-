@@ -1816,3 +1816,56 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 
 - Extended `scripts/check_native_command_security_map.py` and its tests to require the local-search picker waiter to be cancellation-aware and to require the PDF decoder to run through the registered task token plus the 30-second bounded cancellation/deadline wrapper.
 - These checks guard existing source behavior; they do not prove cancellation of an OS-level picker/decoder operation on installed devices.
+
+
+## Live engineering reconciliation — 12 December 2026 (evening)
+
+This section supersedes older baseline snapshots above where they conflict. The register remains the single canonical tracker for both products.
+
+### Verified repository baselines and automated evidence
+
+- Public `main`: `9a9aab6a108d2a01eaead3660698847b5ed4e692`. Its latest main push workflows (UJANI CI, CodeQL, native IPC policy/manifest parity and SBOM) completed successfully.
+- Enterprise `main`: `0e269e62e84e7670b8db8a3d0fd02462194d602f`. Its latest main push workflows (Enterprise CI, CodeQL, SBOM and Rust dependency audit) completed successfully; the scheduled CodeQL run also passed.
+- Public PR #615 was merged as `9a9aab6a108d2a01eaead3660698847b5ed4e692`. Its implementation included the selected-folder cancellation/capability/receipt hardening and unique history/updater/IPC audit changes ported from stale #610. Issue #120 remains open; merge does not prove all per-handler authorization, updater install receipt, alternate IPC surfaces or device gates are complete.
+- Public PR #618 is an additional test-only denial-before-side-effect matrix at head `2c0d49666df440e8b3c317d20c71a34a8c8666c7`, based on the current Public main. Exact-head UJANI CI, CodeQL, SBOM, Android compatibility, installer-size audit, native IPC parity and security-sensitive change watch passed. Unsigned preview installers were skipped by design. PR #618 remains draft and unmerged pending independent review; no local cargo fmt/test or installed-device verification is claimed.
+- Enterprise PR #479 (operator filter/pagination preservation) is merged into `0e269e62e84e7670b8db8a3d0fd02462194d602f`; PR #478 (strict typed model inventory v2 projection) and #476 (authenticated HTTP-to-tenant-transaction regression) are also merged. These establish UX and typed/test-adapter foundations, not production OIDC/JWKS, PostgreSQL persistence, live inventory intake or deployment.
+- Enterprise PR #475 (clock-skew boundary tests) is merged. PR #477/#480 and the older #472/#474 are register/documentation work, not product capability.
+
+### Current open-PR reconciliation
+
+- Public #618: current-main, mergeable, draft, test-only; exact-head automated checks passed.
+- Public #617: current-main register-only draft; superseded by this live register update if merged later.
+- Public #610, #614, #593, #591 and the older peer/integration branches are stale-base or overlapping work. Do not merge them wholesale. Preserve unique code only after file-by-file comparison with the merged #615/current main. Public #616 (setup-node dependency update) is based on the pre-#615 main and needs fresh-base verification before integration.
+- Enterprise #480 is documentation-only and based on the pre-#479 main; #472/#474 are stale-base register drafts. #440, #434 and #399 require explicit unique-diff/dependency reconciliation before any merge. PR #440 must not override the current fail-closed customer-lab readiness implementation. Closed-unmerged PRs (including old alternatives) are not implementation evidence.
+- Closed-PR API review sampled the latest 100 closed PR records in each repository; it was not an exhaustive review of all historical closed PRs or every branch.
+
+### Remaining release blockers and external dependencies
+
+**Public P0/P1**
+- Complete the #120 command-by-command authorization, native consent, scope, receipt reservation/persistence and alternate IPC/plugin surface audit. The global trusted-origin dispatch gate is only the first boundary.
+- Close the PDF worker/isolation gap only with platform-appropriate OS isolation and evidence; current unsupported platforms fail closed and Linux remains unverified where documented.
+- Verify updater install/relaunch provenance receipt integration; manual-only update checks and explicit install action do not close that receipt gap.
+- Complete real Ollama/model discovery and inference lifecycle, low-resource recommendations, cancellation, bounded local endpoint behavior and platform packaging/device verification. The mock adapter is not production inference.
+- Complete signed release/update integrity and supported-platform installation/removal evidence.
+
+**Enterprise P0/P1**
+- Issue #90 remains open: the HTTP crate is a router/service adapter, not a production listener/deployment. Provider-neutral identity and tenant-transaction ports are not a configured OIDC/JWKS verifier, authoritative membership resolver or production PostgreSQL pool/repository.
+- Complete atomic tenant-scoped persistence for inventory, reservations/leases, replay state and audit; connect the typed v2 projection to validated authenticated intake and live operator projection.
+- Provision customer-managed protected signing/integrity keys, durable revocation, independent anti-rollback anchor, TLS/session issuance, monitoring, backup/restore and recovery.
+- Remote execution, worker dispatch and Collective Defence actions remain disabled until trust, owner/admin consent, authorization, isolation, lease, replay, rollback and verifiable result lifecycle are implemented and independently evidenced.
+- Customer deployment still requires a selected/administered IdP, PostgreSQL service, protected key provider and separately administered monotonic anchor. Do not select these vendors or invent credentials on the customer's behalf.
+
+### Repository governance and evidence limitations
+
+- GitHub reports `protected:false` for both `main` branches and returns no repository rulesets. Branch-protection administration endpoints return 403 to this integration. Require pull requests, current required checks, conversation resolution, no force-push/deletion and appropriate review before release; an authorized repository administrator must configure and verify these controls.
+- Dependabot alert endpoints are not accessible through the current integration. Successful CI/dependency-audit workflows are useful evidence but do not prove the alert inbox is empty.
+- The local environment has no repository checkout and outbound GitHub DNS failed on the previous clone attempt. Exact-head GitHub Actions are available, but local Rust formatting/tests/builds and physical-device checks have not been run in this environment.
+- Keep implementation, unit tests, exact-head CI, integration tests, device tests, independent review and release qualification as separate evidence states. Neither product is release-ready and neither has passed the 7/10 human-testing gate.
+
+### Next ordered engineering work
+
+1. Public: inspect every selected-file/document/search/history/updater IPC handler against the actual registered capability, consent, scope and receipt ordering; implement the next smallest runtime fix rather than adding redundant global-gate tests.
+2. Public: reconcile the remaining unique changes from stale #610/#593/#591 against current main and close only proven duplicates/superseded branches.
+3. Enterprise: implement customer-independent production host composition and transactional inventory/replay/audit interfaces where possible; stop at explicit customer provider boundaries rather than adding arbitrary vendors.
+4. Enterprise: improve the operator workflow only where it consumes real tenant-scoped service data; keep the current UI read-only until service authority is real.
+5. Both: have an administrator enable and verify branch protections; obtain dependency-alert access; then complete cross-platform installed-device and independent security/release reviews.
