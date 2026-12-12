@@ -427,14 +427,19 @@ REQUIRED_MARKERS = {
 def require_ordered_markers(
     path: str, name: str, body: str, markers: tuple[str, ...]
 ) -> None:
+    # Compare source markers independent of harmless Rust formatting.
+    # This keeps the guard strict about token order while allowing multiline
+    # function calls to remain readable and rustfmt-compliant.
+    normalized_body = re.sub(r"\\s+", " ", body)
     cursor = 0
     for marker in markers:
-        position = body.find(marker, cursor)
+        normalized_marker = re.sub(r"\\s+", " ", marker).strip()
+        position = normalized_body.find(normalized_marker, cursor)
         if position < 0:
             raise SystemExit(
                 f"{path}:{name} has missing or out-of-order safety marker: {marker}"
             )
-        cursor = position + len(marker)
+        cursor = position + len(normalized_marker)
 
 
 def main() -> None:
