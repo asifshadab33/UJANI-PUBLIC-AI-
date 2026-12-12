@@ -241,3 +241,12 @@ The following entries record the current source behavior on the Public #592 work
 - Added `scripts/test_updater_manual_only.py`, exercised by the existing Python unittest discovery step in CI, to guard against reintroducing a mount-triggered update check.
 - This reduces unsolicited network activity and preserves the local-first expectation. It does **not** complete updater receipt integration: `downloadAndInstall` still uses the frontend updater plugin directly, and there is not yet a native receipt-reservation/metadata-outcome boundary covering update installation and restart outcomes. Keep issue #120 open for that work and for runtime invocation tests.
 - No new native IPC command was added; the command inventory count is unchanged.
+
+
+## 2026-12-12 — history listing worker and receipt-policy integrity
+
+- `history::list_task_history` is now a thin async IPC boundary. SQLite/keyring access, bounded legacy-row migration and retention cleanup execute in `spawn_blocking` via `list_task_history_blocking`, rather than on an async runtime worker.
+- The worker retains the existing metadata-only `history.entry.list` receipt before opening the mutating database path; output metadata contains only the resulting entry count.
+- The static command-security guard now requires the async-to-blocking-worker delegation and checks the receipt/migration/retention/read order inside the worker. A regression rejects moving the database work back into the async handler.
+- The sensitive receipt checker now uses Python AST inspection to reject duplicate literal dictionary keys in its policy configuration, with a self-test for duplicate detection and checker self-consistency.
+- These are source and CI regression protections, not proof of cross-platform credential-vault behavior, crash-atomic receipt/database commits, or cancellation of an already-running blocking operation. Issue #120 remains open.
