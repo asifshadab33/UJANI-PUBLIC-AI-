@@ -363,18 +363,28 @@ def check_source(source: str, folder_source: str, history_source: str, local_sea
         ),
     )
 
-    # History listing can create the database, migrate legacy rows and prune
-    # expired entries. Probe settings read-only first, then reserve the receipt
-    # before the first mutating open().
+    # The async IPC command is deliberately thin. SQLite/keyring access,
+    # bounded legacy migration and retention cleanup run in a blocking worker.
+    # The receipt remains inside that worker before the first mutating open().
     history_list = module_command_body(history_source, "list_task_history")
     require_order(
         "list_task_history",
         history_list,
         (
-            "settings_read_only(&app)?",
+            "tauri::async_runtime::spawn_blocking(move || list_task_history_blocking(&app))",
+            ".await",
+            ".map_err(",
+        ),
+    )
+    history_worker = module_command_body(history_source, "list_task_history_blocking")
+    require_order(
+        "list_task_history_blocking",
+        history_worker,
+        (
+            "settings_read_only(app)?",
             "if !settings.enabled",
             "crate::with_local_state_receipt(",
-            "let db = open(&app)?;",
+            "let db = open(app)?;",
             "if !is_enabled(&db)?",
             "let key = history_key(&db)?;",
             "migrate_plaintext_rows(&db, &key)?;",
