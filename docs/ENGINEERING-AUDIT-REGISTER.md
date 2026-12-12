@@ -1810,3 +1810,9 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 - Updated `scripts/check_native_command_security_map.py` and its tests to require the history worker/receipt boundary. These checks are static guards; platform runtime and crash-atomicity evidence remain outstanding.
 - #615 now includes these unique changes plus the fresh-main selected-folder cancellation/capability/receipt hardening. #610 remains open as a stale-base comparison source until the fresh #615 exact-head CI completes and all remaining unique diffs are reconciled; do not merge both branches.
 - Public issue #120 remains open for the full per-command authorization/consent/receipt matrix, updater install/relaunch receipt boundary, alternate IPC paths and installed-device verification.
+
+
+### 2026-12-12 — PDF and local-search cancellation source guards
+
+- Extended `scripts/check_native_command_security_map.py` and its tests to require the local-search picker waiter to be cancellation-aware and to require the PDF decoder to run through the registered task token plus the 30-second bounded cancellation/deadline wrapper.
+- These checks guard existing source behavior; they do not prove cancellation of an OS-level picker/decoder operation on installed devices.
