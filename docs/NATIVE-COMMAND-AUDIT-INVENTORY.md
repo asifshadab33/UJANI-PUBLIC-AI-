@@ -220,3 +220,11 @@ The following entries record the current source behavior on the Public #592 work
 - Missing, duplicate or non-Available `ollama.local` evidence never enables summarization. When the runtime is available, `document.summarize` is required before the native picker.
 - After folder selection, the same model-aware snapshot strategy runs again. The dedicated import and analysis capabilities are checked again immediately before the lazy no-follow filesystem traversal; summarization is enabled only if the refreshed snapshot still reports exactly one available Ollama runtime.
 - The native command accepts no webview-supplied path. The metadata-only receipt intent excludes paths, filenames and document bytes. This remains source/CI evidence, not proof of renderer invocation denial or installed-device behavior.
+
+
+## 2026-12-12 — updater network checks are user initiated
+
+- Removed the automatic update metadata request from `UpdateNotice` component mount. The component now only subscribes to the explicit `ujani-check-updates` event dispatched by the Updates & releases launcher; the request to the updater feed begins only after that user action.
+- Added `scripts/test_updater_manual_only.py`, exercised by the existing Python unittest discovery step in CI, to guard against reintroducing a mount-triggered update check.
+- This reduces unsolicited network activity and preserves the local-first expectation. It does **not** complete updater receipt integration: `downloadAndInstall` still uses the frontend updater plugin directly, and there is not yet a native receipt-reservation/metadata-outcome boundary covering update installation and restart outcomes. Keep issue #120 open for that work and for runtime invocation tests.
+- No new native IPC command was added; the command inventory count is unchanged.
