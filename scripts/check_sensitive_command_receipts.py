@@ -328,7 +328,7 @@ REQUIRED_ORDERED_MARKERS = {
         'crate::require_local_operation( &capability_snapshot, "file.import.selected", &operation_mode, )?;',
         'crate::require_local_operation( &capability_snapshot, "file.analyze_text", &operation_mode, )?;',
         "local_ollama_available(&capability_snapshot)",
-        'crate::require_local_operation(&capability_snapshot, "document.summarize", &operation_mode)?;',
+        'crate::require_local_operation( &capability_snapshot, "document.summarize", &operation_mode, )?;',
         "let picker_token = operation_token.clone();",
         "blocking_pick_folder()",
         "folder_import_capability_snapshot(&operation_token, &operation_model).await?;",
