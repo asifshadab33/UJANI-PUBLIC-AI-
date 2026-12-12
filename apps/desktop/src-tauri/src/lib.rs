@@ -344,6 +344,53 @@ mod ipc_origin_gate_tests {
     }
 
     #[test]
+    fn sensitive_command_classes_deny_untrusted_origins_before_handler_side_effects() {
+        let cases = [
+            ("execute_cloud_ai_task", IpcCommandPolicy::ExternalTransfer),
+            ("pull_ollama_model", IpcCommandPolicy::ExternalTransfer),
+            ("find_local_files", IpcCommandPolicy::ScopedLocalRead),
+            ("find_duplicate_files", IpcCommandPolicy::ScopedLocalRead),
+            ("process_selected_pdf", IpcCommandPolicy::LocalMutation),
+            ("set_task_history_enabled", IpcCommandPolicy::LocalMutation),
+            ("delete_task_history", IpcCommandPolicy::LocalMutation),
+            ("clear_task_history", IpcCommandPolicy::LocalMutation),
+            ("manage_local_reminders", IpcCommandPolicy::LocalMutation),
+            ("set_cloud_budget_limit", IpcCommandPolicy::LocalMutation),
+            ("get_security_provider_status", IpcCommandPolicy::NativeConsent),
+            ("get_defender_status", IpcCommandPolicy::NativeConsent),
+        ];
+
+        for (command, expected_policy) in cases {
+            assert_eq!(
+                ipc_command_policy(command),
+                Some(expected_policy),
+                "sensitive command policy changed unexpectedly: {command}"
+            );
+
+            for (trusted_window, trusted_origin) in [(false, true), (true, false), (false, false)] {
+                let mut side_effect_count = 0;
+                let result = dispatch_registered_if_ipc_trusted(
+                    command,
+                    trusted_window,
+                    trusted_origin,
+                    false,
+                    false,
+                    || side_effect_count += 1,
+                );
+                assert_eq!(
+                    result,
+                    Err(IpcDispatchDenial::UntrustedWindowOrOrigin),
+                    "untrusted invocation was not denied for {command}"
+                );
+                assert_eq!(
+                    side_effect_count, 0,
+                    "handler side effect ran for denied command {command}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn accepts_only_packaged_and_exact_development_origins() {
         assert!(is_trusted_ipc_origin("tauri://localhost/", false, None));
         assert!(is_trusted_ipc_origin("http://tauri.localhost/", false, None));
