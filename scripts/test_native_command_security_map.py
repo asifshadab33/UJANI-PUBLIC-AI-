@@ -1067,8 +1067,14 @@ class NativeCommandSecurityMapParserTests(unittest.TestCase):
 
     def test_history_listing_maintenance_is_receipt_wrapped(self):
         source = """
-        fn list_task_history() {
+        async fn list_task_history() -> Result<(), String> {
+            tauri::async_runtime::spawn_blocking(move || list_task_history_blocking(&app))
+                .await
+                .map_err(|error| error.to_string())?
+        }
+        fn list_task_history_blocking(app: &AppHandle) -> Result<(), String> {
             with_local_state_receipt(
+                app,
                 "history.entry.list",
                 b"history.entry.list-maintenance.v1",
                 || {
@@ -1086,6 +1092,8 @@ class NativeCommandSecurityMapParserTests(unittest.TestCase):
         self.assertEqual(missing_history_listing_receipt_guards(unwrapped), ["list_task_history"])
         content_bearing = source.replace("serde_json::to_vec(&entries.len())", "serde_json::to_vec(&entries)")
         self.assertEqual(missing_history_listing_receipt_guards(content_bearing), ["list_task_history"])
+        inline = source.replace("spawn_blocking(move || list_task_history_blocking(&app))", "list_task_history_blocking(&app)")
+        self.assertEqual(missing_history_listing_receipt_guards(inline), ["list_task_history"])
 
     def test_history_receipt_is_metadata_only_and_validation_precedes_reservation(self):
         source = """
