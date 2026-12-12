@@ -1816,3 +1816,19 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 
 - Extended `scripts/check_native_command_security_map.py` and its tests to require the local-search picker waiter to be cancellation-aware and to require the PDF decoder to run through the registered task token plus the 30-second bounded cancellation/deadline wrapper.
 - These checks guard existing source behavior; they do not prove cancellation of an OS-level picker/decoder operation on installed devices.
+
+
+## Post-merge engineering reconciliation — 12 December 2026
+
+**Verified Public baseline**
+- Public `main` is `9a9aab6a108d2a01eaead3660698847b5ed4e692`. PR #615 was squash-merged from exact head `92dc0784d5f4e6f1982f7b389dfe1d20d51f77c9` after all nine reported PR-head workflow runs completed successfully. The merge commit is signed/verified by GitHub.
+- Merged work covers selected-folder capability revalidation, receipt-first folder processing, analysis-only import without Ollama probing, blocking-worker history maintenance, manual-only updater metadata checks, bounded PDF cancellation, and cancellation-aware native picker waiting.
+- Post-merge main verification is not yet complete: Native IPC parity and SBOM passed; Public CI and CodeQL were still running at the latest check. Do not reuse PR-head results as post-merge results.
+
+**Issue #120 remains open**
+- Remaining: complete per-command runtime authorization/consent/scope/replay/receipt coverage; alternate IPC invocation denial tests; updater install/relaunch native receipt outcome and signed-update device verification; installed-device picker cancellation evidence.
+- Source-order/static guards are not proof of runtime authorization or OS isolation. No OS-level isolation, remote execution or cloud dispatch is claimed.
+
+**Stale-branch reconciliation**
+- Older PR #610 remains open as a comparison source, not a merge candidate. Its branch diverges from post-merge main (37 commits ahead, 3 behind) and touches the same native folder/history/updater/search/security-map surfaces. The cancellation-aware local-search picker change was ported into #615. Do not merge #610; close it only after a complete residual-diff review proves no unique required change remains.
+- Public release gates remain open for signed installers/updates, complete platform packaging evidence, installed-device behavior and manual device validation. Formal human testing remains gated until the product independently reaches the agreed 7/10 readiness threshold.
