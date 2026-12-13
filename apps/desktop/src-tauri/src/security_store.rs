@@ -960,7 +960,9 @@ mod updater_install_receipt_tests {
     fn updater_install_receipt_ids_are_bounded_and_namespaced() {
         assert!(valid_updater_install_task_id("updater-install-0123456789abcdef"));
         assert!(!valid_updater_install_task_id("task-0123456789abcdef"));
+        assert!(!valid_updater_install_task_id("updater-install-"));
         assert!(!valid_updater_install_task_id("updater-install-../escape"));
+        assert!(!valid_updater_install_task_id("updater-install-0123456789abcdef-not-hex"));
         assert!(!valid_updater_install_task_id(&format!("updater-install-{}", "x".repeat(100))));
     }
 
@@ -1214,9 +1216,10 @@ pub fn reserve_execution_receipt_slot(
 }
 
 fn valid_updater_install_task_id(task_id: &str) -> bool {
-    task_id.starts_with("updater-install-")
-        && task_id.len() <= 96
-        && task_id.chars().all(|c| c.is_ascii_alphanumeric() || "-_".contains(c))
+    let Some(suffix) = task_id.strip_prefix("updater-install-") else {
+        return false;
+    };
+    suffix.len() == 32 && suffix.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
 fn parse_updater_install_outcome(value: &str) -> Result<ExecutionOutcome, String> {
@@ -1605,6 +1608,31 @@ mod tests {
         let status = verify_receipts_db(&db).unwrap();
         assert!(status.valid);
         assert_eq!(status.entries, 1);
+    }
+
+    #[test]
+    fn updater_receipt_append_requires_its_original_live_reservation() {
+        let mut db = db();
+        let task_id = "updater-install-0123456789abcdef0123456789abcdef";
+        let item = receipt(task_id);
+        assert!(
+            append_receipt_db(&mut db, &item, true).is_err(),
+            "an updater receipt must not append without its reservation"
+        );
+
+        let reserved_at = now_seconds().unwrap() as i64;
+        db.execute(
+            "INSERT INTO receipt_slots(task_id,reserved_at) VALUES(?1,?2)",
+            params![task_id, reserved_at],
+        )
+        .unwrap();
+        append_receipt_db(&mut db, &item, true).unwrap();
+        let remaining: i64 = db.query_row(
+            "SELECT COUNT(*) FROM receipt_slots WHERE task_id=?1",
+            params![task_id],
+            |row| row.get(0),
+        ).unwrap();
+        assert_eq!(remaining, 0, "successful append must consume the reserved slot");
     }
 
     #[test]
