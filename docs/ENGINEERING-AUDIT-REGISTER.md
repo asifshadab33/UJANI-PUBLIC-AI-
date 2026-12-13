@@ -1816,3 +1816,42 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 
 - Extended `scripts/check_native_command_security_map.py` and its tests to require the local-search picker waiter to be cancellation-aware and to require the PDF decoder to run through the registered task token plus the 30-second bounded cancellation/deadline wrapper.
 - These checks guard existing source behavior; they do not prove cancellation of an OS-level picker/decoder operation on installed devices.
+
+
+## Live evidence addendum — 13 December 2026
+
+This addendum supersedes older status snapshots where they conflict. It records source and workflow evidence inspected on 13 December; it does not claim end-to-end or device verification.
+
+### Public AI — cancellation-aware bounded file reads
+
+- PR [#620](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/620) was reviewed and merged after all eight applicable exact-head workflows passed on `bc43cf38458b5e366fc43f6f75a16099126970f1`; the unsigned preview-installer workflow was skipped by policy.
+- Merge commit: `8049197557e5e0ea23995c8c553565735146d605` on `main`.
+- Change: selected-folder text/PDF reads use bounded 64 KiB chunks and check the cancellation token between reads; existing opened-handle identity, symlink/reparse-point and byte-limit checks remain in place. Tests cover cancellation between chunks, pre-cancelled input and byte overflow.
+- Boundary: an already-blocked OS filesystem read cannot be portably interrupted. This change stops subsequent reads after cancellation; it does not promise to interrupt a blocked kernel or network-filesystem syscall.
+- Post-merge `push` workflows for the merge commit were queued when inspected. The PR-head checks do not substitute for those post-merge main checks; update this entry after they complete.
+
+### Public AI — native IPC audit remains open
+
+- Issue [#120](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/issues/120) remains open. PR #618's global trusted-window/origin denial matrix and PR #620's bounded-read cancellation do not complete command-specific capability/consent enforcement, alternate invocation coverage or complete side-effect receipt wiring.
+- The live main source still documents the global IPC gate as a first layer only; command-specific consent, path scoping and capability checks remain handler responsibilities. Do not interpret policy-class mapping as authorization proof.
+
+### Enterprise AI — production composition remains blocked, not implemented
+
+- Main inspected: `0e269e62e84e7670b8db8a3d0fd02462194d602f`. Its latest automated main checks were previously recorded as passing: Enterprise CI, CodeQL, SBOM and Rust dependency audit; no new Enterprise production adapter or deployment was created in this cycle.
+- Issue [#90](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/issues/90) remains open. The control-plane crate exposes provider-neutral principal-verification and tenant-transaction ports, but its Cargo manifest has Axum/Tokio and no PostgreSQL driver/pool or OIDC/JWKS client. The crate documentation explicitly says it is not a production composition root.
+- Production service composition still requires a customer-selected OIDC issuer/client configuration, authoritative tenant membership source, PostgreSQL pool/transaction adapter, durable audit sink, independently administered monotonic anchor, protected production key provider and customer deployment/TLS/recovery evidence. Keep remote execution, worker dispatch and Collective Defence disabled.
+- The operator console remains a read-only preview. It starts disconnected, uses synthetic data only after an explicit demo action, and labels the demo data as synthetic. PR #479's filter/pagination refresh preservation is merged; it is not a live fleet service.
+
+### Current repository/PR reconciliation snapshot
+
+- Public main at merge: `8049197557e5e0ea23995c8c553565735146d605`; post-merge push CI, SBOM and CodeQL were queued at inspection.
+- Enterprise main: `0e269e62e84e7670b8db8a3d0fd02462194d602f`.
+- Public open PRs included #619 (stale-base draft register update), #616 (setup-node dependency update on an older base), #614/#610 (stale documentation/security branches), #593/#591/#589 and older dependency PRs on historical bases. Rebase/review against current main before considering merge; do not merge stale branches wholesale.
+- Enterprise open PRs included #480/#474/#472 (draft register/backlog updates on older bases), #440 (stale operational-readiness branch), #434 (older integration docs) and #399 (AES-GCM dependency update on an older base). Reconcile each against current main and exact dependency/advisory evidence before action.
+- GitHub Dependabot alert endpoints were not available through the connected repository fetch interface during this inspection. This is an access/tool limitation, not evidence that either repository has zero alerts. The visible branch/PR lists are not a complete dependency-alert audit.
+
+### Verification and release status
+
+- PR #620 exact-head automated workflows passed; post-merge main workflows were queued at inspection.
+- No local Rust formatting, build or tests were run in this environment. No installed-device, production IdP, PostgreSQL deployment, key custody, anti-rollback provider or recovery drill was run.
+- Neither product is release-ready. Keep the human-testing gate closed until both independently score at least 7/10 and the required non-testing engineering evidence supports that score.
