@@ -1816,3 +1816,31 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 
 - Extended `scripts/check_native_command_security_map.py` and its tests to require the local-search picker waiter to be cancellation-aware and to require the PDF decoder to run through the registered task token plus the 30-second bounded cancellation/deadline wrapper.
 - These checks guard existing source behavior; they do not prove cancellation of an OS-level picker/decoder operation on installed devices.
+
+
+## Engineering reconciliation — 13 December 2026 (current implementation cycle)
+
+This entry records the live repository evidence checked during the 13 December cycle. Statuses below distinguish code on a draft branch from merged or operational functionality.
+
+### Public AI — native document/model IPC mode preflight
+
+- Main at cycle start: `8049197557e5e0ea23995c8c553565735146d605`.
+- Draft PR [#623](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/623), branch `fix/document-mode-preflight-before-runtime-probe-20261213`: extended the exact local-mode allowlist preflight to `process_selected_document`, `process_selected_pdf`, `summarize_selected_text` and `translate_text_local`. Non-local/unknown modes are rejected before task registration and local capability/runtime probes; PDF also remains rejected before decode.
+- Added source-order guards and negative reordered fixtures for all four handlers. Code commits include `23eb9053123f87dd680ee2746c79da9cccc40481`, `48deb9898ecd210535e8be1a8112286e7f30afd0` and `c94cdc65b183fb73f8efab636e0bda845a3eb6c4`. Register update itself is a separate commit on the same PR branch.
+- At the pre-register code head `c94cdc65b183fb73f8efab636e0bda845a3eb6c4`, exact-head CI, native IPC parity, Android compatibility, SBOM, installer audit and CodeQL had pending/in-progress runs; security-sensitive change watch passed. New register commit restarts applicable exact-head checks. No local build/test or installed-device test is claimed.
+- Issue [#120](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/issues/120) remains open. This slice does not complete the full per-command capability/consent/scope/receipt matrix, updater install/relaunch receipt integration, alternate invocation-path review or runtime/device verification.
+
+### Enterprise AI — customer-lab readiness manifest strict fields
+
+- Main at cycle start: `4496efea2ef2cf932e85302bf4208a124e6ad649`.
+- Draft PR [#485](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/485), branch `fix/readiness-manifest-closed-fields-current-main-20261213`, ports the unique implementation from stale-base PR #482 onto current main. It rejects unknown top-level manifest fields and unknown per-evidence-record fields before the injected artifact verifier is invoked. Negative tests assert the verifier is not called for unknown fields.
+- Code commits: `c17dd5cad7bfc812a8cf689d08221cc641bad339` and `6b20f125d60b14ac2ce664ee079110377f58bc96`. At the recorded pre-register head, Enterprise CI, CodeQL, Rust dependency audit and SBOM were in progress; security-sensitive change watch passed. New register commit restarts applicable exact-head checks.
+- Stale draft PR [#482](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/482) was closed as superseded by #485; do not merge both.
+- Draft PR [#484](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/484) remains separate: rejects whitespace-only OIDC audience configuration, with focused regression coverage. All six reported exact-head workflows passed at `ff4092290af952d0a5025d50001d3dd54621d5b0`; it remains unreviewed, unmerged and does not implement OIDC/JWKS.
+- Enterprise issue [#90](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/issues/90) remains a production blocker: customer OIDC/JWKS adapter, authoritative tenant membership, PostgreSQL transaction composition, durable audit/rollback anchoring, protected key custody, deployment/TLS and recovery evidence are still required. Remote execution remains disabled.
+
+### Shared verification limits and release gate
+
+- GitHub Dependabot alert endpoints were not available through the connected repository interface; no zero-alert claim is made. Branch protection settings were not independently certified.
+- No local repository checkout/build, physical-device test, production IdP/PostgreSQL deployment, production key-custody test or recovery drill was performed in this cycle.
+- Prior provisional self-assessments remain Public **6.2/10** and Enterprise **5.5/10**; neither meets the 7/10 human-testing gate. No score increase is claimed from these narrow source-level changes.
