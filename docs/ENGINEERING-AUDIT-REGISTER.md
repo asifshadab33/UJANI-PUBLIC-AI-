@@ -1889,3 +1889,11 @@ This entry supplements the earlier 13 December snapshot with the later live repo
 ### Dependency and device verification limitations
 - The connected GitHub fetch interface rejected the Dependabot alerts endpoint. No zero-alert claim is made; dependency alerts remain unverified beyond the exact-head Rust/Node dependency audit workflows reported above.
 - No local Rust/TypeScript test suite, physical-device package installation, production IdP, production PostgreSQL, KMS/HSM, external rollback anchor or deployment recovery drill was run in this session.
+
+
+### Follow-up correction — updater reservation clock rollback (13 December 2026)
+- Public PR #624 received commit `abb937193b75e0bfecb543096a5fa3b1a6521a64` after review of the complete receipt path found that the command's early preflight still used saturating subtraction even though the shared transactional append validator rejected future timestamps.
+- The command preflight now calls the same `reservation_is_live` predicate as the immediate SQLite transaction, so future/negative/expired reservation timestamps are rejected consistently before receipt construction and again at append.
+- The existing regression `updater_reservation_expiry_rejects_future_and_expired_timestamps` covers future, negative, expired and exact-TTL boundary cases.
+- Exact new-head workflows had started but were not yet complete at register update time: CI, CodeQL, Android compatibility, IPC parity, SBOM and installer-size audit were pending/running; security-sensitive change watch passed; unsigned preview installers skipped by policy. Earlier `bb5e784...` green results do not apply to `abb9371...`.
+- PR #624 remains draft/unmerged and has no submitted review. The Tauri updater plugin remains a separate frontend invocation surface; native-only install enforcement and interrupted-process receipt recovery remain open.
