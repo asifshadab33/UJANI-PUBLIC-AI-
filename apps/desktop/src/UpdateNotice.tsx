@@ -70,7 +70,7 @@ export default function UpdateNotice() {
     try {
       // The user explicitly activated Install and restart. Reserve local receipt
       // capacity before the updater is allowed to download or mutate the installation.
-      const taskId = "updater-install-" + crypto.randomUUID().replaceAll("-", "");
+      const taskId = "updater-install-" + crypto.randomUUID().replace(/-/g, "");
       const reservationWarning = await invoke<string | null>(
         "begin_updater_install_receipt",
         { taskId },
