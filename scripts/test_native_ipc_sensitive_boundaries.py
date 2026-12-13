@@ -77,7 +77,10 @@ class DocumentModePreflightTests(unittest.TestCase):
             validate_model_identifier(&model);
             task_engine::validate_document_request(&request);
             register_active_task(&control, &task_id)?;
+            let token = registration.token.clone();
+            ensure_task_not_cancelled(&token)?;
             let snapshot = get_capability_snapshot_for_task(&token).await?;
+            ensure_task_not_cancelled(&token)?;
             require_local_operation(&snapshot, "document.summarize", &mode)?;
             local_document_receipt_context();
             run_managed_task_registered();
