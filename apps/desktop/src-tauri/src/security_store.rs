@@ -1285,7 +1285,7 @@ pub fn complete_updater_install_receipt(
     ).optional().map_err(|e| e.to_string())?
         .ok_or_else(|| "Updater installation receipt reservation is missing or expired.".to_string())?;
     let now = now_seconds()?;
-    if reserved_at < 0 || now.saturating_sub(reserved_at as u64) > RECEIPT_SLOT_TTL_SECONDS {
+    if !reservation_is_live(reserved_at, now) {
         return Err("Updater installation receipt reservation expired.".into());
     }
     let started_at_unix_ms = (reserved_at as u64).saturating_mul(1_000);
