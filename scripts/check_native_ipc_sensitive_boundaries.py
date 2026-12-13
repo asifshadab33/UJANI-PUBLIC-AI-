@@ -281,6 +281,7 @@ def check_source(source: str, folder_source: str, history_source: str, local_sea
         "process_selected_document",
         document_task,
         (
+            "require_local_document_workflow_mode(&mode)?;",
             "validate_model_identifier(",
             "task_engine::validate_document_request(",
             "register_active_task(&control, &task_id)?;\n    let token = registration.token.clone();\n    ensure_task_not_cancelled(&token)?;",
@@ -351,6 +352,7 @@ def check_source(source: str, folder_source: str, history_source: str, local_sea
         "process_selected_pdf",
         pdf,
         (
+            "require_local_document_workflow_mode(&mode)?;",
             "validate_model_identifier(",
             "task_engine::validate_pdf_metadata(",
             "validate_bounded_pdf_encoded_length(",
