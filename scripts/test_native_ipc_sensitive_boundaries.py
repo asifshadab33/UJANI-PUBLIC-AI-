@@ -97,6 +97,32 @@ class DocumentModePreflightTests(unittest.TestCase):
             local_document_receipt_context();
             run_managed_task_registered();
         }
+        async fn summarize_selected_text() {
+            require_local_document_workflow_mode(&mode)?;
+            validate_model_identifier(&model);
+            task_engine::validate_summarize_input(&request);
+            register_active_task(&control, &task_id)?;
+            let token = registration.token.clone();
+            ensure_task_not_cancelled(&token)?;
+            let snapshot = get_capability_snapshot_for_task(&token).await?;
+            ensure_task_not_cancelled(&token)?;
+            require_local_operation(&snapshot, "document.summarize", &mode)?;
+            local_document_receipt_context();
+            run_managed_task_registered();
+        }
+        async fn translate_text_local() {
+            require_local_document_workflow_mode(&mode)?;
+            validate_model_identifier(&model);
+            task_engine::validate_translation_input(&request);
+            register_active_task(&control, &task_id)?;
+            let token = registration.token.clone();
+            ensure_task_not_cancelled(&token)?;
+            let snapshot = get_capability_snapshot_for_task(&token).await?;
+            ensure_task_not_cancelled(&token)?;
+            require_local_operation(&snapshot, "translate.text", &mode)?;
+            local_document_receipt_context();
+            run_managed_task_registered();
+        }
     """
 
     def test_selected_document_and_pdf_require_mode_preflight_before_side_effects(self):
@@ -116,6 +142,25 @@ class DocumentModePreflightTests(unittest.TestCase):
             "require_local_document_workflow_mode(&mode)?;\n            validate_model_identifier(&model);",
             "validate_model_identifier(&model);\n            require_local_document_workflow_mode(&mode)?;",
             2,
+        )
+        with self.assertRaisesRegex(ValueError, "missing or out of order"):
+            check_document_mode_preflight(source)
+
+
+    def test_selected_text_summary_rejects_late_mode_preflight(self):
+        source = self.SOURCE.replace(
+            "require_local_document_workflow_mode(&mode)?;\\n            validate_model_identifier(&model);",
+            "validate_model_identifier(&model);\\n            require_local_document_workflow_mode(&mode)?;",
+            3,
+        )
+        with self.assertRaisesRegex(ValueError, "missing or out of order"):
+            check_document_mode_preflight(source)
+
+    def test_local_translation_rejects_late_mode_preflight(self):
+        source = self.SOURCE.replace(
+            "require_local_document_workflow_mode(&mode)?;\\n            validate_model_identifier(&model);",
+            "validate_model_identifier(&model);\\n            require_local_document_workflow_mode(&mode)?;",
+            4,
         )
         with self.assertRaisesRegex(ValueError, "missing or out of order"):
             check_document_mode_preflight(source)
