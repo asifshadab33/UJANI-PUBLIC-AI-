@@ -1855,3 +1855,37 @@ This addendum supersedes older status snapshots where they conflict. It records 
 - PR #620 exact-head automated workflows passed; post-merge main workflows were queued at inspection.
 - No local Rust formatting, build or tests were run in this environment. No installed-device, production IdP, PostgreSQL deployment, key custody, anti-rollback provider or recovery drill was run.
 - Neither product is release-ready. Keep the human-testing gate closed until both independently score at least 7/10 and the required non-testing engineering evidence supports that score.
+
+
+## Evening engineering reconciliation — 13 December 2026
+
+This entry supplements the earlier 13 December snapshot with the later live repository state. It does not replace or promote any pending evidence to verified status.
+
+### Exact repository baselines
+- Public `main`: `8049197557e5e0ea23995c8c553565735146d605`.
+- Enterprise `main`: `4496efea2ef2cf932e85302bf4208a124e6ad649`.
+- Public post-merge main CI, CodeQL and SBOM workflows passed on its current main SHA.
+- Enterprise post-merge CI, CodeQL, SBOM, Rust dependency audit and customer-hosted HTTP adapter workflows passed on its current main SHA.
+
+### Public updater receipt hardening
+- Draft PR [#624](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/624) now contains commit `bb5e784cc4e4305413073ac6249d190ed960a36e`.
+- The reservation TTL validator rejects negative, future and expired timestamps, including wall-clock rollback cases; regression tests cover the live boundary and invalid timestamp classes.
+- Exact-head CI, CodeQL, Android compatibility and SBOM were still running at the time of this entry. Security-sensitive change watch and native IPC manifest parity had passed; unsigned preview installers were skipped by policy. Do not transfer earlier-head checks to this commit.
+- The existing updater plugin permission remains a separate frontend invocation surface. Receipt reservation is not yet an unavoidable native installation boundary. PR #624 remains draft and unmerged.
+
+### Enterprise identity configuration hardening
+- Draft PR [#484](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/484) now contains commit `4b2f5474bb42e72960e60d6cc6eceabac6462419`.
+- Added a regression proving Unicode whitespace-only OIDC audiences are rejected by the existing trimmed-audience validation. This is configuration validation, not an OIDC/JWKS implementation.
+- Exact-head Enterprise CI, CodeQL, Rust dependency audit, SBOM and customer-hosted adapter checks were running; security-sensitive change watch passed.
+- Draft PR [#485](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/485) remains at `f09d15599c13c44c847f2f93b2fa63e8dbb08e3c`; its observed CI, CodeQL, SBOM, Rust dependency audit and security watch checks passed. It is structural evidence-manifest validation only.
+
+### Open production boundaries
+- Public issue #120 remains open: complete command-specific runtime authorization, all alternate IPC paths, updater native lifecycle enforcement, crash/restart receipt recovery and full end-to-end side-effect receipt coverage.
+- Enterprise issues #90/#353 remain open: production OIDC/JWKS adapter, durable membership and PostgreSQL composition, protected key custody, external anti-rollback, deployment and recovery evidence.
+- Enterprise model-inventory v2 intake authenticates and preflights signed requests but explicitly does not consume durable replay state or persist inventory. Host-side atomic tenant/key/owner/admin/replay validation, persistence and audit remain uncomposed.
+- Shared task-contract and model-inventory schemas remain separate product copies; schema parity is not authenticated transport or end-to-end execution interoperability.
+- Remote worker execution and Collective Defence remain disabled.
+
+### Dependency and device verification limitations
+- The connected GitHub fetch interface rejected the Dependabot alerts endpoint. No zero-alert claim is made; dependency alerts remain unverified beyond the exact-head Rust/Node dependency audit workflows reported above.
+- No local Rust/TypeScript test suite, physical-device package installation, production IdP, production PostgreSQL, KMS/HSM, external rollback anchor or deployment recovery drill was run in this session.
