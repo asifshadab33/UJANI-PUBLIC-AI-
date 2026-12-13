@@ -594,6 +594,7 @@ def main() -> None:
             "immediate_local_state_transaction_commits_and_rolls_back",
             "updater_install_receipt_ids_are_bounded_and_namespaced",
             "updater_install_receipt_accepts_only_bounded_outcomes",
+            "updater_receipt_append_requires_its_original_live_reservation",
         ),
     }
     for path, test_names in required_tests.items():
