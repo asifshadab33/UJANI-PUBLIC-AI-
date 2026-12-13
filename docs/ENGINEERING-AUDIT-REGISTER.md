@@ -1844,3 +1844,11 @@ This entry records the live repository evidence checked during the 13 December c
 - GitHub Dependabot alert endpoints were not available through the connected repository interface; no zero-alert claim is made. Branch protection settings were not independently certified.
 - No local repository checkout/build, physical-device test, production IdP/PostgreSQL deployment, production key-custody test or recovery drill was performed in this cycle.
 - Prior provisional self-assessments remain Public **6.2/10** and Enterprise **5.5/10**; neither meets the 7/10 human-testing gate. No score increase is claimed from these narrow source-level changes.
+
+
+### Exact-head CI failure diagnosis and correction — 13 December 2026
+
+- Exact-head UJANI CI on the previous #623 head failed only in two newly added negative source-order fixtures: `test_selected_text_summary_rejects_late_mode_preflight` and `test_local_translation_rejects_late_mode_preflight`.
+- Root cause was fixture construction, not a Rust runtime failure: those two Python tests searched for a literal escaped backslash-n sequence while the fixture source contains an actual newline, so the deliberately reordered source was not mutated and the expected rejection was not exercised.
+- Corrected both fixture replacements to target the actual newline sequence in commit `d40e46e695f949e82cf1db0b8593352777d97d7a` on the existing #623 branch. No production Rust behavior was changed by this correction.
+- The corrected commit has not yet produced a visible exact-head workflow run in the latest Actions lookup. The prior failure remains recorded; do not call #623 green or merge it until the new exact-head CI and required platform/security workflows complete.
