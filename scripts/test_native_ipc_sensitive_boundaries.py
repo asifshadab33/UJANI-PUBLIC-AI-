@@ -7,6 +7,7 @@ from check_native_ipc_sensitive_boundaries import (
     function_signature,
     generic_function_body,
     require_order,
+    check_document_mode_preflight,
 )
 
 
@@ -67,6 +68,54 @@ class FunctionBodyExtractionTests(unittest.TestCase):
         self.assertIn("panic!", body)
         self.assertNotIn("fake", body)
 
+
+
+class DocumentModePreflightTests(unittest.TestCase):
+    SOURCE = """
+        async fn process_selected_document() {
+            require_local_document_workflow_mode(&mode)?;
+            validate_model_identifier(&model);
+            task_engine::validate_document_request(&request);
+            register_active_task(&control, &task_id)?;
+            let snapshot = get_capability_snapshot_for_task(&token).await?;
+            require_local_operation(&snapshot, "document.summarize", &mode)?;
+            local_document_receipt_context();
+            run_managed_task_registered();
+        }
+        async fn process_selected_pdf() {
+            require_local_document_workflow_mode(&mode)?;
+            validate_model_identifier(&model);
+            task_engine::validate_pdf_metadata(&metadata);
+            validate_bounded_pdf_encoded_length(&data);
+            register_active_task(&control, &task_id)?;
+            get_capability_snapshot_for_task(&token).await?;
+            require_local_operation(&snapshot, "document.summarize", &mode)?;
+            decode_pdf_upload_off_thread();
+            local_document_receipt_context();
+            run_managed_task_registered();
+        }
+    """
+
+    def test_selected_document_and_pdf_require_mode_preflight_before_side_effects(self):
+        check_document_mode_preflight(self.SOURCE)
+
+    def test_selected_document_rejects_late_mode_preflight(self):
+        source = self.SOURCE.replace(
+            "require_local_document_workflow_mode(&mode)?;\\n            validate_model_identifier(&model);",
+            "validate_model_identifier(&model);\\n            require_local_document_workflow_mode(&mode)?;",
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "missing or out of order"):
+            check_document_mode_preflight(source)
+
+    def test_selected_pdf_rejects_late_mode_preflight(self):
+        source = self.SOURCE.replace(
+            "require_local_document_workflow_mode(&mode)?;\\n            validate_model_identifier(&model);",
+            "validate_model_identifier(&model);\\n            require_local_document_workflow_mode(&mode)?;",
+            2,
+        )
+        with self.assertRaisesRegex(ValueError, "missing or out of order"):
+            check_document_mode_preflight(source)
 
 
 class RequireOrderTests(unittest.TestCase):
