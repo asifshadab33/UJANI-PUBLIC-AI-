@@ -101,8 +101,8 @@ class DocumentModePreflightTests(unittest.TestCase):
 
     def test_selected_document_rejects_late_mode_preflight(self):
         source = self.SOURCE.replace(
-            "require_local_document_workflow_mode(&mode)?;\\n            validate_model_identifier(&model);",
-            "validate_model_identifier(&model);\\n            require_local_document_workflow_mode(&mode)?;",
+            "require_local_document_workflow_mode(&mode)?;\n            validate_model_identifier(&model);",
+            "validate_model_identifier(&model);\n            require_local_document_workflow_mode(&mode)?;",
             1,
         )
         with self.assertRaisesRegex(ValueError, "missing or out of order"):
@@ -110,8 +110,8 @@ class DocumentModePreflightTests(unittest.TestCase):
 
     def test_selected_pdf_rejects_late_mode_preflight(self):
         source = self.SOURCE.replace(
-            "require_local_document_workflow_mode(&mode)?;\\n            validate_model_identifier(&model);",
-            "validate_model_identifier(&model);\\n            require_local_document_workflow_mode(&mode)?;",
+            "require_local_document_workflow_mode(&mode)?;\n            validate_model_identifier(&model);",
+            "validate_model_identifier(&model);\n            require_local_document_workflow_mode(&mode)?;",
             2,
         )
         with self.assertRaisesRegex(ValueError, "missing or out of order"):
