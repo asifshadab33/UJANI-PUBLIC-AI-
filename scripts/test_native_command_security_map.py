@@ -1413,7 +1413,18 @@ class UpdaterPluginConsentTests(unittest.TestCase):
             window.addEventListener("ujani-check-updates", onManualCheck);
             return () => window.removeEventListener("ujani-check-updates", onManualCheck);
         }, []);
-        async function installUpdate() { await available.downloadAndInstall(); await relaunch(); }
+        async function installUpdate() {
+            const taskId = "updater-install-" + crypto.randomUUID().replaceAll("-", "");
+            await invoke<string | null>("begin_updater_install_receipt", { taskId });
+            try {
+                await available.downloadAndInstall();
+                await invoke<string>("complete_updater_install_receipt", { taskId, outcome: "completed" });
+            } catch (error) {
+                await invoke<string>("complete_updater_install_receipt", { taskId, outcome: "failed" });
+                throw error;
+            }
+            await relaunch();
+        }
         <button onClick={installUpdate} />
         """
         app_source = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
@@ -1429,12 +1440,55 @@ class UpdaterPluginConsentTests(unittest.TestCase):
             void runInitialCheck();
             return () => window.removeEventListener("ujani-check-updates", onManualCheck);
         }, []);
-        async function installUpdate() { await available.downloadAndInstall(); await relaunch(); }
+        async function installUpdate() {
+            const taskId = "updater-install-" + crypto.randomUUID().replaceAll("-", "");
+            await invoke<string | null>("begin_updater_install_receipt", { taskId });
+            try {
+                await available.downloadAndInstall();
+                await invoke<string>("complete_updater_install_receipt", { taskId, outcome: "completed" });
+            } catch (error) {
+                await invoke<string>("complete_updater_install_receipt", { taskId, outcome: "failed" });
+                throw error;
+            }
+            await relaunch();
+        }
         <button onClick={installUpdate} />
         """
         app_source = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
         self.assertTrue(missing_update_network_consent_guards(source, app_source))
 
+
+    def test_updater_receipt_reservation_must_precede_download_and_failure_must_be_recorded(self):
+        source = """
+        async function checkWithTimeout() { return check({ timeout: 8_000 }); }
+        async function checkForUpdates() { await checkWithTimeout(); }
+        useEffect(() => {
+            const onManualCheck = () => { void checkForUpdates(); };
+            window.addEventListener("ujani-check-updates", onManualCheck);
+            return () => window.removeEventListener("ujani-check-updates", onManualCheck);
+        }, []);
+        async function installUpdate() {
+            const taskId = "updater-install-" + crypto.randomUUID().replaceAll("-", "");
+            await invoke("begin_updater_install_receipt", { taskId });
+            try {
+                await available.downloadAndInstall();
+                await invoke("complete_updater_install_receipt", { taskId, outcome: "completed" });
+            } catch (error) {
+                await invoke("complete_updater_install_receipt", { taskId, outcome: "failed" });
+                throw error;
+            }
+            await relaunch();
+        }
+        <button onClick={installUpdate} />
+        """
+        app_source = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
+        self.assertEqual(missing_update_network_consent_guards(source, app_source), [])
+
+        unsafe = source.replace(
+            'await invoke("begin_updater_install_receipt", { taskId });',
+            '// missing reservation',
+        )
+        self.assertTrue(missing_update_network_consent_guards(unsafe, app_source))
 
     def test_update_event_must_be_dispatched_from_one_explicit_button(self):
         source = """
@@ -1445,7 +1499,18 @@ class UpdaterPluginConsentTests(unittest.TestCase):
             window.addEventListener("ujani-check-updates", onManualCheck);
             return () => window.removeEventListener("ujani-check-updates", onManualCheck);
         }, []);
-        async function installUpdate() { await available.downloadAndInstall(); await relaunch(); }
+        async function installUpdate() {
+            const taskId = "updater-install-" + crypto.randomUUID().replaceAll("-", "");
+            await invoke<string | null>("begin_updater_install_receipt", { taskId });
+            try {
+                await available.downloadAndInstall();
+                await invoke<string>("complete_updater_install_receipt", { taskId, outcome: "completed" });
+            } catch (error) {
+                await invoke<string>("complete_updater_install_receipt", { taskId, outcome: "failed" });
+                throw error;
+            }
+            await relaunch();
+        }
         <button onClick={installUpdate} />
         """
         duplicate_trigger = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))} ' * 2
@@ -1635,7 +1700,18 @@ class UpdaterPluginConsentTests(unittest.TestCase):
             window.addEventListener("ujani-check-updates", onManualCheck);
             return () => window.removeEventListener("ujani-check-updates", onManualCheck);
         }, []);
-        async function installUpdate() { await available.downloadAndInstall(); await relaunch(); }
+        async function installUpdate() {
+            const taskId = "updater-install-" + crypto.randomUUID().replaceAll("-", "");
+            await invoke<string | null>("begin_updater_install_receipt", { taskId });
+            try {
+                await available.downloadAndInstall();
+                await invoke<string>("complete_updater_install_receipt", { taskId, outcome: "completed" });
+            } catch (error) {
+                await invoke<string>("complete_updater_install_receipt", { taskId, outcome: "failed" });
+                throw error;
+            }
+            await relaunch();
+        }
         <button onClick={installUpdate} />
         """
         app_source = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
@@ -1651,7 +1727,18 @@ class UpdaterPluginConsentTests(unittest.TestCase):
             void runInitialCheck();
             return () => window.removeEventListener("ujani-check-updates", onManualCheck);
         }, []);
-        async function installUpdate() { await available.downloadAndInstall(); await relaunch(); }
+        async function installUpdate() {
+            const taskId = "updater-install-" + crypto.randomUUID().replaceAll("-", "");
+            await invoke<string | null>("begin_updater_install_receipt", { taskId });
+            try {
+                await available.downloadAndInstall();
+                await invoke<string>("complete_updater_install_receipt", { taskId, outcome: "completed" });
+            } catch (error) {
+                await invoke<string>("complete_updater_install_receipt", { taskId, outcome: "failed" });
+                throw error;
+            }
+            await relaunch();
+        }
         <button onClick={installUpdate} />
         """
         app_source = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
@@ -1667,7 +1754,18 @@ class UpdaterPluginConsentTests(unittest.TestCase):
             window.addEventListener("ujani-check-updates", onManualCheck);
             return () => window.removeEventListener("ujani-check-updates", onManualCheck);
         }, []);
-        async function installUpdate() { await available.downloadAndInstall(); await relaunch(); }
+        async function installUpdate() {
+            const taskId = "updater-install-" + crypto.randomUUID().replaceAll("-", "");
+            await invoke<string | null>("begin_updater_install_receipt", { taskId });
+            try {
+                await available.downloadAndInstall();
+                await invoke<string>("complete_updater_install_receipt", { taskId, outcome: "completed" });
+            } catch (error) {
+                await invoke<string>("complete_updater_install_receipt", { taskId, outcome: "failed" });
+                throw error;
+            }
+            await relaunch();
+        }
         <button onClick={installUpdate} />
         """
         duplicate_trigger = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))} ' * 2
