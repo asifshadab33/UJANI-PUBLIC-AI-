@@ -1234,10 +1234,11 @@ fn parse_updater_install_outcome(value: &str) -> Result<ExecutionOutcome, String
 
 /// Reserve local receipt capacity before the frontend starts downloading or installing an update.
 #[tauri::command]
-pub fn begin_updater_install_receipt(app: AppHandle, task_id: String) -> Result<Option<String>, String> {
+pub async fn begin_updater_install_receipt(app: AppHandle, task_id: String) -> Result<Option<String>, String> {
     if !valid_updater_install_task_id(&task_id) {
         return Err("Invalid updater installation operation identifier.".into());
     }
+    crate::flush_pending_receipts(&app).await;
     let reservation = reserve_execution_receipt_slot(&app, &task_id)?;
     Ok(reservation.retain_for_external_operation())
 }
