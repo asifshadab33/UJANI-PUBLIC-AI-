@@ -14,7 +14,7 @@ use ujani_core::self_evolution_approval_replay::{
     ApprovalNonceStoreError, SelfEvolutionApprovalNonceStore,
 };
 use ujani_core::registered_operations;
-use ujani_core::{sha256_hex, validate_receipt, ExecutionReceipt};
+use ujani_core::{sha256_hex, validate_receipt, ExecutionOutcome, ExecutionReceipt, NetworkActivity, ReceiptExecutionLocation};
 
 const MAX_RECEIPTS: i64 = 10_000;
 const MAX_RECEIPT_JSON_BYTES: usize = 16 * 1024;
@@ -378,7 +378,7 @@ pub(crate) fn consume_self_evolution_approval(
 
 /// Append one validated receipt in an immediate transaction. A retry with the
 /// same task ID and identical receipt is idempotent; conflicting task data is rejected.
-fn append_receipt_db(db: &mut Connection, receipt: &ExecutionReceipt) -> Result<String, String> {
+fn append_receipt_db(db: &mut Connection, receipt: &ExecutionReceipt, require_reserved_slot: bool) -> Result<String, String> {
     validate_receipt(receipt).map_err(|e| format!("Execution receipt rejected: {e:?}"))?;
     let receipt_json = serde_json::to_string(receipt)
         .map_err(|e| format!("Could not encode execution receipt: {e}"))?;
@@ -386,6 +386,25 @@ fn append_receipt_db(db: &mut Connection, receipt: &ExecutionReceipt) -> Result<
         return Err("Execution receipt exceeds the 16 KiB storage limit.".into());
     }
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate).map_err(|e| e.to_string())?;
+    let owns_slot: i64 = tx.query_row(
+        "SELECT COUNT(*) FROM receipt_slots WHERE task_id=?1",
+        params![receipt.task_id],
+        |r| r.get(0),
+    ).map_err(|e| e.to_string())?;
+    if require_reserved_slot && owns_slot == 0 {
+        return Err("Updater receipt requires its original live reservation.".into());
+    }
+    if require_reserved_slot {
+        let reserved_at: i64 = tx.query_row(
+            "SELECT reserved_at FROM receipt_slots WHERE task_id=?1",
+            params![receipt.task_id],
+            |r| r.get(0),
+        ).map_err(|e| format!("Updater receipt reservation is unavailable: {e}"))?;
+        let now = now_seconds()?;
+        if reserved_at < 0 || now.saturating_sub(reserved_at as u64) > RECEIPT_SLOT_TTL_SECONDS {
+            return Err("Updater receipt reservation expired; installation outcome cannot be attached safely.".into());
+        }
+    }
     let existing: Option<(String, String)> = tx.query_row(
         "SELECT receipt_json,record_hash FROM execution_receipts WHERE task_id=?1 ORDER BY id DESC LIMIT 1",
         params![receipt.task_id],
@@ -403,8 +422,6 @@ fn append_receipt_db(db: &mut Connection, receipt: &ExecutionReceipt) -> Result<
     let count: i64 = tx.query_row("SELECT COUNT(*) FROM execution_receipts", [], |r| r.get(0))
         .map_err(|e| e.to_string())?;
     let reserved: i64 = tx.query_row("SELECT COUNT(*) FROM receipt_slots", [], |r| r.get(0))
-        .map_err(|e| e.to_string())?;
-    let owns_slot: i64 = tx.query_row("SELECT COUNT(*) FROM receipt_slots WHERE task_id=?1", params![receipt.task_id], |r| r.get(0))
         .map_err(|e| e.to_string())?;
     if count >= MAX_RECEIPTS || (owns_slot == 0 && count.saturating_add(reserved) >= MAX_RECEIPTS) {
         return Err("Execution receipt ledger is full or has no reserved capacity; archive support is required before accepting more receipts.".into());
@@ -897,6 +914,13 @@ impl ReceiptSlotReservation {
         self.archive_warning.as_deref()
     }
 
+    /// Keep the database reservation alive across a separately invoked external operation.
+    /// The database TTL releases abandoned reservations after a process crash.
+    pub fn retain_for_external_operation(mut self) -> Option<String> {
+        self.consumed = true;
+        self.archive_warning.clone()
+    }
+
     /// Persist while returning the still-live reservation on failure, allowing
     /// the caller to retry without attempting to insert a duplicate task slot.
     pub fn persist_recoverable(
@@ -924,6 +948,30 @@ impl Drop for ReceiptSlotReservation {
         if !self.consumed {
             let _ = release_receipt_slot(&self.app, &self.task_id);
         }
+    }
+}
+
+#[cfg(test)]
+mod updater_install_receipt_tests {
+    use super::{parse_updater_install_outcome, valid_updater_install_task_id};
+    use ujani_core::ExecutionOutcome;
+
+    #[test]
+    fn updater_install_receipt_ids_are_bounded_and_namespaced() {
+        assert!(valid_updater_install_task_id("updater-install-0123456789abcdef"));
+        assert!(!valid_updater_install_task_id("task-0123456789abcdef"));
+        assert!(!valid_updater_install_task_id("updater-install-../escape"));
+        assert!(!valid_updater_install_task_id(&format!("updater-install-{}", "x".repeat(100))));
+    }
+
+    #[test]
+    fn updater_install_receipt_accepts_only_bounded_outcomes() {
+        assert_eq!(parse_updater_install_outcome("completed"), Ok(ExecutionOutcome::Completed));
+        assert_eq!(parse_updater_install_outcome("failed"), Ok(ExecutionOutcome::Failed));
+        assert_eq!(parse_updater_install_outcome("cancelled"), Ok(ExecutionOutcome::Cancelled));
+        assert_eq!(parse_updater_install_outcome("timed_out"), Ok(ExecutionOutcome::TimedOut));
+        assert!(parse_updater_install_outcome("success").is_err());
+        assert!(parse_updater_install_outcome("completed; arbitrary").is_err());
     }
 }
 
@@ -1165,9 +1213,86 @@ pub fn reserve_execution_receipt_slot(
     Ok(ReceiptSlotReservation { app: app.clone(), task_id: task_id.to_string(), consumed: false, archive_warning })
 }
 
+fn valid_updater_install_task_id(task_id: &str) -> bool {
+    task_id.starts_with("updater-install-")
+        && task_id.len() <= 96
+        && task_id.chars().all(|c| c.is_ascii_alphanumeric() || "-_".contains(c))
+}
+
+fn parse_updater_install_outcome(value: &str) -> Result<ExecutionOutcome, String> {
+    match value {
+        "completed" => Ok(ExecutionOutcome::Completed),
+        "failed" => Ok(ExecutionOutcome::Failed),
+        "cancelled" => Ok(ExecutionOutcome::Cancelled),
+        "timed_out" => Ok(ExecutionOutcome::TimedOut),
+        _ => Err("Updater outcome must be completed, failed, cancelled or timed_out.".into()),
+    }
+}
+
+/// Reserve local receipt capacity before the frontend starts downloading or installing an update.
+#[tauri::command]
+pub fn begin_updater_install_receipt(app: AppHandle, task_id: String) -> Result<Option<String>, String> {
+    if !valid_updater_install_task_id(&task_id) {
+        return Err("Invalid updater installation operation identifier.".into());
+    }
+    let reservation = reserve_execution_receipt_slot(&app, &task_id)?;
+    Ok(reservation.retain_for_external_operation())
+}
+
+/// Complete the explicitly approved updater operation using only bounded outcome metadata.
+#[tauri::command]
+pub fn complete_updater_install_receipt(
+    app: AppHandle,
+    task_id: String,
+    outcome: String,
+) -> Result<String, String> {
+    if !valid_updater_install_task_id(&task_id) {
+        return Err("Invalid updater installation operation identifier.".into());
+    }
+    let outcome = parse_updater_install_outcome(&outcome)?;
+    let db = open(&app)?;
+    let reserved_at: i64 = db.query_row(
+        "SELECT reserved_at FROM receipt_slots WHERE task_id=?1",
+        params![task_id],
+        |r| r.get(0),
+    ).optional().map_err(|e| e.to_string())?
+        .ok_or_else(|| "Updater installation receipt reservation is missing or expired.".to_string())?;
+    let now = now_seconds()?;
+    if reserved_at < 0 || now.saturating_sub(reserved_at as u64) > RECEIPT_SLOT_TTL_SECONDS {
+        return Err("Updater installation receipt reservation expired.".into());
+    }
+    let started_at_unix_ms = (reserved_at as u64).saturating_mul(1_000);
+    let completed_at_unix_ms = SystemTime::now().duration_since(UNIX_EPOCH)
+        .map_err(|e| format!("System clock is before Unix epoch: {e}"))?
+        .as_millis().max(started_at_unix_ms as u128).min(u64::MAX as u128) as u64;
+    let receipt = ExecutionReceipt {
+        schema_version: 3,
+        task_id: task_id.clone(),
+        operation_id: "app.update.install".into(),
+        location: ReceiptExecutionLocation::ExternalResource,
+        adapter_id: "tauri.updater".into(),
+        adapter_version: env!("CARGO_PKG_VERSION").into(),
+        model_id: None,
+        model_version: None,
+        input_sha256: sha256_hex(b"UJANI-UPDATER-INSTALL-USER-REQUEST-V1"),
+        output_sha256: sha256_hex(format!("UJANI-UPDATER-INSTALL-OUTCOME-V1:{outcome:?}").as_bytes()),
+        started_at_unix_ms,
+        completed_at_unix_ms,
+        user_approval_id: Some(task_id),
+        network_activity: NetworkActivity::unknown(),
+        outcome: Some(outcome),
+    };
+    append_reserved_execution_receipt(&app, &receipt)
+}
+
 /// Append a validated execution receipt to the local SQLite hash chain.
 pub fn append_execution_receipt(app: AppHandle, receipt: ExecutionReceipt) -> Result<String, String> {
-    append_receipt_db(&mut open(&app)?, &receipt)
+    append_receipt_db(&mut open(&app)?, &receipt, false)
+}
+
+/// Append only against the still-live reservation created before an updater side effect.
+fn append_reserved_execution_receipt(app: &AppHandle, receipt: &ExecutionReceipt) -> Result<String, String> {
+    append_receipt_db(&mut open(app)?, receipt, true)
 }
 
 /// Verify the local receipt hash chain and return its entry count and head hash.
