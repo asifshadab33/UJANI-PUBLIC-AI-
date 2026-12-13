@@ -1866,3 +1866,13 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 **Next acceptance-focused engineering slice**
 - Public: finish the exact-head PR #624 CI review, then resume #120 command-by-command authorization and alternate updater invocation review; preserve the 32-hex ID invariant.
 - Enterprise: implement the host boundary for #90/#353 only when the service/database composition can be built and tested end to end; until then keep the policy crate transport-independent and execution disabled. Next code batch must include a verified-principal-to-transaction integration test, not another design-only artifact.
+
+
+### Updater capability boundary — additional #120 blocker
+
+- Review of `apps/desktop/src-tauri/capabilities/default.json` shows only `core:default` and `process:allow-restart`; no updater plugin permissions are granted.
+- `apps/desktop/src/UpdateNotice.tsx` still calls the JavaScript updater plugin directly for check and download/install. Tauri v2 blocks plugin commands unless explicitly granted through a capability, so the current frontend updater calls are not established as usable under the checked-in policy.
+- Do not add the broad `updater:default` permission as a quick fix: it exposes check, download, install and download-and-install to the WebView and creates an alternate updater route outside the native receipt reservation.
+- Next implementation slice: move update check and installation to narrow Rust-side commands using the configured signed updater; the native install command must reserve capacity and record the outcome itself. Keep frontend updater permissions absent. This remains a source-integration finding until that migration and cross-platform checks are complete.
+- Tauri updater reference: https://v2.tauri.app/plugin/updater/ (plugin commands are blocked by default; updater default permission exposes the complete frontend workflow).
+- Separate release blockers remain: empty updater public key, disabled updater artifact generation, no signing-key custody/publication and no installed-device verification.
