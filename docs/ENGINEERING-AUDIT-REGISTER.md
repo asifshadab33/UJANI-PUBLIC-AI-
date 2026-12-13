@@ -1847,3 +1847,22 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 - The checker now requires that validation → pending-receipt flush → new reservation → reservation retention order.
 - Latest implementation head before this register reconciliation: `70f59db7641a1afc644acdae6b4d31ac3c797356`.
 - The latest exact-head workflow set had started but remained in progress at the time of this entry. The previous `768a2f6...` partial checks are not transferred to the new head. PR #624 remains draft/unmerged and #120 remains open.
+
+
+
+### Cross-repository exact-head reconciliation — 13 December 2026, 21:36 IST
+
+**Public AI**
+- PR #624 current source head before this register update: `e3a438520271a0f0ebdf800506e6f4c4cab4a23e`.
+- The first completed Linux/Windows/macOS Rust test runs on the predecessor exposed one shared test-fixture defect: the accepted updater ID suffix was 16 hex characters while the validator intentionally requires exactly 32. Updated the fixture to a full 32-character UUID-without-hyphens value. Production validation was not weakened.
+- Exact-head workflows at `e3a438520271a0f0ebdf800506e6f4c4cab4a23e`: security-sensitive change watch and native IPC policy manifest parity passed; Public SBOM passed. UJANI CI, Android compatibility, CodeQL and installer-size audit were still in progress at the latest poll. Unsigned preview installers were skipped by workflow design. Do not transfer predecessor results.
+- PR #624 remains draft/unmerged; issue #120 remains open. The full per-command authorization/consent/receipt matrix, updater crash/relaunch outcomes, alternate invocation paths, updater signing configuration and installed-device verification remain outstanding.
+
+**Enterprise AI**
+- PR #485 latest observed head `f09d15599c13c44c847f2f93b2fa63e8dbb08e3c`: Enterprise CI, CodeQL, SBOM, Rust dependency audit and security-sensitive change watch passed. The PR remains draft/unmerged; its strict manifest schema checks do not authenticate evidence or supply production identity, tenant persistence or key custody.
+- PR #484 head `ff4092290af952d0a5025d50001d3dd54621d5b0`: Enterprise CI, customer-hosted HTTP adapter workflow, CodeQL, Rust dependency audit, SBOM and security-sensitive change watch passed. It rejects whitespace-only OIDC audience configuration only; it does not implement OIDC/JWKS or production login.
+- Production work remains blocked on customer-controlled infrastructure and unimplemented host composition: verified OIDC principal, tenant-scoped PostgreSQL transaction and durable audit (#90/#353), independent monotonic checkpoint provider (#356), protected key custody and deployment/recovery evidence. Do not enable remote execution or Collective Defence.
+
+**Next acceptance-focused engineering slice**
+- Public: finish the exact-head PR #624 CI review, then resume #120 command-by-command authorization and alternate updater invocation review; preserve the 32-hex ID invariant.
+- Enterprise: implement the host boundary for #90/#353 only when the service/database composition can be built and tested end to end; until then keep the policy crate transport-independent and execution disabled. Next code batch must include a verified-principal-to-transaction integration test, not another design-only artifact.
