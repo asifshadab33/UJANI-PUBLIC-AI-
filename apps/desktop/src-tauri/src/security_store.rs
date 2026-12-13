@@ -401,7 +401,7 @@ fn append_receipt_db(db: &mut Connection, receipt: &ExecutionReceipt, require_re
             |r| r.get(0),
         ).map_err(|e| format!("Updater receipt reservation is unavailable: {e}"))?;
         let now = now_seconds()?;
-        if reserved_at < 0 || now.saturating_sub(reserved_at as u64) > RECEIPT_SLOT_TTL_SECONDS {
+        if !reservation_is_live(reserved_at, now) {
             return Err("Updater receipt reservation expired; installation outcome cannot be attached safely.".into());
         }
     }
@@ -957,6 +957,21 @@ mod updater_install_receipt_tests {
     use ujani_core::ExecutionOutcome;
 
     #[test]
+    fn updater_reservation_expiry_rejects_future_and_expired_timestamps() {
+        assert!(super::reservation_is_live(100, 100));
+        assert!(super::reservation_is_live(
+            100,
+            100 + super::RECEIPT_SLOT_TTL_SECONDS,
+        ));
+        assert!(!super::reservation_is_live(
+            100,
+            101 + super::RECEIPT_SLOT_TTL_SECONDS,
+        ));
+        assert!(!super::reservation_is_live(101, 100));
+        assert!(!super::reservation_is_live(-1, 100));
+    }
+
+    #[test]
     fn updater_install_receipt_ids_are_bounded_and_namespaced() {
         assert!(valid_updater_install_task_id("updater-install-0123456789abcdef0123456789abcdef"));
         assert!(!valid_updater_install_task_id("task-0123456789abcdef"));
@@ -1213,6 +1228,14 @@ pub fn reserve_execution_receipt_slot(
     let archive_dir = receipt_archive_dir(app)?;
     let archive_warning = reserve_receipt_slot_db(&mut db, task_id, now, &archive_dir)?;
     Ok(ReceiptSlotReservation { app: app.clone(), task_id: task_id.to_string(), consumed: false, archive_warning })
+}
+
+fn reservation_is_live(reserved_at: i64, now: u64) -> bool {
+    let Ok(reserved_at) = u64::try_from(reserved_at) else {
+        return false;
+    };
+    // A wall-clock rollback must not turn a future reservation into a live one.
+    reserved_at <= now && now - reserved_at <= RECEIPT_SLOT_TTL_SECONDS
 }
 
 fn valid_updater_install_task_id(task_id: &str) -> bool {
