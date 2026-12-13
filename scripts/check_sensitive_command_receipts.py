@@ -119,6 +119,7 @@ REQUIRED_POLICY_MARKERS = {
     ),
     ("security_store.rs", "begin_updater_install_receipt"): (
         "valid_updater_install_task_id",
+        "crate::flush_pending_receipts(&app).await;",
         "reserve_execution_receipt_slot",
         "retain_for_external_operation",
     ),
@@ -229,6 +230,7 @@ REQUIRED_ORDERED_MARKERS = {
     ),
     ("security_store.rs", "begin_updater_install_receipt"): (
         "valid_updater_install_task_id",
+        "crate::flush_pending_receipts(&app).await;",
         "reserve_execution_receipt_slot",
         "retain_for_external_operation",
     ),
