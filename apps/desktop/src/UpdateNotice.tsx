@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
+import { invoke } from "@tauri-apps/api/core";
 
 const isTauri = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 const isDevBuild = (import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV === true;
@@ -61,9 +62,23 @@ export default function UpdateNotice() {
     setInstalling(true);
     setDownloadedBytes(0);
     setContentLength(null);
-    setMessage("Downloading the signed update…");
+    setMessage("Reserving a local update receipt before installation…");
+    let receiptTaskId: string | null = null;
+    let installCompleted = false;
+    let receiptWarning = "";
     let downloaded = 0;
     try {
+      // The user explicitly activated Install and restart. Reserve local receipt
+      // capacity before the updater is allowed to download or mutate the installation.
+      const taskId = "updater-install-" + crypto.randomUUID().replaceAll("-", "");
+      const reservationWarning = await invoke<string | null>(
+        "begin_updater_install_receipt",
+        { taskId },
+      );
+      receiptTaskId = taskId;
+      if (reservationWarning) receiptWarning = reservationWarning;
+
+      setMessage("Downloading the signed update…");
       await available.downloadAndInstall((event) => {
         switch (event.event) {
           case "Started":
@@ -80,17 +95,40 @@ export default function UpdateNotice() {
             break;
         }
       }, { timeout: 300_000 });
+      installCompleted = true;
+
+      try {
+        await invoke<string>("complete_updater_install_receipt", {
+          taskId,
+          outcome: "completed",
+        });
+        receiptTaskId = null;
+      } catch (error) {
+        receiptWarning = " The update installed, but its local outcome receipt could not be confirmed: " + String(error);
+      }
+
       setAvailable(null);
-      setMessage("Update installed. Restarting UJANI…");
+      setMessage("Update installed. Restarting UJANI…" + (receiptWarning ? " " + receiptWarning : ""));
       try {
         await relaunch();
       } catch (error) {
-        setMessage("Update installed, but UJANI could not restart automatically. Close and reopen the application. " + String(error));
+        setMessage("Update installed, but UJANI could not restart automatically. Close and reopen the application. " + String(error) + receiptWarning);
         setInstalling(false);
         installingRef.current = false;
       }
     } catch (error) {
-      setMessage("Update could not be installed: " + String(error));
+      if (receiptTaskId && !installCompleted) {
+        try {
+          await invoke<string>("complete_updater_install_receipt", {
+            taskId: receiptTaskId,
+            outcome: "failed",
+          });
+          receiptTaskId = null;
+        } catch (receiptError) {
+          receiptWarning = " The failed installation attempt could not be recorded in the local receipt ledger: " + String(receiptError);
+        }
+      }
+      setMessage("Update could not be installed: " + String(error) + receiptWarning);
       setInstalling(false);
       installingRef.current = false;
     }
