@@ -1593,15 +1593,15 @@ mod tests {
     fn receipt_append_is_idempotent_for_the_same_task_identifier() {
         let mut db = db();
         let first = receipt("task-idempotent");
-        let first_hash = append_receipt_db(&mut db, &first).unwrap();
+        let first_hash = append_receipt_db(&mut db, &first, false).unwrap();
         assert!(reserve_receipt_slot_db(&mut db, "task-idempotent", 3_000, &std::env::temp_dir()).is_err());
-        let retry_hash = append_receipt_db(&mut db, &first).unwrap();
+        let retry_hash = append_receipt_db(&mut db, &first, false).unwrap();
         assert_eq!(first_hash, retry_hash);
         let reserved: i64 = db.query_row("SELECT COUNT(*) FROM receipt_slots", [], |row| row.get(0)).unwrap();
         assert_eq!(reserved, 0);
         let mut changed = receipt("task-idempotent");
         changed.output_sha256 = sha256_hex(b"different-output");
-        assert!(append_receipt_db(&mut db, &changed).is_err());
+        assert!(append_receipt_db(&mut db, &changed, false).is_err());
         let status = verify_receipts_db(&db).unwrap();
         assert!(status.valid);
         assert_eq!(status.entries, 1);
@@ -1610,8 +1610,8 @@ mod tests {
     #[test]
     fn receipt_ledger_appends_and_verifies_hash_chain() {
         let mut db = db();
-        append_receipt_db(&mut db, &receipt("task-1")).unwrap();
-        append_receipt_db(&mut db, &receipt("task-2")).unwrap();
+        append_receipt_db(&mut db, &receipt("task-1"), false).unwrap();
+        append_receipt_db(&mut db, &receipt("task-2"), false).unwrap();
         let status = verify_receipts_db(&db).unwrap();
         assert!(status.valid);
         assert_eq!(status.entries, 2);
@@ -1621,7 +1621,7 @@ mod tests {
     #[test]
     fn receipt_ledger_detects_row_tampering() {
         let mut db = db();
-        append_receipt_db(&mut db, &receipt("task-1")).unwrap();
+        append_receipt_db(&mut db, &receipt("task-1"), false).unwrap();
         db.execute("UPDATE execution_receipts SET receipt_json='{}' WHERE id=1", []).unwrap();
         assert!(!verify_receipts_db(&db).unwrap().valid);
     }
@@ -1917,7 +1917,7 @@ mod tests {
         ).unwrap();
         assert_eq!(archive_previous, checkpoint_head);
 
-        append_receipt_db(&mut db, &receipt("task-new")).unwrap();
+        append_receipt_db(&mut db, &receipt("task-new"), false).unwrap();
         assert!(verify_receipts_db_with_archive(&db, Some(&archive_dir)).unwrap().valid);
         fs::remove_dir_all(archive_dir).unwrap();
     }
