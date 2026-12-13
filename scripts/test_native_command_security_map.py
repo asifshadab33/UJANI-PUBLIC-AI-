@@ -1414,7 +1414,7 @@ class UpdaterPluginConsentTests(unittest.TestCase):
             return () => window.removeEventListener("ujani-check-updates", onManualCheck);
         }, []);
         async function installUpdate() {
-            const taskId = "updater-install-" + crypto.randomUUID().replaceAll("-", "");
+            const taskId = "updater-install-" + crypto.randomUUID().replace(/-/g, "");
             await invoke<string | null>("begin_updater_install_receipt", { taskId });
             try {
                 await available.downloadAndInstall();
@@ -1441,7 +1441,7 @@ class UpdaterPluginConsentTests(unittest.TestCase):
             return () => window.removeEventListener("ujani-check-updates", onManualCheck);
         }, []);
         async function installUpdate() {
-            const taskId = "updater-install-" + crypto.randomUUID().replaceAll("-", "");
+            const taskId = "updater-install-" + crypto.randomUUID().replace(/-/g, "");
             await invoke<string | null>("begin_updater_install_receipt", { taskId });
             try {
                 await available.downloadAndInstall();
@@ -1468,7 +1468,7 @@ class UpdaterPluginConsentTests(unittest.TestCase):
             return () => window.removeEventListener("ujani-check-updates", onManualCheck);
         }, []);
         async function installUpdate() {
-            const taskId = "updater-install-" + crypto.randomUUID().replaceAll("-", "");
+            const taskId = "updater-install-" + crypto.randomUUID().replace(/-/g, "");
             await invoke("begin_updater_install_receipt", { taskId });
             try {
                 await available.downloadAndInstall();
@@ -1500,7 +1500,7 @@ class UpdaterPluginConsentTests(unittest.TestCase):
             return () => window.removeEventListener("ujani-check-updates", onManualCheck);
         }, []);
         async function installUpdate() {
-            const taskId = "updater-install-" + crypto.randomUUID().replaceAll("-", "");
+            const taskId = "updater-install-" + crypto.randomUUID().replace(/-/g, "");
             await invoke<string | null>("begin_updater_install_receipt", { taskId });
             try {
                 await available.downloadAndInstall();
@@ -1701,7 +1701,7 @@ class UpdaterPluginConsentTests(unittest.TestCase):
             return () => window.removeEventListener("ujani-check-updates", onManualCheck);
         }, []);
         async function installUpdate() {
-            const taskId = "updater-install-" + crypto.randomUUID().replaceAll("-", "");
+            const taskId = "updater-install-" + crypto.randomUUID().replace(/-/g, "");
             await invoke<string | null>("begin_updater_install_receipt", { taskId });
             try {
                 await available.downloadAndInstall();
@@ -1728,7 +1728,7 @@ class UpdaterPluginConsentTests(unittest.TestCase):
             return () => window.removeEventListener("ujani-check-updates", onManualCheck);
         }, []);
         async function installUpdate() {
-            const taskId = "updater-install-" + crypto.randomUUID().replaceAll("-", "");
+            const taskId = "updater-install-" + crypto.randomUUID().replace(/-/g, "");
             await invoke<string | null>("begin_updater_install_receipt", { taskId });
             try {
                 await available.downloadAndInstall();
@@ -1755,7 +1755,7 @@ class UpdaterPluginConsentTests(unittest.TestCase):
             return () => window.removeEventListener("ujani-check-updates", onManualCheck);
         }, []);
         async function installUpdate() {
-            const taskId = "updater-install-" + crypto.randomUUID().replaceAll("-", "");
+            const taskId = "updater-install-" + crypto.randomUUID().replace(/-/g, "");
             await invoke<string | null>("begin_updater_install_receipt", { taskId });
             try {
                 await available.downloadAndInstall();
