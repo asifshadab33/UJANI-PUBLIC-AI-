@@ -1828,3 +1828,14 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 - Important limitation: abrupt process termination during updater activity can leave the receipt reservation until TTL expiry; no completed outcome receipt can be guaranteed after process death. The plugin API remains a separate Tauri permission surface and source guards do not prove runtime bypass impossibility.
 - Release blocker remains: `tauri.conf.json` currently has an empty updater public key and `createUpdaterArtifacts: false`; signed update key provisioning/artifact production and installed-device verification are not completed. Do not claim updater release readiness.
 - No local Rust/TypeScript build or tests were run. Exact-head hosted CI and review are required before merge. #120 remains open for the rest of the per-command authorization/consent/receipt matrix and alternate invocation paths.
+
+
+### Exact-head CI correction and re-verification — PR #624
+
+- First PR #624 head `4912a35d0f6d385d8068176bd1203f3a9715909e` exposed two integration omissions:
+  1. React TypeScript build rejected `String.replaceAll` under the repository's configured target library.
+  2. Native command inventory parity correctly rejected the two newly registered commands because the separate canonical inventory table had not yet been updated.
+- Corrected UUID normalization to use the supported regular-expression replacement, added both commands to `docs/NATIVE-COMMAND-AUDIT-INVENTORY.md`, and tightened the native task-ID validator to exactly 32 hexadecimal suffix characters.
+- Added a Rust regression proving updater receipt append fails without its original reservation and consumes the reserved slot on success; the sensitive-receipt checker now requires that test.
+- Latest branch head at this update: `768a2f632b6c3166a5a7212318644414ca51362d`.
+- On this exact head, React TypeScript build, frontend dependency audit, GitHub Actions workflow lint, native IPC inventory parity, native IPC security-map manifest parity and security-sensitive change watch have passed. Rust core checks, Linux/Windows/macOS native tests, Rust dependency audit, Rust lint, Android compatibility, SBOM, CodeQL and installer-size audit are still in progress at the latest poll. No all-green claim; rerun only counts this exact head.
