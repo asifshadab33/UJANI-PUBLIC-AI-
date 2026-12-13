@@ -721,6 +721,38 @@
       "cancellation": "Short SQLite/keyring operations run on a blocking worker; SQLite busy timeout is three seconds. No long-running background reminder task is started.",
       "resource_limits": "Maximum 500 reminders; title 160 bytes; notes 2,000 bytes; agenda horizon 31 days; snooze horizon 31 days; encrypted payload and ID are validated before persistence.",
       "failure_mode": "Fail closed on declined, timed-out or closed native confirmation before the storage worker; disabled feature, invalid input, unavailable OS credential vault, missing key for existing data, failed authentication, database error or exceeded bounds. No plaintext fallback; explicit clear-all can remove ciphertext if the vault key is lost."
+    },
+    "security_store::begin_updater_install_receipt": {
+      "classification": "persistent_security_mutation",
+      "capability": "update.install.receipt",
+      "scope": "One user-initiated signed-update installation attempt; opaque operation ID and bounded outcome only",
+      "effects": "Reserve local receipt capacity before updater download/install",
+      "boundary": "Fail closed before download/install when local receipt capacity cannot be reserved",
+      "receipt": "metadata-outcome-receipt",
+      "tests": "Updater receipt ID/outcome validation tests; source-order checker requires reservation before download/install and completion after the updater result",
+      "status": "Implemented as a bounded local reservation; interrupted-process recovery and installed-device verification remain pending",
+      "caller": "UpdateNotice.tsx after the user explicitly activates Install and restart",
+      "data_classification": "No prompt, document, API key, local path, package bytes or update version is stored in the receipt",
+      "consent": "The explicit Install and restart button is the user action; this command reserves receipt capacity and does not itself initiate network access.",
+      "cancellation": "Download/install failure is recorded as failed; an abrupt process exit can leave a bounded reservation until its 15-minute expiry",
+      "resource_limits": "Task identifier <=96 ASCII characters; one reserved slot; reservation TTL 15 minutes; outcome enum allowlist",
+      "failure_mode": "Receipt reservation failure prevents updater download/install; completion rejects expired/missing reservations and unsupported outcomes"
+    },
+    "security_store::complete_updater_install_receipt": {
+      "classification": "persistent_security_mutation",
+      "capability": "update.install.receipt",
+      "scope": "One user-initiated signed-update installation attempt; opaque operation ID and bounded outcome only",
+      "effects": "Append metadata-only updater outcome to the reserved local receipt chain",
+      "boundary": "Consume only the original unexpired reservation; reject unknown outcomes, missing reservations and expired reservations",
+      "receipt": "metadata-outcome-receipt",
+      "tests": "Updater receipt ID/outcome validation tests; source-order checker requires reservation before download/install and completion after the updater result",
+      "status": "Implemented for normal completion/failure; interrupted-process recovery and signed-update device verification remain pending",
+      "caller": "UpdateNotice.tsx after the user explicitly activates Install and restart",
+      "data_classification": "No prompt, document, API key, local path, package bytes or update version is stored in the receipt",
+      "consent": "Bound to the same explicit install attempt ID; records only completed/failed/cancelled/timed_out outcome.",
+      "cancellation": "Download/install failure is recorded as failed; an abrupt process exit can leave a bounded reservation until its 15-minute expiry",
+      "resource_limits": "Task identifier <=96 ASCII characters; one reserved slot; reservation TTL 15 minutes; outcome enum allowlist",
+      "failure_mode": "Receipt reservation failure prevents updater download/install; completion rejects expired/missing reservations and unsupported outcomes"
     }
   },
   "peer_preview_commands": {
@@ -847,15 +879,15 @@
       "startup_network_check": false,
       "install_effect": "downloadAndInstall() downloads and installs the signed update; relaunch() restarts UJANI after successful installation.",
       "install_consent": "Separate explicit Install and restart button after an update is shown; no automatic download or installation.",
-      "receipt": "not-integrated",
-      "status": "Manual-only network check is source-guarded; updater check/download/install receipt integration and signed-update device verification remain pending."
+      "receipt": "metadata-outcome-receipt for explicit install attempts; process interruption may leave a reservation until TTL expiry",
+      "status": "Manual-only network check and separate explicit install action are source-guarded; native receipt reservation now precedes download/install and bounded outcome is appended on normal completion/failure. Interrupted-process recovery, signing-key configuration and installed-device verification remain pending."
     },
     "process": {
       "permission": "process:allow-restart",
       "permission_file": "apps/desktop/src-tauri/capabilities/default.json",
       "caller": "apps/desktop/src/UpdateNotice.tsx",
       "effects": "Restart the current UJANI application after a successful explicitly approved update; no shell or arbitrary process execution.",
-      "receipt": "No separate restart receipt; updater operation receipt integration remains pending.",
+      "receipt": "No separate restart receipt; updater install outcome is recorded before relaunch. Restart failure is surfaced to the user and remains a separate operational outcome.",
       "status": "Source-mapped to the explicit post-install relaunch path; platform runtime verification remains pending."
     }
   }
