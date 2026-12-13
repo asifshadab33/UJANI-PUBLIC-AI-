@@ -118,6 +118,45 @@ def check_document_mode_preflight(source: str) -> None:
     )
 
 
+    summary = command_body(source, "summarize_selected_text")
+    require_order(
+        "summarize_selected_text",
+        summary,
+        (
+            "require_local_document_workflow_mode(&mode)?;",
+            "validate_model_identifier(",
+            "task_engine::validate_summarize_input(",
+            "register_active_task(&control, &task_id)?;",
+            "let token = registration.token.clone();",
+            "ensure_task_not_cancelled(&token)?;",
+            "let snapshot = get_capability_snapshot_for_task(&token).await?;",
+            "ensure_task_not_cancelled(&token)?;",
+            'require_local_operation(&snapshot, "document.summarize", &mode)?',
+            "local_document_receipt_context(",
+            "run_managed_task_registered(",
+        ),
+    )
+
+    translation = command_body(source, "translate_text_local")
+    require_order(
+        "translate_text_local",
+        translation,
+        (
+            "require_local_document_workflow_mode(&mode)?;",
+            "validate_model_identifier(",
+            "task_engine::validate_translation_input(",
+            "register_active_task(&control, &task_id)?;",
+            "let token = registration.token.clone();",
+            "ensure_task_not_cancelled(&token)?;",
+            "let snapshot = get_capability_snapshot_for_task(&token).await?;",
+            "ensure_task_not_cancelled(&token)?;",
+            'require_local_operation(&snapshot, "translate.text", &mode)?',
+            "local_document_receipt_context(",
+            "run_managed_task_registered(",
+        ),
+    )
+
+
 def check_source(source: str, folder_source: str, history_source: str, local_search_source: str) -> None:
     picker = async_function_body(source, "await_selected_folder_picker")
     require_order(
