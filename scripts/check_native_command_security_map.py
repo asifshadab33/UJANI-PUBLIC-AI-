@@ -1077,6 +1077,15 @@ def missing_update_network_consent_guards(source: str, app_source: str) -> list[
         errors.append("update download/install and relaunch must have a single audited call site")
     if "onClick={installUpdate}" not in source:
         errors.append("signed update installation must remain a separate explicit user action")
+    reservation_at = source.find('"begin_updater_install_receipt"')
+    download_at = source.find("await available.downloadAndInstall(")
+    completion_at = source.find('"complete_updater_install_receipt"')
+    if not (0 <= reservation_at < download_at < completion_at):
+        errors.append("updater receipt capacity must be reserved before download/install and completed after the updater result")
+    if 'outcome: "failed"' not in source:
+        errors.append("updater download/install failure must attempt a bounded failure receipt")
+    if "crypto.randomUUID()" not in source or '"updater-install-" + crypto.randomUUID()' not in source:
+        errors.append("updater receipt operation IDs must be generated per explicit install attempt")
     return errors
 
 
