@@ -85,7 +85,8 @@ fn ipc_command_policy(command: &str) -> Option<IpcCommandPolicy> {
         | "set_local_search_cache_settings" | "clear_local_search_cache"
         | "set_task_history_enabled" | "save_task_history" | "list_task_history"
         | "delete_task_history"
-        | "clear_task_history" | "manage_local_reminders" | "set_cloud_budget_limit" => LocalMutation,
+        | "clear_task_history" | "manage_local_reminders" | "set_cloud_budget_limit"
+        | "begin_updater_install_receipt" | "complete_updater_install_receipt" => LocalMutation,
         "enroll_trusted_peer" | "revoke_trusted_peer" | "list_trusted_peers"
         | "verify_and_claim_peer_envelope" | "get_or_create_device_identity"
         | "rotate_device_identity" | "sign_peer_task_envelope" => PeerPreview,
@@ -326,6 +327,7 @@ mod ipc_origin_gate_tests {
             "delete_task_history", "clear_task_history", "manage_local_reminders",
             "verify_execution_receipt_ledger", "list_execution_receipts",
             "get_cloud_budget_status", "set_cloud_budget_limit",
+            "begin_updater_install_receipt", "complete_updater_install_receipt",
             "enroll_trusted_peer", "revoke_trusted_peer", "list_trusted_peers",
             "verify_and_claim_peer_envelope", "get_or_create_device_identity",
             "rotate_device_identity", "sign_peer_task_envelope",
@@ -4090,6 +4092,8 @@ macro_rules! ujani_invoke_handler {
                     security_store::verify_execution_receipt_ledger, security_store::list_execution_receipts,
                     security_store::get_cloud_budget_status,
                     security_store::set_cloud_budget_limit,
+                    security_store::begin_updater_install_receipt,
+                    security_store::complete_updater_install_receipt,
                     $($peer_command),*
                 ]
             );
