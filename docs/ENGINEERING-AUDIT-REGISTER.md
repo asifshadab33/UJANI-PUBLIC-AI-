@@ -1816,3 +1816,15 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 
 - Extended `scripts/check_native_command_security_map.py` and its tests to require the local-search picker waiter to be cancellation-aware and to require the PDF decoder to run through the registered task token plus the 30-second bounded cancellation/deadline wrapper.
 - These checks guard existing source behavior; they do not prove cancellation of an OS-level picker/decoder operation on installed devices.
+
+
+## 13 December 2026 — Public #120 updater installation receipt boundary
+
+- Opened a focused fresh-main implementation branch `fix/updater-install-receipt-boundary-20261213` from main `8049197557e5e0ea23995c8c553565735146d605`; this does not modify main or duplicate merged #615/#618/#620 work.
+- Added native `begin_updater_install_receipt` and `complete_updater_install_receipt` commands. The first validates a namespaced bounded operation ID and reserves local receipt capacity before the frontend calls Tauri updater `downloadAndInstall`. The reservation survives the IPC return and is bounded by the existing 15-minute receipt-slot TTL.
+- Completion accepts only `completed`, `failed`, `cancelled` or `timed_out`, verifies the original unexpired reservation inside an immediate SQLite append transaction, and records a schema-v3 metadata-only `app.update.install` receipt. No update version, package bytes, document contents, paths, prompts or credentials are included. The receipt uses Unknown network activity rather than claiming measured destinations/bytes.
+- Updated the explicit Install and restart UI path to reserve before download/install and attempt a bounded outcome receipt on normal success or failure. A receipt-reservation failure prevents the updater side effect. Restart is attempted only after the install outcome is handled.
+- Added both native commands to the explicit IPC policy registry, Tauri handler, 47-command manifest and the receipt/policy source-order checkers; added identifier/outcome and updater ordering regression tests.
+- Important limitation: abrupt process termination during updater activity can leave the receipt reservation until TTL expiry; no completed outcome receipt can be guaranteed after process death. The plugin API remains a separate Tauri permission surface and source guards do not prove runtime bypass impossibility.
+- Release blocker remains: `tauri.conf.json` currently has an empty updater public key and `createUpdaterArtifacts: false`; signed update key provisioning/artifact production and installed-device verification are not completed. Do not claim updater release readiness.
+- No local Rust/TypeScript build or tests were run. Exact-head hosted CI and review are required before merge. #120 remains open for the rest of the per-command authorization/consent/receipt matrix and alternate invocation paths.
