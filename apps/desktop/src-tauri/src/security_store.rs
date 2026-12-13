@@ -958,7 +958,7 @@ mod updater_install_receipt_tests {
 
     #[test]
     fn updater_install_receipt_ids_are_bounded_and_namespaced() {
-        assert!(valid_updater_install_task_id("updater-install-0123456789abcdef"));
+        assert!(valid_updater_install_task_id("updater-install-0123456789abcdef0123456789abcdef"));
         assert!(!valid_updater_install_task_id("task-0123456789abcdef"));
         assert!(!valid_updater_install_task_id("updater-install-"));
         assert!(!valid_updater_install_task_id("updater-install-../escape"));
