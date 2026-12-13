@@ -1839,3 +1839,11 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 - Added a Rust regression proving updater receipt append fails without its original reservation and consumes the reserved slot on success; the sensitive-receipt checker now requires that test.
 - Latest branch head at this update: `768a2f632b6c3166a5a7212318644414ca51362d`.
 - On this exact head, React TypeScript build, frontend dependency audit, GitHub Actions workflow lint, native IPC inventory parity, native IPC security-map manifest parity and security-sensitive change watch have passed. Rust core checks, Linux/Windows/macOS native tests, Rust dependency audit, Rust lint, Android compatibility, SBOM, CodeQL and installer-size audit are still in progress at the latest poll. No all-green claim; rerun only counts this exact head.
+
+
+### Updater reservation preflight refinement — PR #624
+
+- The updater begin command now flushes the bounded pending-receipt retry queue after validating the operation ID and before reserving the new installation slot. This mirrors the existing inference preflight order and avoids competing with receipts already awaiting persistence.
+- The checker now requires that validation → pending-receipt flush → new reservation → reservation retention order.
+- Latest implementation head before this register reconciliation: `70f59db7641a1afc644acdae6b4d31ac3c797356`.
+- The latest exact-head workflow set had started but remained in progress at the time of this entry. The previous `768a2f6...` partial checks are not transferred to the new head. PR #624 remains draft/unmerged and #120 remains open.
