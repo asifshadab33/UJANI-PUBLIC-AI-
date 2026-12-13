@@ -148,19 +148,21 @@ class DocumentModePreflightTests(unittest.TestCase):
 
 
     def test_selected_text_summary_rejects_late_mode_preflight(self):
-        source = self.SOURCE.replace(
+        start = self.SOURCE.index("async fn summarize_selected_text()")
+        source = self.SOURCE[:start] + self.SOURCE[start:].replace(
             "require_local_document_workflow_mode(&mode)?;\\n            validate_model_identifier(&model);",
             "validate_model_identifier(&model);\\n            require_local_document_workflow_mode(&mode)?;",
-            3,
+            1,
         )
         with self.assertRaisesRegex(ValueError, "missing or out of order"):
             check_document_mode_preflight(source)
 
     def test_local_translation_rejects_late_mode_preflight(self):
-        source = self.SOURCE.replace(
+        start = self.SOURCE.index("async fn translate_text_local()")
+        source = self.SOURCE[:start] + self.SOURCE[start:].replace(
             "require_local_document_workflow_mode(&mode)?;\\n            validate_model_identifier(&model);",
             "validate_model_identifier(&model);\\n            require_local_document_workflow_mode(&mode)?;",
-            4,
+            1,
         )
         with self.assertRaisesRegex(ValueError, "missing or out of order"):
             check_document_mode_preflight(source)
