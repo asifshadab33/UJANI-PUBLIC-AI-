@@ -80,41 +80,39 @@ def require_order(name: str, body: str, markers: tuple[str, ...]) -> None:
 
 def check_document_mode_preflight(source: str) -> None:
     """Require local-only mode rejection before registration, probes or PDF decoding."""
-        document_task = command_body(source, "process_selected_document")
-        require_order(
-            "process_selected_document",
-            document_task,
-            (
-                "require_local_document_workflow_mode(&mode)?;",
-                "validate_model_identifier(",
-                "task_engine::validate_document_request(",
-                "register_active_task(&control, &task_id)?;\n    let token = registration.token.clone();\n    ensure_task_not_cancelled(&token)?;",
-                "let snapshot = get_capability_snapshot_for_task(&token).await?;\n    ensure_task_not_cancelled(&token)?;",
-                'require_local_operation(&snapshot, "document.summarize", &mode)?',
-                "local_document_receipt_context(",
-                "run_managed_task_registered(",
-            ),
-        )
-    
-            pdf = command_body(source, "process_selected_pdf")
-        require_order(
-            "process_selected_pdf",
-            pdf,
-            (
-                "require_local_document_workflow_mode(&mode)?;",
-                "validate_model_identifier(",
-                "task_engine::validate_pdf_metadata(",
-                "validate_bounded_pdf_encoded_length(",
-                "register_active_task(",
-                "get_capability_snapshot_for_task(",
-                "require_local_operation(",
-                "decode_pdf_upload_off_thread(",
-                "local_document_receipt_context(",
-                "run_managed_task_registered(",
-            ),
-        )
-    
-    
+    document_task = command_body(source, "process_selected_document")
+    require_order(
+        "process_selected_document",
+        document_task,
+        (
+            "require_local_document_workflow_mode(&mode)?;",
+            "validate_model_identifier(",
+            "task_engine::validate_document_request(",
+            "register_active_task(&control, &task_id)?;\\n    let token = registration.token.clone();\\n    ensure_task_not_cancelled(&token)?;",
+            "let snapshot = get_capability_snapshot_for_task(&token).await?;\\n    ensure_task_not_cancelled(&token)?;",
+            'require_local_operation(&snapshot, "document.summarize", &mode)?',
+            "local_document_receipt_context(",
+            "run_managed_task_registered(",
+        ),
+    )
+
+    pdf = command_body(source, "process_selected_pdf")
+    require_order(
+        "process_selected_pdf",
+        pdf,
+        (
+            "require_local_document_workflow_mode(&mode)?;",
+            "validate_model_identifier(",
+            "task_engine::validate_pdf_metadata(",
+            "validate_bounded_pdf_encoded_length(",
+            "register_active_task(",
+            "get_capability_snapshot_for_task(",
+            "require_local_operation(",
+            "decode_pdf_upload_off_thread(",
+            "local_document_receipt_context(",
+            "run_managed_task_registered(",
+        ),
+    )
 
 
 def check_source(source: str, folder_source: str, history_source: str, local_search_source: str) -> None:
