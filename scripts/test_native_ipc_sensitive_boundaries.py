@@ -100,6 +100,39 @@ class RequireOrderTests(unittest.TestCase):
             ("validate", "consent", "receipt", "write"),
         )
 
+    def test_document_handlers_require_local_mode_before_registration_and_runtime_probe(self):
+        markers = (
+            "require_local_document_workflow_mode(&mode)?;",
+            "validate_model_identifier(",
+            "register_active_task(",
+            "get_capability_snapshot_for_task(",
+        )
+        require_order(
+            "process_selected_document",
+            "require_local_document_workflow_mode(&mode)?; validate_model_identifier( register_active_task( get_capability_snapshot_for_task(",
+            markers,
+        )
+        require_order(
+            "process_selected_pdf",
+            "require_local_document_workflow_mode(&mode)?; validate_model_identifier( register_active_task( get_capability_snapshot_for_task( decode_pdf_upload_off_thread(",
+            (*markers, "decode_pdf_upload_off_thread("),
+        )
+
+    def test_document_handlers_reject_mode_gate_after_any_runtime_side_effect(self):
+        markers = (
+            "require_local_document_workflow_mode(&mode)?;",
+            "validate_model_identifier(",
+            "register_active_task(",
+            "get_capability_snapshot_for_task(",
+        )
+        for unsafe_body in (
+            "validate_model_identifier( require_local_document_workflow_mode(&mode)?; register_active_task( get_capability_snapshot_for_task(",
+            "validate_model_identifier( register_active_task( require_local_document_workflow_mode(&mode)?; get_capability_snapshot_for_task(",
+        ):
+            with self.assertRaisesRegex(ValueError, "missing or out of order"):
+                require_order("document handler", unsafe_body, markers)
+
+
 
 if __name__ == "__main__":
     unittest.main()
