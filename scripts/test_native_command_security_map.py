@@ -1224,6 +1224,21 @@ class NativeCommandManifestEnumTests(unittest.TestCase):
         self.assertTrue(any("mutating command cannot" in error for error in errors))
 
 
+    def test_external_metadata_lookup_is_explicitly_user_initiated_and_read_only(self):
+        entry = {
+            "classification": "external_metadata_lookup",
+            "receipt": "none-read-only",
+            "status": "manual metadata only",
+            "consent": "Only an explicit user action initiates the metadata request.",
+            "boundary": "No package download or installation.",
+        }
+        self.assertEqual(manifest_entry_errors("default_commands", "check_signed_update", entry), [])
+        entry["consent"] = "Startup automatically checks."
+        self.assertTrue(manifest_entry_errors("default_commands", "check_signed_update", entry))
+        entry["consent"] = "Only an explicit user action initiates the metadata request."
+        entry["boundary"] = "Downloads and installs a package."
+        self.assertTrue(manifest_entry_errors("default_commands", "check_signed_update", entry))
+
     def test_external_transfer_and_execution_commands_cannot_claim_no_receipt(self):
         for classification in (
             "external_data_transfer",
@@ -1467,6 +1482,7 @@ class UpdaterPluginConsentTests(unittest.TestCase):
             await relaunch();
         }
         <button onClick={installUpdate} />
+        <button onClick={() => { void checkForUpdates(); }} />
     """
     APP_SOURCE = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
 
