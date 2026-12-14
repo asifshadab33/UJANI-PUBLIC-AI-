@@ -723,12 +723,12 @@
       "failure_mode": "Fail closed on declined, timed-out or closed native confirmation before the storage worker; disabled feature, invalid input, unavailable OS credential vault, missing key for existing data, failed authentication, database error or exceeded bounds. No plaintext fallback; explicit clear-all can remove ciphertext if the vault key is lost."
     },
     "check_signed_update": {
-      "classification": "external_transfer",
+      "classification": "external_metadata_lookup",
       "capability": "update.metadata.check",
       "scope": "One user-initiated signed-update metadata lookup; no package download or installation",
       "effects": "Fetch signed update metadata through the native Tauri UpdaterExt API",
-      "boundary": "Eight-second timeout; no caller-supplied endpoint, headers or target; return only version and release notes",
-      "receipt": "No execution receipt for a metadata-only check; installation is separately receipt-backed",
+      "boundary": "Eight-second timeout; no caller-supplied endpoint, headers or target; no package download or installation",
+      "receipt": "none-read-only",
       "tests": "Native command policy parity and static source guard require the manual Updates & releases event; exact-head CI required",
       "status": "Implemented as a native-only metadata check; installed-device and signed-release validation remain pending",
       "caller": "UpdateNotice.tsx after the explicit Updates & releases or Check again action",
