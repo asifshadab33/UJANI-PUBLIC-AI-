@@ -1097,6 +1097,8 @@ def missing_native_updater_lifecycle_guards(source: str) -> list[str]:
 
     if "app.updater_builder()" not in check_body or "Duration::from_secs(8)" not in check_body or ".check()" not in check_body:
         errors.append("native updater metadata check must use UpdaterExt with an eight-second timeout")
+    if "update.version.len() > 128" not in check_body or "notes.len() <= 16 * 1024" not in check_body:
+        errors.append("native updater metadata must bound the version and release-notes fields")
     if "update.version != expected_version" not in install_body:
         errors.append("native updater install must revalidate the exact version shown in the UI")
     confirmation = install_body.find("confirm_native(")
