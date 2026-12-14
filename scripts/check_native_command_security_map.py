@@ -1072,6 +1072,8 @@ def missing_update_network_consent_guards(source: str, app_source: str) -> list[
         errors.append("update event listener must be removed on component cleanup")
     if "runInitialCheck" in source or "Automatic update check" in source:
         errors.append("automatic startup update checks are not permitted")
+    if source.count("void checkForUpdates();") != 1:
+        errors.append("update checks must not be invoked outside the single manual event handler")
     manual_trigger = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
     if app_source.count('window.dispatchEvent(new Event("ujani-check-updates"))') != 1 or manual_trigger not in app_source:
         errors.append("the updater event must be dispatched exactly once from the explicit Updates & releases click")
