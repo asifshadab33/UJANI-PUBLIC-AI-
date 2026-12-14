@@ -1422,7 +1422,10 @@ class SelectedFolderImportSecurityOrderTests(unittest.TestCase):
 class NativeUpdaterLifecycleGuardTests(unittest.TestCase):
     SOURCE = """
         async fn check_signed_update(app: AppHandle) -> Result<Option<SignedUpdateInfo>, String> {
-            let updater = app.updater_builder().timeout(Duration::from_secs(8)).build()?;
+            let updater = app
+                .updater_builder()
+                .timeout(Duration::from_secs(8))
+                .build()?;
             let update = updater.check().await?;
             match update {
                 Some(update) => {
