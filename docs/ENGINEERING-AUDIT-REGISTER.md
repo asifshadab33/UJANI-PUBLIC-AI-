@@ -1996,3 +1996,28 @@ This entry supplements the earlier 13 December snapshot with the later live repo
 ### Current verification limitations
 - Dependabot alert listing remains unavailable through the connected GitHub interface; alert count is unknown, not zero.
 - No local checkout/build, physical-device test, production OIDC/JWKS, production PostgreSQL service, protected key custody, external rollback anchor or customer recovery drill was run.
+
+
+
+## Live engineering continuation — 14 December 2026 (afternoon)
+
+This addendum records exact repository and workflow evidence inspected after the preceding register update. It supersedes earlier PR-head status statements only where the same PR and commit are identified below.
+
+### Public repository baseline and current implementation branches
+- Public `main` remains `8049197557e5e0ea23995c8c553565735146d605`.
+- Draft PR [#625](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/625), head `504791f047b75d6a512d1a487be111e89ef690a1`, adds AES-256-GCM v3 metadata AAD tamper-rejection tests. All eight applicable exact-head workflows passed; unsigned preview installers were skipped by policy. This is unit-test evidence, not OS credential-vault, DB permission, backup/export or device recovery proof.
+- Draft PR [#626](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/626), head `199844edb6d89c395f8f49986ee4d71aed4f2bef`, extends the global IPC denial-before-dispatch matrix to all seven peer-preview command names. CI, CodeQL, installer-size, IPC policy parity, SBOM and security-change watch passed. The Android ARM64 workflow initially failed only at Gradle dependency resolution because Maven Central returned HTTP 429 for Kotlin 2.3.21 artifacts; Rust Android compilation itself passed. The failed Android job was re-run and remained in progress at this inspection. Unsigned preview installers were skipped by policy. This test exercises the global dispatch gate and does not enable peer execution or replace command-specific authorization.
+- Draft PR [#624](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/624), head `8b9b8b4c7055ce5a34bb9048845f5fc76bd64645`, removes the unused frontend updater package dependency after native-only updater migration. Its CI, CodeQL, installer-size, IPC parity, SBOM and security-change watch passed. Android APK assembly initially failed at Gradle dependency resolution with the same Maven Central HTTP 429; the failed job was re-run and remained in progress at this inspection. Unsigned preview installers were skipped by policy. Windows process-exit receipt recovery, signing-key configuration, signed artifact generation and installed-device verification remain open.
+- Public PR #623 remains draft/unmerged at `1b611f208c2704b055451a693cd80174256e648b`; its previously reported eight exact-head workflows passed. It rejects non-local modes before runtime probes for four direct document/model handlers only.
+
+### Public issue #120 remains open
+- The live IPC map and handler source were rechecked. Global trusted-window/origin dispatch denial is only the first boundary; command-specific capability, consent, scope, cancellation and receipt behavior remain handler responsibilities.
+- The local Ollama adapter currently builds its client with redirect policy disabled and `.no_proxy()`, uses loopback-only URLs, and applies bounded connection/request/response limits. This is source inspection, not a physical network-isolation test.
+- Selected-folder import and local search use native pickers, scoped traversal and cancellation-aware workers. Optional encrypted local-search cache persistence is wrapped in the shared local-state receipt boundary when enabled.
+- The issue remains open for complete command-by-command policy and alternate invocation review, handler-level negative tests, crash/restart receipt recovery, and proof that all sensitive side effects are denied before execution. Do not treat the command policy map or source-order tests as complete runtime authorization evidence.
+
+### Verification limitations
+- No local Rust or TypeScript build/test was run in this environment. No Android APK was successfully produced by the failed attempts; retry status was still in progress.
+- Maven Central HTTP 429 is an external dependency-resolution failure, not evidence of a Rust compile defect. Do not mark Android package build as passed until the rerun completes.
+- Dependabot alert listing remains unavailable through the connected GitHub interface; alert count is unknown, not zero.
+- Public remains below the 7/10 human-testing threshold. No human testing or release claim is made.
