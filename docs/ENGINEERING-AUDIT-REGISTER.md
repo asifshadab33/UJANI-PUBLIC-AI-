@@ -1897,3 +1897,37 @@ This entry supplements the earlier 13 December snapshot with the later live repo
 - The existing regression `updater_reservation_expiry_rejects_future_and_expired_timestamps` covers future, negative, expired and exact-TTL boundary cases.
 - Exact new-head workflows had started but were not yet complete at register update time: CI, CodeQL, Android compatibility, IPC parity, SBOM and installer-size audit were pending/running; security-sensitive change watch passed; unsigned preview installers skipped by policy. Earlier `bb5e784...` green results do not apply to `abb9371...`.
 - PR #624 remains draft/unmerged and has no submitted review. The Tauri updater plugin remains a separate frontend invocation surface; native-only install enforcement and interrupted-process receipt recovery remain open.
+
+
+## Engineering reconciliation — 14 December 2026
+
+### Live baselines and workflow evidence
+- Public `main`: `8049197557e5e0ea23995c8c553565735146d605`. Its latest scheduled CI completed successfully across Rust core, TypeScript build, lint, Windows/macOS/Linux native tests, frontend and Rust dependency audits, and workflow lint. Scheduled CodeQL and parser-fuzz smoke also passed.
+- Enterprise `main`: `4496efea2ef2cf932e85302bf4208a124e6ad649`. Its latest scheduled CI passed policy tests on Ubuntu/Windows/macOS and PostgreSQL tenant-isolation tests on PostgreSQL 16 and 17; scheduled CodeQL and RustSec audit passed.
+- Passing dependency-audit workflows do not establish a clean advisory graph: documented RustSec warnings remain in issues #542 and #414. The Dependabot alert endpoint is still unavailable through the connected GitHub interface; no zero-alert claim is made.
+
+### Public updater — native-only boundary implementation in draft PR #624
+- PR [#624](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/624) branch `fix/updater-install-receipt-boundary-20261213` now contains a native-only updater façade. The frontend no longer imports `@tauri-apps/plugin-updater`; it invokes `check_signed_update` and `install_signed_update`.
+- Desktop updater capability permissions are now empty. Tauri's `updater:default` grant had exposed check, download, install and download-and-install plugin commands directly to the frontend; those commands are no longer granted by the capability.
+- Native install rechecks the exact version shown in the UI, requires native Yes/No confirmation, generates an OS-random operation ID, reserves receipt capacity before package download, applies a bounded package timeout, and appends a bounded outcome receipt on normal return. Receipt reservation helpers are no longer exposed as frontend IPC commands.
+- The native updater API is Tauri `UpdaterExt`; the signed package verification remains delegated to the Tauri updater implementation. The frontend dependency `@tauri-apps/plugin-updater` remains in the package manifest pending generated-lockfile cleanup; it is no longer imported by the UI.
+- New implementation commits on the PR branch: `39725b59120e4535b2b51f15e08c51ac4ea91ceb` (native updater IPC), `90be8eb63a363e4f2f709d2098f33abb3dc2ec62` (frontend native commands), `a754c88b9ae03a19bb511a50d6484e039114db71` (empty frontend updater permissions), `805a65bede748f5f6cf685fcec914d078606524a` (IPC policy/handler registration), `1fef12a32bd0d56e7ab0780357946f24e3576e62` and `e6b0b66a0ee15cc1b37660d36647c426adc9c51f` (static boundary guards), `1b2500fbd7ad3c60ffd6118d5fcbce3885338e1d` (regression tests), `ebaa92d88fbe46572aa5c1241eed49c7fc32666e` (security map), and `52247083a40112901a434d214ee2dc84d9671b48` (IPC inventory).
+- At the latest inspection, PR #624 head was `52247083a40112901a434d214ee2dc84d9671b48`; security-change watch passed, unsigned preview installers were skipped by policy, and CI, CodeQL, Android compatibility, IPC parity, SBOM and installer-size checks were still pending/running. Do not transfer the previous head's green checks to this new head. The PR remains draft, open and unmerged, with no submitted review.
+- Windows updater installation launches the installer and exits the process before the normal post-install receipt callback. The reserved slot can therefore remain until its 15-minute TTL; crash/restart outcome reconciliation remains open. The updater signing key remains empty, updater artifact generation remains disabled, and installed-device signature verification has not been run.
+
+### Enterprise identity, readiness and control-plane evidence
+- Draft PR [#484](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/484) head `4b2f5474bb42e72960e60d6cc6eceabac6462419` rejects ASCII and Unicode whitespace-only OIDC audience configuration. All six observed exact-head workflows passed; no review or merge is recorded. This is configuration validation, not a production OIDC/JWKS verifier.
+- Draft PR [#485](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/485) head `f09d15599c13c44c847f2f93b2fa63e8dbb08e3c` rejects unknown top-level and evidence-record fields before artifact verification. Its five observed exact-head CI, CodeQL, SBOM, RustSec and security-watch workflows passed; no review or merge is recorded. This is structural manifest validation, not cryptographic evidence authentication.
+- Enterprise PR #440 is stale-base and non-mergeable; its body says it is superseded by #452. PR #452 is closed unmerged, so do not count its full readiness proposal as merged. PR #485 carries only the current-main strict unknown-field validation change.
+- Enterprise control-plane source still exposes provider-neutral principal and tenant-transaction contracts rather than a production OIDC/JWKS verifier, PostgreSQL driver/pool or production composition root. Issues #90 and #353 remain open. Migration 0024 supplies a narrowly scoped authoritative membership resolver, but does not itself authenticate an HTTP caller or provide the missing service adapter.
+- Remote dispatch, worker execution and Collective Defence remain disabled.
+
+### Dependency graph reconciliation
+- Public current desktop lockfile blob `c4a9e646e2814cde3fe318b09e1385680c3f802f` contains `pin-project-lite 0.2.19`; the yanked 0.2.18 dependency was resolved by merged PR #530. Remaining versions recorded by issue #542 include `chrono 0.4.45`, `glib 0.18.5`, `proc-macro-error 1.0.4`, `ttf-parser 0.25.1`, `zbus_names 3.0.0`, `zvariant 4.2.0` and `zvariant_derive 4.2.0`. Do not call the dependency graph clean; issue #542 remains open.
+- Enterprise current root lockfile blob `3841c0b46c987415d4d8b7eb333469302a17e938` contains `pin-project-lite 0.2.19`, while `zbus_names 3.0.0`, `zvariant 4.2.0` and `zvariant_derive 4.2.0` remain. Issue #414 remains open for coordinated keyring/Secret Service remediation.
+- RustSec workflows pass under the repository's current allowlist/policy; advisory warnings and upstream-blocked dependency work remain tracked. No lockfile was manually edited.
+
+### Verification and release gate
+- No local build or test suite was run in this environment. The new native updater branch must pass exact-head CI before its source-level changes can be considered CI-verified.
+- No physical-device install, signed release publication, real OIDC provider, customer PostgreSQL deployment, production key custody, external monotonic anchor, or deployment/recovery drill was run.
+- Public and Enterprise remain below the 7/10 human-testing threshold. Keep human testing and release claims blocked until the respective gates have evidence.
