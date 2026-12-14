@@ -1948,3 +1948,10 @@ This entry supplements the earlier 13 December snapshot with the later live repo
 - Enterprise PR #440 was closed as superseded after confirming its set-only readiness checklist is weaker than the current-main manifest-driven readiness contract. PR #452 remains closed unmerged; do not count its historical proposal as merged. No branch was deleted.
 - Public PR #624 remains the active native-updater implementation branch; current exact-head status is tracked above. Its latest checks: security-change watch, IPC policy manifest parity and SBOM passed; CI queued, CodeQL/Android/installer-size still in progress; unsigned preview installer skipped by policy.
 - Public register PR #621 current head `c5d406e02b9848caa98803d52341e421dc131f17` has CI, CodeQL, SBOM and installer-size checks queued/in progress; security watch passed and unsigned preview installers skipped. It remains draft/unmerged.
+
+
+### Exact-head refresh — Public updater and register branches (14 December 2026)
+- Public PR #624 latest head is `b895afa18e2b171ea276c617cf1ebaf1b39aca50`. The native metadata projection now bounds version strings to 128 bytes, rejects control characters, and drops release notes above 16 KiB; package transfer remains bounded to five minutes.
+- At this exact head, Rust lint, React TypeScript build, Android arm64 compile and JavaScript/TypeScript CodeQL were in progress. Rust core tests, Windows/macOS/Linux native tests, Rust/Frontend dependency audits, Rust CodeQL, IPC policy parity, SBOM, installer-size audit and security-change watch were queued. Unsigned preview installers were skipped. No previous-head success transfers.
+- Public PR #621 register branch latest head is `a8ecc0e5b1cf49abb879b650f3c5d780d2d7d274`; security-change watch passed, React TypeScript build and JavaScript CodeQL passed, while Rust/native tests, dependency audits, Rust CodeQL, SBOM and installer builds were queued or in progress. It remains draft/unmerged.
+- PR #624 remains draft/unmerged, mergeable at inspection, and has no submitted review. No merge or branch deletion was performed.
