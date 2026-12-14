@@ -1931,3 +1931,12 @@ This entry supplements the earlier 13 December snapshot with the later live repo
 - No local build or test suite was run in this environment. The new native updater branch must pass exact-head CI before its source-level changes can be considered CI-verified.
 - No physical-device install, signed release publication, real OIDC provider, customer PostgreSQL deployment, production key custody, external monotonic anchor, or deployment/recovery drill was run.
 - Public and Enterprise remain below the 7/10 human-testing threshold. Keep human testing and release claims blocked until the respective gates have evidence.
+
+
+### Correction — Public updater native-boundary head (14 December 2026)
+- The native-only updater work in PR #624 continued after the preceding entry. Latest exact head is `ffa9b7646cfa00c64ad04c370664284ce7772923`, not `52247083a40112901a434d214ee2dc84d9671b48`.
+- The latest head adds a native lifecycle static guard and tests requiring the exact version recheck, native confirmation, OS-random receipt ID, reservation before download/install, bounded package timeout, and both returned success/failure receipt outcomes.
+- At the latest exact-head inspection, CI, CodeQL, Android compatibility, SBOM, IPC policy parity and installer-size checks were queued/pending; security-sensitive change watch was queued; unsigned preview installers were skipped by policy. No latest-head workflow had completed yet. Earlier-head results do not transfer.
+- The frontend updater capability permission list remains empty. Native receipt helpers are internal Rust functions and are no longer registered as frontend IPC commands.
+- The Windows installer still exits the process before normal completion callback; its receipt reservation can expire without a reconciled result. This remains an explicit P1 recovery gap, not a verified success.
+- PR #624 remains draft, unmerged and without submitted review. The native-boundary implementation is not yet CI-verified or device-tested.
