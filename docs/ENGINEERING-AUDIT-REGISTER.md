@@ -2021,3 +2021,10 @@ This addendum records exact repository and workflow evidence inspected after the
 - Maven Central HTTP 429 is an external dependency-resolution failure, not evidence of a Rust compile defect. Do not mark Android package build as passed until the rerun completes.
 - Dependabot alert listing remains unavailable through the connected GitHub interface; alert count is unknown, not zero.
 - Public remains below the 7/10 human-testing threshold. No human testing or release claim is made.
+
+
+
+### Public PR #626 Android retry result — 14 December 2026
+- The Android ARM64 compatibility workflow rerun completed successfully on exact head `199844edb6d89c395f8f49986ee4d71aed4f2bef`.
+- All eight applicable exact-head workflows are now successful: UJANI CI, CodeQL, installer-size audit, security-sensitive change watch, native IPC policy manifest parity, SBOM and Android compatibility; unsigned preview installers were skipped by policy.
+- PR #626 remains draft/open/unmerged pending review. This establishes CI build/test evidence only, not physical-device installation, runtime behavior or production peer execution.
