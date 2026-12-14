@@ -4,6 +4,7 @@ import unittest
 
 from check_native_ipc_policy_map import (
     manifest_commands,
+    policy_classifications,
     registered_peer_preview_commands,
 )
 
@@ -56,6 +57,43 @@ class PeerPreviewRegistrationParityTests(unittest.TestCase):
     def test_missing_manifest_section_fails_closed(self):
         with self.assertRaisesRegex(ValueError, "must be an object"):
             manifest_commands({}, "peer_preview_commands")
+
+
+class SensitiveCommandPolicyTests(unittest.TestCase):
+    SOURCE = """
+        fn ipc_command_policy(command: &str) -> Option<IpcCommandPolicy> {
+            use IpcCommandPolicy::*;
+            Some(match command {
+                "execute_cloud_ai_task" | "pull_ollama_model" => ExternalTransfer,
+                "list_recent_local_searches" | "list_execution_receipts" => ScopedLocalRead,
+                "execute_document_workflow" | "process_selected_folder" => LocalMutation,
+                _ => return None,
+            })
+        }
+        fn ipc_policy_allowed() {}
+    """
+
+    def test_high_risk_commands_keep_minimum_policy_classification(self):
+        self.assertEqual(
+            policy_classifications(self.SOURCE),
+            {
+                "execute_cloud_ai_task": "ExternalTransfer",
+                "pull_ollama_model": "ExternalTransfer",
+                "list_recent_local_searches": "ScopedLocalRead",
+                "list_execution_receipts": "ScopedLocalRead",
+                "execute_document_workflow": "LocalMutation",
+                "process_selected_folder": "LocalMutation",
+            },
+        )
+
+    def test_duplicate_sensitive_command_classification_is_rejected(self):
+        duplicate = self.SOURCE.replace(
+            '"execute_document_workflow" | "process_selected_folder" => LocalMutation,',
+            '"execute_document_workflow" | "process_selected_folder" => LocalMutation,\n'
+            '"pull_ollama_model" => ReadOnly,',
+        )
+        with self.assertRaisesRegex(ValueError, "duplicate policy command"):
+            policy_classifications(duplicate)
 
 
 if __name__ == "__main__":
