@@ -1940,3 +1940,11 @@ This entry supplements the earlier 13 December snapshot with the later live repo
 - The frontend updater capability permission list remains empty. Native receipt helpers are internal Rust functions and are no longer registered as frontend IPC commands.
 - The Windows installer still exits the process before normal completion callback; its receipt reservation can expire without a reconciled result. This remains an explicit P1 recovery gap, not a verified success.
 - PR #624 remains draft, unmerged and without submitted review. The native-boundary implementation is not yet CI-verified or device-tested.
+
+
+### Cross-repository contract conformance and PR cleanup — 14 December 2026
+- Enterprise stale-base PR #481 was retargeted for review, found non-mergeable against current main, and closed as superseded. Its unique Ed25519 negative-vector tests were ported to fresh current-main PR [#487](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/487), branch `test/task-contract-ed25519-negative-vectors-current-main-20261214`, head `769ba2ca48814faca6615b5780951052a784881b`.
+- PR #487 adds verification that the fixed signature still passes and that mutation of a signed resource-limit field or signature byte is rejected. It is a test-only contract-conformance improvement; it does not implement authenticated transport, live consent, replay/lease admission, durable receipt ingestion or remote execution. Exact-head Enterprise CI, CodeQL, SBOM, RustSec and security-watch workflows were queued at inspection.
+- Enterprise PR #440 was closed as superseded after confirming its set-only readiness checklist is weaker than the current-main manifest-driven readiness contract. PR #452 remains closed unmerged; do not count its historical proposal as merged. No branch was deleted.
+- Public PR #624 remains the active native-updater implementation branch; current exact-head status is tracked above. Its latest checks: security-change watch, IPC policy manifest parity and SBOM passed; CI queued, CodeQL/Android/installer-size still in progress; unsigned preview installer skipped by policy.
+- Public register PR #621 current head `c5d406e02b9848caa98803d52341e421dc131f17` has CI, CodeQL, SBOM and installer-size checks queued/in progress; security watch passed and unsigned preview installers skipped. It remains draft/unmerged.
