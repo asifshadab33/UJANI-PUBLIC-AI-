@@ -39,7 +39,8 @@ EXPECTED_CLASSES = {
     "save_task_history": "LocalMutation",
     "delete_task_history": "LocalMutation",
     "clear_task_history": "LocalMutation",
-    "list_task_history": "LocalMutation",
+    # Listing saved history discloses scoped user data but does not mutate it.
+    "list_task_history": "ScopedLocalRead",
     "set_task_history_enabled": "LocalMutation",
     "manage_local_reminders": "LocalMutation",
     "process_selected_folder": "LocalMutation",
