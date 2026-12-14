@@ -27,6 +27,8 @@ EXPECTED_CLASSES = {
     "find_duplicate_files": "ScopedLocalRead",
     "find_large_files": "ScopedLocalRead",
     "find_recent_files": "ScopedLocalRead",
+    "list_recent_local_searches": "ScopedLocalRead",
+    "list_execution_receipts": "ScopedLocalRead",
     # Native security-provider queries require their separate consent flow.
     "get_security_provider_status": "NativeConsent",
     "get_defender_status": "NativeConsent",
