@@ -1115,7 +1115,7 @@ def missing_native_updater_lifecycle_guards(source: str) -> list[str]:
     except ValueError as error:
         return [str(error)]
 
-    compact_check_body = re.sub(r"\\s+", "", check_body)
+    compact_check_body = re.sub(r"\s+", "", check_body)
     if "app.updater_builder()" not in compact_check_body or "Duration::from_secs(8)" not in compact_check_body or ".check()" not in compact_check_body:
         errors.append("native updater metadata check must use UpdaterExt with an eight-second timeout")
     if "update.version.len() > 128" not in check_body or "notes.len() <= 16 * 1024" not in check_body:
