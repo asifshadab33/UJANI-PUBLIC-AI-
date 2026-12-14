@@ -951,6 +951,7 @@ def manifest_entry_errors(group_name: str, name: str, entry: dict) -> list[str]:
         "persistent_local_mutation", "persistent_security_mutation",
         "device_identity_mutation", "peer_authenticated_state_mutation",
         "peer_cryptographic_action", "peer_trust_mutation",
+        "external_metadata_lookup",
     }
     receipts = {
         "none-read-only", "none-debug-only", "none-control-event",
@@ -969,6 +970,19 @@ def manifest_entry_errors(group_name: str, name: str, entry: dict) -> list[str]:
         errors.append(f"{group_name}:{name}: default command cannot be labelled peer-preview only")
     if group_name == "peer_preview_commands" and "peer-preview only" not in status:
         errors.append(f"{group_name}:{name}: peer command must retain peer-preview-only status")
+    if classification == "external_metadata_lookup":
+        consent = entry.get("consent")
+        boundary = entry.get("boundary")
+        if (
+            receipt != "none-read-only"
+            or not isinstance(consent, str)
+            or "explicit user action" not in consent.lower()
+            or not isinstance(boundary, str)
+            or "no package download" not in boundary.lower()
+        ):
+            errors.append(
+                f"{group_name}:{name}: metadata lookup must be user-initiated, read-only and distinct from package installation"
+            )
     if classification == "external_data_transfer":
         consent = entry.get("consent")
         boundary = entry.get("boundary")
