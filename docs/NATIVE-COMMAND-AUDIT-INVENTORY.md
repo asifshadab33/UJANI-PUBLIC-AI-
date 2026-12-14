@@ -79,8 +79,6 @@ A static regression guard requires exactly one native metadata-check call site, 
 | Updater | `check_signed_update` |
 | Updater | `install_signed_update` |
 | Receipts and cloud budget | `security_store::set_cloud_budget_limit` |
-| Updater receipts | `security_store::begin_updater_install_receipt` |
-| Updater receipts | `security_store::complete_updater_install_receipt` |
 | Security Centre | `get_security_provider_status` |
 | Security Centre | `get_defender_status` |
 
