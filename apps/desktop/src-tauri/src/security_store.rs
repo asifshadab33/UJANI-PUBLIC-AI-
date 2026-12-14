@@ -1255,9 +1255,8 @@ fn parse_updater_install_outcome(value: &str) -> Result<ExecutionOutcome, String
     }
 }
 
-/// Reserve local receipt capacity before the frontend starts downloading or installing an update.
-#[tauri::command]
-pub async fn begin_updater_install_receipt(app: AppHandle, task_id: String) -> Result<Option<String>, String> {
+/// Reserve local receipt capacity before the native updater starts downloading or installing an update.
+pub(crate) async fn begin_updater_install_receipt(app: AppHandle, task_id: String) -> Result<Option<String>, String> {
     if !valid_updater_install_task_id(&task_id) {
         return Err("Invalid updater installation operation identifier.".into());
     }
@@ -1266,9 +1265,8 @@ pub async fn begin_updater_install_receipt(app: AppHandle, task_id: String) -> R
     Ok(reservation.retain_for_external_operation())
 }
 
-/// Complete the explicitly approved updater operation using only bounded outcome metadata.
-#[tauri::command]
-pub fn complete_updater_install_receipt(
+/// Complete the explicitly approved native updater operation using only bounded outcome metadata.
+pub(crate) fn complete_updater_install_receipt(
     app: AppHandle,
     task_id: String,
     outcome: String,
