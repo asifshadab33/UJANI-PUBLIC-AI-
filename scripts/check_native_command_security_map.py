@@ -1058,10 +1058,12 @@ def manifest_specificity_errors(groups: dict[str, tuple[list[str], dict]]) -> li
 
 
 def missing_update_network_consent_guards(source: str, app_source: str) -> list[str]:
-    """Require updater network checks to be reachable only through an explicit user action."""
+    """Require user-initiated update checks and native-only signed installation."""
     errors: list[str] = []
-    if source.count("return check({ timeout: 8_000 });") != 1 or source.count("await checkWithTimeout();") != 1:
-        errors.append("update metadata network access must have one bounded check call site inside the manual check handler")
+    if source.count('return invoke<UpdateInfo | null>("check_signed_update");') != 1:
+        errors.append("update metadata must use exactly one bounded native check command")
+    if source.count('await invoke<void>("install_signed_update",') != 1:
+        errors.append("signed installation must use exactly one native install command")
     if "const onManualCheck = () => { void checkForUpdates(); };" not in source:
         errors.append("update metadata check must be initiated by the explicit Updates & releases action")
     if 'window.addEventListener("ujani-check-updates", onManualCheck);' not in source:
@@ -1073,19 +1075,12 @@ def missing_update_network_consent_guards(source: str, app_source: str) -> list[
     manual_trigger = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
     if app_source.count('window.dispatchEvent(new Event("ujani-check-updates"))') != 1 or manual_trigger not in app_source:
         errors.append("the updater event must be dispatched exactly once from the explicit Updates & releases click")
-    if source.count("await available.downloadAndInstall(") != 1 or source.count("await relaunch()") != 1:
-        errors.append("update download/install and relaunch must have a single audited call site")
+    if source.count("await relaunch()") != 1:
+        errors.append("successful native update installation must have one explicit relaunch call site")
     if "onClick={installUpdate}" not in source:
         errors.append("signed update installation must remain a separate explicit user action")
-    reservation_at = source.find('"begin_updater_install_receipt"')
-    download_at = source.find("await available.downloadAndInstall(")
-    completion_at = source.find('"complete_updater_install_receipt"')
-    if not (0 <= reservation_at < download_at < completion_at):
-        errors.append("updater receipt capacity must be reserved before download/install and completed after the updater result")
-    if 'outcome: "failed"' not in source:
-        errors.append("updater download/install failure must attempt a bounded failure receipt")
-    if "crypto.randomUUID()" not in source or '"updater-install-" + crypto.randomUUID()' not in source:
-        errors.append("updater receipt operation IDs must be generated per explicit install attempt")
+    if "@tauri-apps/plugin-updater" in source or "available.downloadAndInstall(" in source or "await check(" in source:
+        errors.append("frontend updater plugin commands must not bypass the native updater boundary")
     return errors
 
 
@@ -1113,7 +1108,17 @@ def plugin_surface_mapping_errors(manifest: dict) -> list[str]:
         permission = entry.get("permission")
         if isinstance(permission_file, str) and isinstance(permission, str):
             path = ROOT / permission_file
-            if not path.is_file() or permission not in path.read_text(encoding="utf-8"):
+            if not path.is_file():
+                errors.append(f"plugin_surfaces:{name}: capability file is missing")
+            elif permission == "none":
+                try:
+                    capability = json.loads(path.read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError):
+                    errors.append(f"plugin_surfaces:{name}: capability file is unreadable")
+                else:
+                    if capability.get("permissions") != []:
+                        errors.append(f"plugin_surfaces:{name}: frontend plugin permissions must be empty")
+            elif permission not in path.read_text(encoding="utf-8"):
                 errors.append(f"plugin_surfaces:{name}: permission mapping does not match its capability file")
     updater = surfaces.get("updater")
     if isinstance(updater, dict) and updater.get("startup_network_check") is not False:
