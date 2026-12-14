@@ -1409,7 +1409,14 @@ class NativeUpdaterLifecycleGuardTests(unittest.TestCase):
         async fn check_signed_update(app: AppHandle) -> Result<Option<SignedUpdateInfo>, String> {
             let updater = app.updater_builder().timeout(Duration::from_secs(8)).build()?;
             let update = updater.check().await?;
-            Ok(update.map(|update| SignedUpdateInfo { version: update.version, body: update.body }))
+            match update {
+                Some(update) => {
+                    if update.version.len() > 128 { return Err("invalid".into()); }
+                    let body = update.body.filter(|notes| notes.len() <= 16 * 1024);
+                    Ok(Some(SignedUpdateInfo { version: update.version, body }))
+                }
+                None => Ok(None),
+            }
         }
         async fn install_signed_update(app: AppHandle, expected_version: String) -> Result<(), String> {
             if expected_version.is_empty() { return Err("invalid".into()); }
