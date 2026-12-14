@@ -1077,7 +1077,7 @@ mod history_command_boundary_tests {
     }
     #[test]
     fn encrypted_history_v3_rejects_tampered_row_identity_and_plaintext_metadata() {
-        let key = [7_u8; 32];
+        let key = test_key();
         let metadata = super::HistoryMetadata {
             mode: "smart",
             model: "llama3.2",
