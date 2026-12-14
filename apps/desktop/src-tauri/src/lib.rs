@@ -72,7 +72,7 @@ fn ipc_command_policy(command: &str) -> Option<IpcCommandPolicy> {
         | "get_task_history_settings" | "verify_execution_receipt_ledger"
         | "get_cloud_budget_status" => ReadOnly,
         // These commands disclose user-owned local data and require scoped-read policy.
-        "list_recent_local_searches" | "list_execution_receipts" => ScopedLocalRead,
+        "list_recent_local_searches" | "list_execution_receipts" | "list_task_history" => ScopedLocalRead,
         "get_security_provider_status" | "get_defender_status" => NativeConsent,
         "find_local_files" | "find_duplicate_files" | "find_large_files"
         | "find_recent_files" => ScopedLocalRead,
@@ -83,7 +83,7 @@ fn ipc_command_policy(command: &str) -> Option<IpcCommandPolicy> {
         | "summarize_selected_text" | "process_selected_document" | "process_selected_pdf"
         | "translate_text_local" | "inspect_image_file" | "process_selected_folder"
         | "set_local_search_cache_settings" | "clear_local_search_cache"
-        | "set_task_history_enabled" | "save_task_history" | "list_task_history"
+        | "set_task_history_enabled" | "save_task_history"
         | "delete_task_history"
         | "clear_task_history" | "manage_local_reminders" | "set_cloud_budget_limit" => LocalMutation,
         "enroll_trusted_peer" | "revoke_trusted_peer" | "list_trusted_peers"
@@ -392,7 +392,7 @@ mod ipc_origin_gate_tests {
         assert_eq!(ipc_command_policy("execute_cloud_ai_task"), Some(IpcCommandPolicy::ExternalTransfer));
         assert_eq!(ipc_command_policy("get_defender_status"), Some(IpcCommandPolicy::NativeConsent));
         assert_eq!(ipc_command_policy("process_selected_pdf"), Some(IpcCommandPolicy::LocalMutation));
-        assert_eq!(ipc_command_policy("list_task_history"), Some(IpcCommandPolicy::LocalMutation));
+        assert_eq!(ipc_command_policy("list_task_history"), Some(IpcCommandPolicy::ScopedLocalRead));
         assert_eq!(ipc_command_policy("get_task_history_settings"), Some(IpcCommandPolicy::ReadOnly));
         assert_eq!(ipc_command_policy("list_recent_local_searches"), Some(IpcCommandPolicy::ScopedLocalRead));
         assert_eq!(ipc_command_policy("list_execution_receipts"), Some(IpcCommandPolicy::ScopedLocalRead));
@@ -425,7 +425,7 @@ mod ipc_origin_gate_tests {
             ("clear_local_search_cache", IpcCommandPolicy::LocalMutation),
             ("set_task_history_enabled", IpcCommandPolicy::LocalMutation),
             ("save_task_history", IpcCommandPolicy::LocalMutation),
-            ("list_task_history", IpcCommandPolicy::LocalMutation),
+            ("list_task_history", IpcCommandPolicy::ScopedLocalRead),
             ("delete_task_history", IpcCommandPolicy::LocalMutation),
             ("clear_task_history", IpcCommandPolicy::LocalMutation),
             ("manage_local_reminders", IpcCommandPolicy::LocalMutation),
