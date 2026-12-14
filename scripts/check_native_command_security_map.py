@@ -1072,8 +1072,14 @@ def missing_update_network_consent_guards(source: str, app_source: str) -> list[
         errors.append("update event listener must be removed on component cleanup")
     if "runInitialCheck" in source or "Automatic update check" in source:
         errors.append("automatic startup update checks are not permitted")
-    if source.count("void checkForUpdates();") != 1:
-        errors.append("update checks must not be invoked outside the single manual event handler")
+    event_call = "const onManualCheck = () => { void checkForUpdates(); };"
+    check_again_call = "onClick={() => { void checkForUpdates(); }}"
+    if (
+        source.count(event_call) != 1
+        or source.count(check_again_call) != 1
+        or source.count("void checkForUpdates();") != 2
+    ):
+        errors.append("update checks must be limited to the manual event handler and explicit Check again button")
     manual_trigger = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
     if app_source.count('window.dispatchEvent(new Event("ujani-check-updates"))') != 1 or manual_trigger not in app_source:
         errors.append("the updater event must be dispatched exactly once from the explicit Updates & releases click")
@@ -1095,7 +1101,8 @@ def missing_native_updater_lifecycle_guards(source: str) -> list[str]:
     except ValueError as error:
         return [str(error)]
 
-    if "app.updater_builder()" not in check_body or "Duration::from_secs(8)" not in check_body or ".check()" not in check_body:
+    compact_check_body = re.sub(r"\\s+", "", check_body)
+    if "app.updater_builder()" not in compact_check_body or "Duration::from_secs(8)" not in compact_check_body or ".check()" not in compact_check_body:
         errors.append("native updater metadata check must use UpdaterExt with an eight-second timeout")
     if "update.version.len() > 128" not in check_body or "notes.len() <= 16 * 1024" not in check_body:
         errors.append("native updater metadata must bound the version and release-notes fields")
