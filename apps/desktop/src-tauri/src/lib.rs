@@ -328,7 +328,7 @@ mod ipc_origin_gate_tests {
             "delete_task_history", "clear_task_history", "manage_local_reminders",
             "verify_execution_receipt_ledger", "list_execution_receipts",
             "get_cloud_budget_status", "set_cloud_budget_limit",
-            "begin_updater_install_receipt", "complete_updater_install_receipt",
+            "check_signed_update", "install_signed_update",
             "enroll_trusted_peer", "revoke_trusted_peer", "list_trusted_peers",
             "verify_and_claim_peer_envelope", "get_or_create_device_identity",
             "rotate_device_identity", "sign_peer_task_envelope",
