@@ -1086,6 +1086,35 @@ def missing_update_network_consent_guards(source: str, app_source: str) -> list[
     return errors
 
 
+def missing_native_updater_lifecycle_guards(source: str) -> list[str]:
+    """Require native updater confirmation, version revalidation and receipt ordering."""
+    errors: list[str] = []
+    try:
+        check_body = rust_function_body(source, "check_signed_update")
+        install_body = rust_function_body(source, "install_signed_update")
+    except ValueError as error:
+        return [str(error)]
+
+    if "app.updater_builder()" not in check_body or "Duration::from_secs(8)" not in check_body or ".check()" not in check_body:
+        errors.append("native updater metadata check must use UpdaterExt with an eight-second timeout")
+    if "update.version != expected_version" not in install_body:
+        errors.append("native updater install must revalidate the exact version shown in the UI")
+    confirmation = install_body.find("confirm_native(")
+    reservation = install_body.find("security_store::begin_updater_install_receipt(")
+    download = install_body.find("update.download_and_install(")
+    if min(confirmation, reservation, download) < 0 or not confirmation < reservation < download:
+        errors.append("native confirmation and receipt reservation must precede updater download/install")
+    if "os_random_bytes::<16>()" not in install_body or "updater-install-" not in install_body:
+        errors.append("native updater receipt IDs must be generated from OS randomness")
+    if "update.timeout = Some(Duration::from_secs(300))" not in install_body:
+        errors.append("native updater package transfer must have a bounded five-minute timeout")
+    if install_body.count("security_store::complete_updater_install_receipt(") < 2:
+        errors.append("native updater must record both successful and failed returned outcomes")
+    if '"completed".into()' not in install_body or '"failed".into()' not in install_body:
+        errors.append("native updater completion outcomes must be explicit and allowlisted")
+    return errors
+
+
 def plugin_surface_mapping_errors(manifest: dict) -> list[str]:
     """Keep Tauri plugin APIs visible alongside, but distinct from, app IPC commands."""
     errors: list[str] = []
