@@ -1973,3 +1973,26 @@ This entry supplements the earlier 13 December snapshot with the later live repo
 - On the immediately preceding Public head `22b970750c3c416950adbaf86865c038720c429c`, the Rust core test job failed at the source-map guard on those two issues. React TypeScript build, Rust lint and frontend dependency audit passed; native Linux/macOS/Windows tests, Rust dependency audit and CodeQL were still running. The Ubuntu installer-size job failed during apt refresh because `packages.microsoft.com` returned HTTP 403; treat as an external runner/repository failure, not as a product-code build result.
 - Public PR #624 remains draft/unmerged, no review submitted, no device verification. The updater signing key/artifacts and Windows receipt recovery remain release blockers.
 - Enterprise PR #488 exact head `27409e50e8a5589fb15aa3e216ea3954a7ddde7c`: policy tests passed on Ubuntu, macOS and Windows; PostgreSQL 17 tenant-isolation job passed; PostgreSQL 16 was still running. Security-change watch and SBOM passed; CodeQL, Rust dependency audit and customer-hosted HTTP adapter workflows remained in progress. PR #488 remains draft/unmerged with no review.
+
+
+## Live engineering update — 14 December 2026 (continued)
+
+### Public AI — updater frontend dependency cleanup
+- Extended draft PR #624 on branch `fix/updater-install-receipt-boundary-20261213`.
+- Latest commit: `8b9b8b4c7055ce5a34bb9048845f5fc76bd64645` (parent includes native-only updater security boundary).
+- Confirmed neither `apps/desktop/src/App.tsx` nor `apps/desktop/src/UpdateNotice.tsx` imports `@tauri-apps/plugin-updater`; removed that unused frontend npm dependency and its package-lock root/package entry. The native Rust updater implementation remains in place.
+- Fresh exact-head workflows have started: security-sensitive change watch, IPC manifest parity, Android compatibility, installer-size audit, CodeQL and UJANI CI were queued/pending; unsigned preview installers skipped by policy. No pass is claimed yet.
+- The updater Windows process-exit receipt recovery and signed artifact/key setup remain open. Keep PR #624 draft/unmerged pending all exact-head checks and review.
+
+### Public AI — document mode preflight
+- PR #623 remains draft/open/unmerged at `1b611f208c2704b055451a693cd80174256e648b`; all eight reported exact-head workflows completed successfully, with unsigned preview installers skipped by policy.
+- This closes the specific preflight ordering gap for four direct document/model handlers only. Issue #120 remains open for the complete command-level capability, consent, scope, alternate invocation and receipt matrix.
+
+### Enterprise AI — inventory clock validation
+- PR #488 remains draft/open/unmerged at `27409e50e8a5589fb15aa3e216ea3954a7ddde7c`; all six reported exact-head workflows completed successfully: Enterprise CI, CodeQL, Rust dependency audit, SBOM, security-sensitive change watch and customer-hosted HTTP adapter tests.
+- The change rejects zero and non-interoperable server-clock values before freshness arithmetic. It does not implement production identity, durable inventory persistence or execution authority.
+- Issues #90 and #353 remain open. Keep remote execution, lease dispatch and Collective Defence disabled.
+
+### Current verification limitations
+- Dependabot alert listing remains unavailable through the connected GitHub interface; alert count is unknown, not zero.
+- No local checkout/build, physical-device test, production OIDC/JWKS, production PostgreSQL service, protected key custody, external rollback anchor or customer recovery drill was run.
