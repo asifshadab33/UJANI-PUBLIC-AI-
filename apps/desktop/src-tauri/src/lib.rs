@@ -290,6 +290,61 @@ mod ipc_origin_gate_tests {
     }
 
     #[test]
+    fn every_peer_preview_command_is_denied_before_dispatch_in_default_builds() {
+        let commands = [
+            "enroll_trusted_peer",
+            "revoke_trusted_peer",
+            "list_trusted_peers",
+            "verify_and_claim_peer_envelope",
+            "get_or_create_device_identity",
+            "rotate_device_identity",
+            "sign_peer_task_envelope",
+        ];
+
+        for command in commands {
+            assert_eq!(
+                ipc_command_policy(command),
+                Some(IpcCommandPolicy::PeerPreview),
+                "peer command lost its explicit preview-only policy: {command}"
+            );
+
+            let mut default_dispatches = 0;
+            let denied = dispatch_registered_if_ipc_trusted(
+                command,
+                true,
+                true,
+                false,
+                true,
+                || default_dispatches += 1,
+            );
+            assert_eq!(
+                denied,
+                Err(IpcDispatchDenial::PeerPreviewDisabled),
+                "peer command must remain disabled when the feature is off: {command}"
+            );
+            assert_eq!(
+                default_dispatches, 0,
+                "disabled peer command reached its handler: {command}"
+            );
+
+            let mut preview_dispatches = 0;
+            let enabled = dispatch_registered_if_ipc_trusted(
+                command,
+                true,
+                true,
+                true,
+                true,
+                || preview_dispatches += 1,
+            );
+            assert_eq!(enabled, Ok(()));
+            assert_eq!(
+                preview_dispatches, 1,
+                "explicit debug preview must dispatch exactly once: {command}"
+            );
+        }
+    }
+
+    #[test]
     fn trusted_registered_command_dispatches_exactly_once() {
         let mut count = 0;
         let result = dispatch_registered_if_ipc_trusted(
