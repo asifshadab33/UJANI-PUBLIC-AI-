@@ -4091,10 +4091,19 @@ async fn check_signed_update(app: AppHandle) -> Result<Option<SignedUpdateInfo>,
             .check()
             .await
             .map_err(|error| format!("Signed update check failed: {error}"))?;
-        Ok(update.map(|update| SignedUpdateInfo {
-            version: update.version,
-            body: update.body,
-        }))
+        match update {
+            Some(update) => {
+                if update.version.len() > 128 || update.version.chars().any(char::is_control) {
+                    return Err("The signed update version metadata is invalid.".into());
+                }
+                let body = update.body.filter(|notes| notes.len() <= 16 * 1024);
+                Ok(Some(SignedUpdateInfo {
+                    version: update.version,
+                    body,
+                }))
+            }
+            None => Ok(None),
+        }
     }
     #[cfg(not(desktop))]
     {
