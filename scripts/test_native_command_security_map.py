@@ -19,6 +19,7 @@ from check_native_command_security_map import (
     missing_cloud_transfer_preflight_guards,
     missing_folder_import_preflight_guards,
     missing_update_network_consent_guards,
+    missing_native_updater_lifecycle_guards,
     plugin_surface_mapping_errors,
     missing_pdf_decode_cancellation_guards,
     missing_local_search_picker_cancellation_guard,
@@ -1401,6 +1402,44 @@ class SelectedFolderImportSecurityOrderTests(unittest.TestCase):
             missing_folder_import_preflight_guards(source),
             ["run_folder_read_preflight:dedicated-lazy-import-gate"],
         )
+
+
+class NativeUpdaterLifecycleGuardTests(unittest.TestCase):
+    SOURCE = """
+        async fn check_signed_update(app: AppHandle) -> Result<Option<SignedUpdateInfo>, String> {
+            let updater = app.updater_builder().timeout(Duration::from_secs(8)).build()?;
+            let update = updater.check().await?;
+            Ok(update.map(|update| SignedUpdateInfo { version: update.version, body: update.body }))
+        }
+        async fn install_signed_update(app: AppHandle, expected_version: String) -> Result<(), String> {
+            if expected_version.is_empty() { return Err("invalid".into()); }
+            let mut update = app.updater_builder().timeout(Duration::from_secs(8)).build()?.check().await?.unwrap();
+            if update.version != expected_version { return Err("changed".into()); }
+            let approved = confirm_native(&app, "Install", "Install?".into(), CancellationToken::new(), Duration::from_secs(120)).await;
+            if !approved { return Err("declined".into()); }
+            let random_id = os_random_bytes::<16>()?;
+            let task_id = format!("updater-install-{}", random_id);
+            security_store::begin_updater_install_receipt(app.clone(), task_id.clone()).await?;
+            update.timeout = Some(Duration::from_secs(300));
+            match update.download_and_install(|_, _| {}, || {}).await {
+                Ok(()) => security_store::complete_updater_install_receipt(app, task_id, "completed".into()).map(|_| ()),
+                Err(error) => {
+                    let _ = security_store::complete_updater_install_receipt(app, task_id, "failed".into());
+                    Err(error.to_string())
+                }
+            }
+        }
+    """
+
+    def test_native_updater_requires_version_recheck_confirmation_and_receipt(self):
+        self.assertEqual(missing_native_updater_lifecycle_guards(self.SOURCE), [])
+
+    def test_native_updater_reservation_cannot_follow_download(self):
+        unsafe = self.SOURCE.replace(
+            "security_store::begin_updater_install_receipt(app.clone(), task_id.clone()).await?;",
+            "update.download_and_install(|_, _| {}, || {}).await?;",
+        )
+        self.assertTrue(missing_native_updater_lifecycle_guards(unsafe))
 
 
 class UpdaterPluginConsentTests(unittest.TestCase):
