@@ -2185,3 +2185,10 @@ Scores are engineering self-assessment across architecture, core workflow comple
 - Public: physical Windows/macOS/Linux install/upgrade/uninstall and local inference/PDF workflows; Android install/runtime if supported; signed updater artifacts and Windows restart/receipt recovery; production signing credentials.
 - Enterprise: customer-selected OIDC issuer/audience/client and membership integration; PostgreSQL deployment credentials/roles/RLS; KMS/HSM key provider and rotation/recovery; independent monotonic anti-rollback service; HTTPS deployment, backup/restore and rollback drills; real enrolled device telemetry with both owner and organisation consent; external security review.
 - Shared: cross-language end-to-end authenticated transport, durable replay/expiry/consent revocation and signed receipt ingestion tests; no prompts/private content shared; no Public↔Enterprise runtime dependency.
+
+
+### Workflow progress refresh — final observation on 15 December 2026
+- Public PR #626 head `16bf2b0c63b10a87e6e840267b14da6c021088dc`: security-change watch, IPC policy manifest parity and SBOM passed; CI and CodeQL queued; Android and installer-size audit in progress; unsigned preview installers skipped.
+- Enterprise PR #494 head `2e56545a9027ba284ac0613733f2f6c75fc89144`: all six exact-head workflows remained queued/pending at this observation. Its earlier head `70da4fbc...` results are superseded.
+- Enterprise PR #495 head `0311b0f83e6f320fbd80a0cf1c375f282fd3e725`: security-change watch passed; RustSec and CodeQL in progress; Enterprise CI and SBOM queued.
+- Public canonical register PR #621 head `ad4c4d4fc76daf303ff54a14e08a11e3d1be59e9`: security-change watch passed; CI, CodeQL, SBOM and installer-size audit queued; unsigned preview installers skipped. The new register commit below will have its own fresh exact-head workflows; earlier register-head checks do not transfer.
