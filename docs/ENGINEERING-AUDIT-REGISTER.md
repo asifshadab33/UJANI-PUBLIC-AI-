@@ -2028,3 +2028,34 @@ This addendum records exact repository and workflow evidence inspected after the
 - The Android ARM64 compatibility workflow rerun completed successfully on exact head `199844edb6d89c395f8f49986ee4d71aed4f2bef`.
 - All eight applicable exact-head workflows are now successful: UJANI CI, CodeQL, installer-size audit, security-sensitive change watch, native IPC policy manifest parity, SBOM and Android compatibility; unsigned preview installers were skipped by policy.
 - PR #626 remains draft/open/unmerged pending review. This establishes CI build/test evidence only, not physical-device installation, runtime behavior or production peer execution.
+
+
+## Live engineering continuation — 15 December 2026
+
+### Verified repository baselines
+- Public `main`: `8049197557e5e0ea23995c8c553565735146d605`. Current `push` runs for UJANI CI, CodeQL and SBOM completed successfully.
+- Enterprise `main`: `15bc729cf4fbe7e5fed61054310a74f7fe8c7393`. Current `push` runs for Enterprise CI, CodeQL, SBOM, Rust dependency audit and customer-hosted HTTP adapter completed successfully.
+- These are main-branch automated checks only; they do not prove installed-device or production-service workflows.
+
+### Public active PRs and issue #120
+- PR #626 remains draft/open/unmerged at exact head `a3367a5964edb14e9452dd0df35d1ec199594174`. UJANI CI, CodeQL, security-sensitive change watch, IPC policy manifest parity, SBOM and Android compatibility passed. The Linux and Windows installer-size jobs passed; the macOS job was cancelled, so the installer-size workflow concluded failure. A retry of the cancelled macOS job was requested on 15 December; its result is pending and must be checked before marking this workflow green. This PR extends the global untrusted-origin denial-before-dispatch test only; it does not complete handler-level authorization.
+- PR #625 remains draft/open/unmerged at `504791f047b75d6a512d1a487be111e89ef690a1`; the history v3 AES-GCM metadata AAD tamper tests passed the recorded exact-head workflows. The public AAD domain-separation constant is not a secret key; any CodeQL alert must remain scoped/triaged rather than silently dismissed.
+- PR #624 remains draft/open/unmerged; do not promote prior-head results. Native-only updater code has known Windows process-exit receipt-recovery gap, and signing key/artifact generation remain unconfigured. Recheck its current head and all workflows before further action.
+- PR #623 remains draft/open/unmerged; its narrow local-mode preflight change covers four direct document/model handlers, not the full command matrix.
+- Issue #120 remains open. Required work still includes complete command-to-capability/consent/scope matrix, handler-level denial-before-side-effect tests, alternate invocation coverage, persistent-state failure denial, and receipt coverage/recovery for all side effects. The global IPC origin gate and policy-map parity are not sufficient acceptance evidence.
+
+### Enterprise active PRs and production boundary
+- PR #494 remains draft/open/unmerged at exact head `6c4fe459b68911c14724cc8376bffc2b7b8b3717`; Enterprise CI, CodeQL, SBOM, Rust dependency audit, customer-hosted HTTP adapter and security-sensitive change watch all passed. It composes an async overview service with an explicitly injected opt-in telemetry ingest service. It does not implement OIDC/JWKS, durable replay/persistence, production key custody or a deployed listener.
+- PR #489 adds verified-principal/tenant-transaction router composition; PR #490 adds forged tenant/role hint rejection tests. Both remain separate drafts; do not duplicate their unique work inside #494. Fake verifier/transaction tests are not production IdP or PostgreSQL evidence.
+- PR #486 is the existing Enterprise register update, but its recorded base SHA is the prior Enterprise main `4496efea2ef2cf932e85302bf4208a124e6ad649`, behind current main `15bc729cf4fbe7e5fed61054310a74f7fe8c7393`. Rebase/reconcile before merge; no stale-base merge is authorised by this evidence update.
+- Enterprise issue #90 remains open for customer-selected OIDC/JWKS, authoritative membership/revocation, PostgreSQL transaction/pool adapter, durable audit and replay persistence, protected key custody, external monotonic anchor, TLS/deployment and backup/recovery. Keep remote execution, lease dispatch and Collective Defence disabled.
+
+### Cross-repository contract and model inventory
+- Existing task-contract v1 and model/runtime inventory v2 remain the approved shared schema copies; prior verified blob identities remain the compatibility baseline. No third repository or duplicate abstraction was introduced.
+- Schema parity does not prove live authenticated transport, atomic consent/replay acceptance, durable inventory persistence or signed receipt ingestion. Those remain integration tasks.
+- Public model choice remains user-controlled. Enterprise inventory remains limited to enrolled/authorised devices and privacy-minimised metadata; no prompts or private content are shared.
+
+### Evidence limitations and next sequence
+- Dependabot alert listing and branch-protection configuration are not established by the connected GitHub fetch results; alert count/settings remain unknown, not zero/verified.
+- No local checkout build, physical-device test, signed release, production IdP, production PostgreSQL, KMS/HSM, external rollback anchor or customer deployment/recovery drill was performed in this run.
+- Next: finish Public #120 handler-level authorization/receipt matrix; continue Enterprise #90 service-owned identity/tenant transaction boundary with execution disabled; run shared cross-implementation contract vectors and verify the cancelled Public macOS installer job retry. Preserve draft/unmerged state pending independent review and exact-head evidence.
