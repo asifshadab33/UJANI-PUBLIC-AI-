@@ -357,7 +357,11 @@ mod ipc_origin_gate_tests {
 
     #[test]
     fn user_owned_listing_commands_are_scoped_local_reads() {
-        for command in ["list_recent_local_searches", "list_execution_receipts", "list_task_history"] {
+        for command in [
+            "list_recent_local_searches",
+            "list_execution_receipts",
+            "list_task_history",
+        ] {
             assert_eq!(ipc_command_policy(command), Some(IpcCommandPolicy::ScopedLocalRead));
         }
     }
