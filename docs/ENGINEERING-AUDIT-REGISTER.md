@@ -2265,3 +2265,55 @@ Scores are engineering self-assessment across architecture, core workflow comple
 - Enterprise PR #494 exact head `fecdd5a930abd598ad1898f783ce97a469f9d0ad` remains green across CI, HTTP adapter, CodeQL, SBOM, RustSec and security-change watch.
 - No PR merged, no branch deleted, no release published. Public main remains `8049197557e5e0ea23995c8c553565735146d605`; Enterprise main remains `15bc729cf4fbe7e5fed61054310a74f7fe8c7393`.
 - The highest-value unresolved product gaps remain Public #120 command-specific runtime authorization/consent and updater receipt coverage, and Enterprise #90 production OIDC/JWKS, durable PostgreSQL tenant-scoped persistence, protected signing-key custody and external rollback anchoring. The Enterprise transaction boundary tests are transport/service abstractions and are not evidence of a deployed production database or identity provider.
+
+
+### Parallel engineering continuation — 15 December 2026 (evening)
+
+#### Enterprise AI — consent anchor read boundary
+
+- Main baseline remains `15bc729cf4fbe7e5fed61054310a74f7fe8c7393`.
+- Draft PR [#499](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/499), branch `fix/consent-anchor-bounded-read-20261215`, now includes:
+  - bounded current-checkpoint reads using the existing five-second provider timeout;
+  - tenant namespace and receipt metadata validation;
+  - cryptographic verification before returning the opaque verified receipt;
+  - a deterministic timeout/cancellation test proving that the pending provider future is dropped;
+  - tenant-binding and invalid-namespace regression tests.
+- Implementation commits: `21977b8710aec505a1419f053b1ff0c67da73f0c`, formatting correction `bf51848e281033b5f680b11147b23b6b894ec329`, timeout-specific regression `50dcd6976809fd1a304a87b7b2ef5aae570e1636`, and formatting follow-up `639998c900c06967ac7f83d4ab078cd45171b46f`.
+- At latest refresh, exact-head workflow runs had started on `639998c900c06967ac7f83d4ab078cd45171b46f`: security-sensitive change watch passed; Enterprise CI, customer-hosted HTTP adapter, RustSec, SBOM and CodeQL were pending/in progress. Earlier all-six-green evidence belongs to predecessor head `bf51848e281033b5f680b11147b23b6b894ec329` and does not transfer to the new timeout-test head.
+- This remains a provider-neutral contract. No production external anchor, independent trust domain, production key provisioning/rotation or anti-rollback deployment is supplied by this PR. Keep draft and unmerged until the new exact-head workflows pass and review is complete.
+- Enterprise PR [#494](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/494) remains draft/unmerged at `fecdd5a930abd598ad1898f783ce97a469f9d0ad`; its six workflows passed on that exact head. It composes operator overview and telemetry routes but does not itself provide production identity, database persistence or authenticated device-signature verification.
+- Enterprise PR [#498](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/498) remains a separate operator filter-preservation usability change; it must not be treated as a production live-data workflow.
+- Enterprise local `docs/MASTER_BACKLOG.md` still labels its reconciliation 27 November. Its P0/P1 requirements remain useful, but the timestamp and baseline are stale and require a later evidence refresh. Enterprise `docs/ENGINEERING-AUDIT-REGISTER.md` correctly points to this canonical cross-project register.
+
+#### Public AI — active IPC and local workflow work
+
+- Main baseline remains `8049197557e5e0ea23995c8c553565735146d605`.
+- Exact-head current-main PR checks observed:
+  - #623 `1b611f208c2704b055451a693cd80174256e648b`: CI, Android native compatibility, installer-size audit, CodeQL, SBOM, IPC policy parity and security watch passed.
+  - #626 `16bf2b0c63b10a87e6e840267b14da6c021088dc`: CI, Android, installer-size audit, CodeQL, SBOM, IPC parity and security watch passed.
+  - #627 `be8a577a163985b1207c34d715eeeab5c77e2b38`: CI, installer-size audit, CodeQL, SBOM and security watch passed.
+  - #628 `5499195fd9682123e6905c038f82f106959b0f0a`: CI, Android, installer-size audit, CodeQL, SBOM and security watch passed.
+  - #629 `20c8807f16a173009252ba94330da399b8ddee50`: CI, Android, installer-size audit, CodeQL, SBOM, IPC parity and security watch passed.
+  - Unsigned preview installer workflows were skipped by policy; they are not counted as installer/device verification.
+- PR #610, the broader native IPC policy/receipt audit, is still draft at head `b27f434b6c0c9111a3b750d7085a7a6b8d398590`, but its base `55d039ad3d4dea46909f29482e36c4e493e4ebdf` is stale relative to current main. Its green workflows do not establish merge readiness; rebase and re-run exact-head CI before integration. Current-main PRs #623, #626, #627, #628 and #629 are distinct scoped slices, not completion of issue #120.
+- Public issue [#120](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/issues/120) remains open. Universal command-level authorization, consent/scope enforcement and side-effect receipt coverage are not yet proven.
+- Public issue [#542](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/issues/542) remains open for RustSec warnings/yanked dependencies. The connected GitHub interface did not expose Dependabot alert data; no zero-alert claim is made.
+
+#### Cross-repository compatibility and verification limits
+
+- The model/runtime inventory v2 schema remains byte-identical on both current main branches: blob `6f1d5a6dd3b70a4b5e78203a20a67b71ed35a489`.
+- This is schema-file parity only; it does not prove authenticated cross-product transport, durable inventory ingestion or end-to-end scheduling compatibility.
+- Neither product has a production release artifact or device-verified workflow established by this cycle. No PR was merged, no branch deleted, and remote execution remains disabled.
+- Repository-native local builds/tests were not run in this environment. Hosted exact-head workflows are the available automated evidence. Production OIDC/JWKS, customer PostgreSQL, independently administered anchor service, protected key custody and physical Windows/macOS/Linux verification remain external dependencies.
+- Branch-protection settings and Dependabot alert inventory could not be independently read through the connected GitHub interface.
+
+#### Next ordered work
+
+1. Finish exact-head CI and review for Enterprise #499; preserve its provider-neutral scope.
+2. Implement production identity/tenant membership and a single durable PostgreSQL transaction boundary before claiming live control-plane readiness.
+3. Bind authenticated telemetry, monotonic replay state, dual consent, capacity and reservation/lease state in one authoritative admission transaction.
+4. Reconcile Public #610 onto current main only after reviewing the already-current #623/#626/#627/#628/#629 slices; complete #120's remaining command matrix and receipt gaps without duplicate implementations.
+5. Continue Public #542 dependency triage with actual reverse-dependency paths and compatible platform migrations; do not suppress warnings.
+6. Update Enterprise's stale local backlog and canonical evidence register in the next integration batch, using exact SHAs and keeping implementation, CI, integration and device status separate.
+
+No human testing gate change is claimed. Both products remain below 7/10; remote worker dispatch remains disabled.
