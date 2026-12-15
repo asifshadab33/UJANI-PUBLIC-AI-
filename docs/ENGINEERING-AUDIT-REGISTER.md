@@ -2192,3 +2192,40 @@ Scores are engineering self-assessment across architecture, core workflow comple
 - Enterprise PR #494 head `2e56545a9027ba284ac0613733f2f6c75fc89144`: all six exact-head workflows remained queued/pending at this observation. Its earlier head `70da4fbc...` results are superseded.
 - Enterprise PR #495 head `0311b0f83e6f320fbd80a0cf1c375f282fd3e725`: security-change watch passed; RustSec and CodeQL in progress; Enterprise CI and SBOM queued.
 - Public canonical register PR #621 head `ad4c4d4fc76daf303ff54a14e08a11e3d1be59e9`: security-change watch passed; CI, CodeQL, SBOM and installer-size audit queued; unsigned preview installers skipped. The new register commit below will have its own fresh exact-head workflows; earlier register-head checks do not transfer.
+
+
+## Next engineering batch — 15 December 2026 (live continuation)
+
+### Baseline revalidation
+- Public main remains `8049197557e5e0ea23995c8c553565735146d605`; Enterprise main remains `15bc729cf4fbe7e5fed61054310a74f7fe8c7393`. No default branch was modified.
+- Public PR #626 exact head `16bf2b0c63b10a87e6e840267b14da6c021088dc` is now fully green across CI, Linux/Windows/macOS native tests, Android, CodeQL, SBOM, installer-size audit, IPC parity and security watch. Unsigned preview installers skipped. It remains draft/unreviewed.
+- Public PR #628 exact head `5499195fd9682123e6905c038f82f106959b0f0a`: CI, CodeQL, SBOM, security watch and installer-size audit passed. Android job initially failed because Maven Central returned HTTP 429 resolving Kotlin Gradle 2.3.21 plugin artifacts; the Android job was retried and was still in progress at final observation. Treat as external registry rate limiting unless retry shows otherwise, not as a source compile failure.
+
+### Public model-download cancellation
+- PR #628 `test/ollama-pull-cancellation-closes-response-20261215` strengthens `pull_cancellation_aborts_an_active_progress_stream`: after the first progress event, the test cancels the task and proves the incomplete HTTP response body is closed before the server test exits. This supplements the existing pending-response cancellation test. No runtime feature behavior was changed by this PR.
+- Issue #120 confirms the managed model-pull command is deliberately fail-closed because exact registry artifact digest/licence/download size and Ollama daemon model-store path/free-space evidence are unavailable. The command already reserves receipt capacity before any download, asks native consent and persists a privacy-minimised receipt if the gate is ever enabled. Do not remove the fail-closed gate or describe model downloads as available.
+
+### Enterprise current-main security ports
+- PR #496 `fix/identity-trim-audience-current-main-20261215`, head `1984081bf26fffed3bb09600805fa410657eb09b`, base current Enterprise main: ported unique #484 fix; whitespace-only OIDC audience now rejected using `trim().is_empty()`, with ASCII tab/space and Unicode NBSP/EM-space tests. This is validation only, not a production OIDC verifier. Security watch passed; Enterprise CI, HTTP adapter, CodeQL, SBOM and RustSec were running.
+- PR #497 `fix/readiness-reject-unknown-fields-current-main-20261215`, head `760c72758a9e3fe677b5e288ec19d257f8aac20d`, base current Enterprise main: ported unique #485 strict evidence-manifest parsing, excluding stale register-only documentation. Unknown top-level and evidence-record fields fail closed before artifact verification; tests assert the verifier is not invoked. This is structural validation, not artifact authentication. Security watch passed; Enterprise CI, CodeQL, SBOM and RustSec were running.
+- Stale-base PRs #484/#485 are not to be merged. Their unique code has been ported to #496/#497; close as superseded only after exact-head checks and independent review. Branches retained.
+- Enterprise PR #494 current head `fecdd5a930abd598ad1898f783ce97a469f9d0ad`: fixed the sole observed prior HTTP adapter failure (two rustfmt layout differences). On this head Enterprise CI and SBOM passed; security watch passed; HTTP adapter, CodeQL and RustSec were still running. The preceding head's HTTP adapter failed formatting only; it did not demonstrate a runtime behavior failure.
+- Enterprise PR #495 exact head `0311b0f83e6f320fbd80a0cf1c375f282fd3e725` completed CI, CodeQL, SBOM, RustSec and security watch successfully. It remains draft/unreviewed and proves cryptographic test vectors only.
+
+### Cross-repository open review and integration state
+- PR #626 is exact-head green but still draft and has no independent review. Do not merge solely on CI.
+- PR #628 is draft/unreviewed; Android retry pending.
+- PR #494, #496 and #497 are draft and awaiting exact-head verification/review. #495 is exact-head green but draft/unreviewed.
+- Public PR #591 and #610 are stale-base/non-mergeable and require careful rebase/reconciliation; do not merge. Enterprise PR #489/#490 and #486 remain stale-base; no merge.
+- No PR merged, no branch deleted, no release published.
+
+### Continuing priorities
+1. Public #120: runtime command-by-command capability and consent enforcement, side-effect ordering, receipt recovery and alternate Tauri invocation coverage. Existing source-order checker is a guard, not proof of runtime behavior.
+2. Enterprise #90: real customer OIDC/JWKS and membership adapter, durable PostgreSQL tenant-scoped transaction factory/RLS and audit, protected key custody and external monotonic rollback.
+3. Enterprise telemetry: production signed-device adapter with current owner+organisation consent, durable replay/sequence claims and atomic telemetry/audit transaction. No dispatch.
+4. Public #628: verify Android retry; maintain stream cancellation and progress byte/event limits.
+5. Cross-language task/receipt conformance for expiry, unknown fields, stale consent, revoked devices, replay and privacy labels.
+6. Model Intelligence: Public explicit model selection -> actual local inference; Enterprise authenticated enrolled-device inventory freshness and task matching.
+
+### External gates unchanged
+- No physical-device installation or user workflow tests; no production IdP/PostgreSQL/KMS/HSM, external rollback anchor, HTTPS deployment, backup/restore or independent security review. Public and Enterprise remain below the 7/10 human-testing threshold; keep human testing gated.
