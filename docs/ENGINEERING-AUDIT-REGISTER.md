@@ -2317,3 +2317,11 @@ Scores are engineering self-assessment across architecture, core workflow comple
 6. Update Enterprise's stale local backlog and canonical evidence register in the next integration batch, using exact SHAs and keeping implementation, CI, integration and device status separate.
 
 No human testing gate change is claimed. Both products remain below 7/10; remote worker dispatch remains disabled.
+
+
+#### Enterprise #499 follow-up — formatter failure and corrected head — 15 December 2026
+
+- The timeout-specific regression test was added in commit `50dcd6976809fd1a304a87b7b2ef5aae570e1636`.
+- Exact-head CI on `639998c900c06967ac7f83d4ab078cd45171b46f` and then `e35185469f05f137a0b4ab8dbb0b273731dee113` failed only at the control-plane adapter's `cargo fmt --check`. The fetched job logs identified the same formatting issue: rustfmt requires the wrapped `read_current` return type's opening brace on a separate line.
+- Corrected the signature layout in current PR #499 head `de5011a624b8c720442efba8747294a8ea82d863`. Fresh Enterprise CI, customer-hosted HTTP adapter, RustSec, SBOM, CodeQL and security-watch workflows have started on this exact SHA. At this register update they are pending; no pass is claimed.
+- Earlier six-of-six success on `bf51848e281033b5f680b11147b23b6b894ec329` applies only to the earlier code without the new timeout-specific test. Keep PR #499 draft and unmerged until all required checks pass on `de5011a624b8c720442efba8747294a8ea82d863`.
