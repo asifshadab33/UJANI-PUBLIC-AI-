@@ -1207,6 +1207,23 @@ mod document_workflow_input_tests {
 }
 
 
+/// Build only the operations the user actually requested. Translation is optional,
+/// so its model/capability requirements must not block a summarize-only workflow.
+fn document_workflow_task_graph(translation_requested: bool) -> TaskGraph {
+    let mut nodes = vec![
+        TaskNode { id: "analyse".into(), operation_id: "file.analyze_text".into(), depends_on: vec![] },
+        TaskNode { id: "summarise".into(), operation_id: "document.summarize".into(), depends_on: vec!["analyse".into()] },
+    ];
+    if translation_requested {
+        nodes.push(TaskNode {
+            id: "translate".into(),
+            operation_id: "translate.text".into(),
+            depends_on: vec!["summarise".into()],
+        });
+    }
+    TaskGraph { schema_version: 1, nodes }
+}
+
 /// Dispatch only after the fixed document workflow plan has been accepted.
 ///
 /// The closure is lazy by contract: rejected plans cannot start managed execution,
@@ -1233,6 +1250,21 @@ where
 #[cfg(test)]
 mod document_workflow_dispatch_tests {
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+    #[test]
+    fn document_workflow_plan_includes_translation_only_when_requested() {
+        let summarize_only = super::document_workflow_task_graph(false);
+        assert_eq!(
+            summarize_only.nodes.iter().map(|node| node.operation_id.as_str()).collect::<Vec<_>>(),
+            vec!["file.analyze_text", "document.summarize"],
+        );
+        let with_translation = super::document_workflow_task_graph(true);
+        assert_eq!(
+            with_translation.nodes.iter().map(|node| node.operation_id.as_str()).collect::<Vec<_>>(),
+            vec!["file.analyze_text", "document.summarize", "translate.text"],
+        );
+        assert_eq!(with_translation.nodes[2].depends_on, vec!["summarise"]);
+    }
 
     #[tokio::test]
     async fn rejected_plan_never_invokes_managed_dispatch() {
@@ -1322,11 +1354,7 @@ async fn execute_document_workflow(
  ensure_task_not_cancelled(&token)?;
  // Enforce the registered local operation policy before receipt reservation or dispatch.
  require_local_operation(&snapshot, "document.summarize", &mode)?;
- let graph = TaskGraph { schema_version: 1, nodes: vec![
-  TaskNode { id: "analyse".into(), operation_id: "file.analyze_text".into(), depends_on: vec![] },
-  TaskNode { id: "summarise".into(), operation_id: "document.summarize".into(), depends_on: vec!["analyse".into()] },
-  TaskNode { id: "translate".into(), operation_id: "translate.text".into(), depends_on: vec!["summarise".into()] },
- ] };
+ let graph = document_workflow_task_graph(translation_language.is_some());
  let plan = plan_task_graph(&graph, &mode, snapshot.available_memory_mb, &snapshot.capabilities);
  // Re-check cancellation after planning and immediately before the lazy dispatch gate.
  ensure_task_not_cancelled(&token)?;
