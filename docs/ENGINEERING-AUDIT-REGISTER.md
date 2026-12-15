@@ -2065,3 +2065,35 @@ This addendum records exact repository and workflow evidence inspected after the
 - Public scheduled UJANI CI run `49345583190` completed with conclusion `failure` because the macOS native-test job `151852357489` was cancelled. Rust core tests, Rust lint, Linux native tests, Windows native tests, React TypeScript build, frontend dependency audit, Rust dependency audit and workflow lint all passed in that run. This is not an all-green cross-platform CI result.
 - A retry of the cancelled macOS native-test job was requested on 15 December; it was still pending/in progress at the latest refresh. Verify the rerun before marking scheduled CI green.
 - Public scheduled CodeQL `49418984283` and SBOM `49375994799` passed. Scheduled parser-fuzz smoke `49227719152` passed.
+
+
+## Live parallel engineering continuation — 15 December 2026 (run 2)
+
+### Default-branch baselines and main CI
+- Public `main`: `8049197557e5e0ea23995c8c553565735146d605`; Enterprise `main`: `15bc729cf4fbe7e5fed61054310a74f7fe8c7393`. No main-branch code merge occurred in this pass.
+- Current main push workflows passed: Public UJANI CI, CodeQL and SBOM; Enterprise Enterprise CI, CodeQL, SBOM, Rust dependency audit and customer-hosted HTTP adapter.
+- Public scheduled CI run `49345583190` is now green after retrying cancelled macOS native test job `151793200267` (retry job `152198749069`). Public scheduled CodeQL `49418984283`, SBOM `49375994799` and parser-fuzz smoke `49227719152` passed. Enterprise scheduled CI `49302137605`, SBOM `49378884134` and dependency audit `49370596620` passed.
+
+### Public PR verification and new P0 validator fix
+- PR #626 exact head `a3367a5964edb14e9452dd0df35d1ec199594174`: UJANI CI, CodeQL, security-sensitive change watch, native IPC policy manifest parity, SBOM, Android compatibility and installer-size audit all passed. The macOS installer-size job was cancelled on the first attempt and later passed on retry; all three Linux/Windows/macOS installer jobs are now successful. Unsigned preview installers were skipped by policy. PR remains draft and has no independent review.
+- PR #624 exact head `8b9b8b4c7055ce5a34bb9048845f5fc76bd64645`: UJANI CI, CodeQL, installer-size audit, security-sensitive change watch, IPC manifest parity, SBOM and Android compatibility passed; unsigned preview installers skipped. Windows updater process-exit receipt recovery and signing-key/artifact generation remain unresolved; do not treat green CI as updater release completion.
+- PR #625 exact head `504791f047b75d6a512d1a487be111e89ef690a1`: UJANI CI, CodeQL, installer-size audit, security-sensitive change watch, IPC manifest parity, SBOM and Android compatibility passed; unsigned preview installers skipped. This remains unit-test evidence for AES-GCM metadata AAD, not OS key custody/recovery evidence.
+- New PR #627, `fix/security: reject read-only receipt classification for local execution`, branch `fix/execution-receipt-classification-guard-20261215`, exact head `be8a577a163985b1207c34d715eeeab5c77e2b38`. Commits: `f22c82932528fa6dd095b6a5f0ee14dfbf1dc11b` and `be8a577a163985b1207c34d715eeeab5c77e2b38`. It adds local model/tool/document/image execution classes to the validator's prohibition on `none-read-only` receipts and adds negative regression cases. This closes a static audit-rule gap only; it does not implement or prove runtime receipt emission. Exact-head CI was still running at last inspection: React TypeScript and frontend dependency audit passed; native Linux/Windows/macOS tests, Rust core/lint/dependency audit, installer builds, CodeQL and SBOM were in progress. Do not merge before exact-head checks and independent review.
+- Public issue #120 remains open for actual command-specific capability/consent enforcement, denial-before-side-effect runtime paths, alternate invocation coverage, receipt reservation/completion/recovery, updater integration and physical-device verification. The global IPC origin gate and manifest validator are not substitutes for handler-level proof.
+
+### Enterprise PR #494 integration test improvement
+- Added a route-composition regression asserting that both the async operator-overview endpoint and opt-in device telemetry endpoint retain `Cache-Control: no-store` and `X-Content-Type-Options: nosniff` when mounted on the same router.
+- Initial commit `786c780566f78b5696a58b440c027fd42a580740` failed the formatter-only check because assertion chains exceeded rustfmt width. Corrected in commit `bc4c58b354d3d19367e2d2a1388705b5d3619276`; this is the current PR #494 head. New exact-head workflows were pending at last inspection. The previous formatting failure belongs to the superseded head and is not transferable as a pass/fail for the corrected head.
+- PR #494 remains draft. Its host-provided service composition still does not implement OIDC/JWKS, production PostgreSQL persistence, device signature verification, durable replay claims, KMS/HSM key custody or deployment. No worker dispatch authority is added.
+- PRs #489 and #490 have successful earlier exact-head workflows but are based on Enterprise main `4496efea2ef2cf932e85302bf4208a124e6ad649`, behind current main `15bc729cf4fbe7e5fed61054310a74f7fe8c7393`. Do not merge without refreshing/reviewing their base. Their fake verifier tests are not production IdP evidence.
+
+### Cross-repository contract and Model Intelligence
+- Keep existing mirrored task-contract v1 and model/runtime inventory v2 artifacts; do not add a third schema/repository. Source-level parity does not prove authenticated live transport, atomic dual-consent/replay acceptance, durable inventory projection or signed receipt interoperability.
+- Public retains personal-device discovery and explicit user model selection. Enterprise retains inventory of enrolled/authorised devices with privacy-minimised capability/resource metadata. Prompts and private content are excluded.
+
+### Ordered next work and blockers
+1. Public #120: move from static manifest/origin checks to real handler-level capability/consent and receipt boundary tests; prioritize updater recovery and document/PDF side effects.
+2. Enterprise #90: continue the host-owned identity/tenant transaction boundary; keep worker execution, lease dispatch and Collective Defence disabled until durable replay/consent, key custody, isolation and recovery pass end-to-end.
+3. Cross-repo: add shared task-envelope/status/receipt conformance vectors and stale/revoked model-inventory cases without cross-product runtime dependency.
+4. Reconcile stale Enterprise register PR #486 onto current main before any merge consideration.
+- Production Enterprise issuer/audience and membership configuration, database deployment/backup, KMS/HSM, external rollback anchor and customer deployment credentials are external dependencies. Physical-device tests, signed releases and real deployment/recovery drills were not performed in this run.
