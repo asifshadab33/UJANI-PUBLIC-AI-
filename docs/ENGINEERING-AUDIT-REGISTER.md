@@ -2059,3 +2059,9 @@ This addendum records exact repository and workflow evidence inspected after the
 - Dependabot alert listing and branch-protection configuration are not established by the connected GitHub fetch results; alert count/settings remain unknown, not zero/verified.
 - No local checkout build, physical-device test, signed release, production IdP, production PostgreSQL, KMS/HSM, external rollback anchor or customer deployment/recovery drill was performed in this run.
 - Next: finish Public #120 handler-level authorization/receipt matrix; continue Enterprise #90 service-owned identity/tenant transaction boundary with execution disabled; run shared cross-implementation contract vectors and verify the cancelled Public macOS installer job retry. Preserve draft/unmerged state pending independent review and exact-head evidence.
+
+
+### Scheduled workflow correction — 15 December 2026
+- Public scheduled UJANI CI run `49345583190` completed with conclusion `failure` because the macOS native-test job `151852357489` was cancelled. Rust core tests, Rust lint, Linux native tests, Windows native tests, React TypeScript build, frontend dependency audit, Rust dependency audit and workflow lint all passed in that run. This is not an all-green cross-platform CI result.
+- A retry of the cancelled macOS native-test job was requested on 15 December; it was still pending/in progress at the latest refresh. Verify the rerun before marking scheduled CI green.
+- Public scheduled CodeQL `49418984283` and SBOM `49375994799` passed. Scheduled parser-fuzz smoke `49227719152` passed.
