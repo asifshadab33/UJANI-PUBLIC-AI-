@@ -2155,3 +2155,13 @@ This addendum records exact repository and workflow evidence inspected after the
 - Public PR #626 head `16bf2b0c63b10a87e6e840267b14da6c021088dc`: native IPC policy parity and security-sensitive change watch passed; UJANI CI, Android, installer audit, SBOM and CodeQL remained queued/in progress. Unsigned preview installers skipped.
 - Enterprise PR #494 head `70da4fbc6da14b23d1830b86bd01c86d89e63998`: security-sensitive change watch passed; Enterprise CI, HTTP adapter, CodeQL, SBOM and RustSec audit remained in progress. No current-head pass claim.
 - Canonical register PR #621 head after the preceding update is `56965472f7f9b152bbef207d0410aa6bfc6433ab`; its CI workflows were queued/pending. No merge in this run.
+
+
+### Final reconciliation update — 15 December 2026
+- Ported Enterprise task-contract PR #487 is now closed as superseded (not merged); comment #7721407277 records that its branch is retained and its unique tests now live in current-main PR #495. No branch deletion.
+- Public PR #622 exact head `9f2af5fc8fed74baf20aca548fc8e56368888b32` has all six applicable workflow runs successful: UJANI CI, CodeQL, SBOM, security-sensitive change watch and installer-size audit. Unsigned preview installers skipped. It remains draft/unreviewed.
+- Public PR #626 exact head `16bf2b0c63b10a87e6e840267b14da6c021088dc`: policy-manifest parity and security-sensitive change watch passed; CI, Android, installer-size audit, SBOM and CodeQL were still queued/in progress. No full exact-head green state.
+- Enterprise PR #494 exact head `70da4fbc6da14b23d1830b86bd01c86d89e63998`: security-sensitive change watch passed; Enterprise CI, HTTP adapter, CodeQL, SBOM and RustSec audit were still in progress. No full exact-head green state.
+- Enterprise PR #495 exact head `0311b0f83e6f320fbd80a0cf1c375f282fd3e725`: Enterprise CI, RustSec, CodeQL, SBOM and security-sensitive change watch were queued at observation. No exact-head check pass claimed.
+- Public canonical register PR #621 current head `c6bcd72e93985f717feab2e6fa3c2be37c6a22c6`; no workflow run was returned for that head at final observation. Do not infer green CI from earlier register commits.
+- Enterprise stale-base PRs #489/#490 still await current-main #494 checks before being closed as superseded. Enterprise backlog PR #486 remains stale-base. No release or merge occurred.
