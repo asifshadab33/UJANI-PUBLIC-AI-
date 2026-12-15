@@ -2325,3 +2325,10 @@ No human testing gate change is claimed. Both products remain below 7/10; remote
 - Exact-head CI on `639998c900c06967ac7f83d4ab078cd45171b46f` and then `e35185469f05f137a0b4ab8dbb0b273731dee113` failed only at the control-plane adapter's `cargo fmt --check`. The fetched job logs identified the same formatting issue: rustfmt requires the wrapped `read_current` return type's opening brace on a separate line.
 - Corrected the signature layout in current PR #499 head `de5011a624b8c720442efba8747294a8ea82d863`. Fresh Enterprise CI, customer-hosted HTTP adapter, RustSec, SBOM, CodeQL and security-watch workflows have started on this exact SHA. At this register update they are pending; no pass is claimed.
 - Earlier six-of-six success on `bf51848e281033b5f680b11147b23b6b894ec329` applies only to the earlier code without the new timeout-specific test. Keep PR #499 draft and unmerged until all required checks pass on `de5011a624b8c720442efba8747294a8ea82d863`.
+
+
+#### Coordinated follow-up — current anchor verification rejection tests — 15 December 2026
+
+- A parallel Enterprise workstream added a further regression in commit `f4825d89a838868cc40014b221f19247f110ed06` on the existing #499 branch. It proves that a cryptographically rejected receipt and a tenant-misbound current receipt never produce a verified proof.
+- Current #499 head is now `f4825d89a838868cc40014b221f19247f110ed06`; it includes the bounded timeout/cancellation test and the unverified/misbound receipt rejection test. Do not report the previous `de5011a624b8c720442efba8747294a8ea82d863` head as current.
+- At latest refresh, the current-head security-sensitive change watch passed; the control-plane adapter, RustSec, SBOM, CodeQL and Enterprise CI were still running. The latest CI job had not yet completed, so no exact-head all-green claim is made.
