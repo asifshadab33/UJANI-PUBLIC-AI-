@@ -1208,7 +1208,7 @@ mod document_workflow_input_tests {
 
 
 /// Build only the operations the user actually requested. Translation is optional,
-/// so its model/capability requirements must not block a summarize-only workflow.
+/// so the returned plan must not advertise an unrequested stage or future dependency.
 fn document_workflow_task_graph(translation_requested: bool) -> TaskGraph {
     let mut nodes = vec![
         TaskNode { id: "analyse".into(), operation_id: "file.analyze_text".into(), depends_on: vec![] },
