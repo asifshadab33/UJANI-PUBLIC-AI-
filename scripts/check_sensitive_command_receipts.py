@@ -183,6 +183,17 @@ REQUIRED_POLICY_MARKERS = {
 }
 
 REQUIRED_ORDERED_MARKERS = {
+    ("history.rs", "list_task_history_blocking"): (
+        "settings_read_only(app)?",
+        "if !settings.enabled",
+        "with_local_state_receipt(",
+        '"history.entry.list"',
+        "let db = open(app)?;",
+        "let key = history_key(&db)?;",
+        "migrate_plaintext_rows(&db, &key)?;",
+        '"DELETE FROM task_history WHERE created_at < ?1"',
+        "list_secure(&db, &key)?",
+    ),
     ("lib.rs", "dispatch_document_workflow_after_preflight"): (
         "ensure_task_not_cancelled(token)?;",
         "if !accepted",
@@ -434,6 +445,9 @@ REQUIRED_MARKERS = {
     ("search_cache.rs", "clear_local_search_cache"): ("with_local_state_receipt",),
     ("history.rs", "set_task_history_enabled"): ("with_local_state_receipt",),
     ("history.rs", "save_task_history"): ("with_local_state_receipt",),
+    # History listing is a data read with bounded migration/retention maintenance;
+    # keep its receipt reservation ahead of every mutating database operation.
+    ("history.rs", "list_task_history_blocking"): ("settings_read_only(app)?", "with_local_state_receipt", "history.entry.list", "migrate_plaintext_rows", "DELETE FROM task_history", "list_secure"),
     ("history.rs", "delete_task_history"): ("with_local_state_receipt",),
     ("history.rs", "clear_task_history"): ("with_local_state_receipt",),
     ("security_store.rs", "set_cloud_budget_limit"): ("with_local_state_receipt",),
