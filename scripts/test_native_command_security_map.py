@@ -1168,6 +1168,21 @@ class NativeCommandSecurityMapParserTests(unittest.TestCase):
             ["process_selected_pdf"],
         )
 
+        missing_policy_gate = source.replace("            require_local_operation();\n", "", 1)
+        self.assertEqual(
+            missing_document_ipc_preflight_guards(missing_policy_gate),
+            ["execute_document_workflow"],
+        )
+
+        late_policy_gate = source.replace(
+            "            require_local_operation();\n            decode_pdf_upload_off_thread();",
+            "            decode_pdf_upload_off_thread();\n            require_local_operation();",
+        )
+        self.assertEqual(
+            missing_document_ipc_preflight_guards(late_policy_gate),
+            ["process_selected_pdf"],
+        )
+
 
     def test_selected_file_metadata_commands_must_use_the_core_validators(self):
         source = """
