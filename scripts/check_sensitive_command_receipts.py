@@ -193,6 +193,7 @@ REQUIRED_ORDERED_MARKERS = {
         "migrate_plaintext_rows(&db, &key)?;",
         '"DELETE FROM task_history WHERE created_at < ?1"',
         "list_secure(&db, &key)?",
+        "serde_json::to_vec(&entries.len())",
     ),
     ("lib.rs", "dispatch_document_workflow_after_preflight"): (
         "ensure_task_not_cancelled(token)?;",
@@ -269,16 +270,6 @@ REQUIRED_ORDERED_MARKERS = {
     ),
     ("history.rs", "list_task_history"): (
         "spawn_blocking(move || list_task_history_blocking(&app))",
-    ),
-    ("history.rs", "list_task_history_blocking"): (
-        "settings_read_only(app)?",
-        "if !settings.enabled",
-        "with_local_state_receipt(",
-        "let db = open(app)?",
-        "migrate_plaintext_rows(&db, &key)?",
-        "DELETE FROM task_history WHERE created_at < ?1",
-        "list_secure(&db, &key)?",
-        "serde_json::to_vec(&entries.len())",
     ),
     ("lib.rs", "execute_local_ai_task"): (
         "ollama::validate_chat_input(&model, &prompt)?;",
