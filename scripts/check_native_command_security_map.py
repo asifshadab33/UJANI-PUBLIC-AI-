@@ -241,18 +241,39 @@ def missing_document_ipc_preflight_guards(source: str) -> list[str]:
         "execute_document_workflow": (
             "task_engine::validate_document_request",
             "register_active_task",
+            "get_capability_snapshot_for_task",
+            "require_local_operation",
+            "dispatch_document_workflow_after_preflight",
         ),
         "process_selected_document": (
             "task_engine::validate_document_request",
             "register_active_task",
             "get_capability_snapshot_for_task",
+            "require_local_operation",
+            "run_managed_task_registered",
         ),
         "process_selected_pdf": (
             "task_engine::validate_pdf_metadata",
             "validate_bounded_pdf_encoded_length",
             "register_active_task",
             "get_capability_snapshot_for_task",
+            "require_local_operation",
             "decode_pdf_upload_off_thread",
+            "run_managed_task_registered",
+        ),
+        "summarize_selected_text": (
+            "task_engine::validate_summarize_input",
+            "register_active_task",
+            "get_capability_snapshot_for_task",
+            "require_local_operation",
+            "run_managed_task_registered",
+        ),
+        "translate_text_local": (
+            "task_engine::validate_translation_input",
+            "register_active_task",
+            "get_capability_snapshot_for_task",
+            "require_local_operation",
+            "run_managed_task_registered",
         ),
     }
     missing = []
