@@ -78,6 +78,85 @@ def require_order(name: str, body: str, markers: tuple[str, ...]) -> None:
         cursor = position + len(marker)
 
 
+def check_document_mode_preflight(source: str) -> None:
+    """Require local-only mode rejection before registration, probes or PDF decoding."""
+    document_task = command_body(source, "process_selected_document")
+    require_order(
+        "process_selected_document",
+        document_task,
+        (
+            "require_local_document_workflow_mode(&mode)?;",
+            "validate_model_identifier(",
+            "task_engine::validate_document_request(",
+            "register_active_task(&control, &task_id)?;",
+            "let token = registration.token.clone();",
+            "ensure_task_not_cancelled(&token)?;",
+            "let snapshot = get_capability_snapshot_for_task(&token).await?;",
+            "ensure_task_not_cancelled(&token)?;",
+            'require_local_operation(&snapshot, "document.summarize", &mode)?',
+            "local_document_receipt_context(",
+            "run_managed_task_registered(",
+        ),
+    )
+
+    pdf = command_body(source, "process_selected_pdf")
+    require_order(
+        "process_selected_pdf",
+        pdf,
+        (
+            "require_local_document_workflow_mode(&mode)?;",
+            "validate_model_identifier(",
+            "task_engine::validate_pdf_metadata(",
+            "validate_bounded_pdf_encoded_length(",
+            "register_active_task(",
+            "get_capability_snapshot_for_task(",
+            "require_local_operation(",
+            "decode_pdf_upload_off_thread(",
+            "local_document_receipt_context(",
+            "run_managed_task_registered(",
+        ),
+    )
+
+
+    summary = command_body(source, "summarize_selected_text")
+    require_order(
+        "summarize_selected_text",
+        summary,
+        (
+            "require_local_document_workflow_mode(&mode)?;",
+            "validate_model_identifier(",
+            "task_engine::validate_summarize_input(",
+            "register_active_task(&control, &task_id)?;",
+            "let token = registration.token.clone();",
+            "ensure_task_not_cancelled(&token)?;",
+            "let snapshot = get_capability_snapshot_for_task(&token).await?;",
+            "ensure_task_not_cancelled(&token)?;",
+            'require_local_operation(&snapshot, "document.summarize", &mode)?',
+            "local_document_receipt_context(",
+            "run_managed_task_registered(",
+        ),
+    )
+
+    translation = command_body(source, "translate_text_local")
+    require_order(
+        "translate_text_local",
+        translation,
+        (
+            "require_local_document_workflow_mode(&mode)?;",
+            "validate_model_identifier(",
+            "task_engine::validate_translation_input(",
+            "register_active_task(&control, &task_id)?;",
+            "let token = registration.token.clone();",
+            "ensure_task_not_cancelled(&token)?;",
+            "let snapshot = get_capability_snapshot_for_task(&token).await?;",
+            "ensure_task_not_cancelled(&token)?;",
+            'require_local_operation(&snapshot, "translate.text", &mode)?',
+            "local_document_receipt_context(",
+            "run_managed_task_registered(",
+        ),
+    )
+
+
 def check_source(source: str, folder_source: str, history_source: str, local_search_source: str) -> None:
     picker = async_function_body(source, "await_selected_folder_picker")
     require_order(
@@ -105,6 +184,8 @@ def check_source(source: str, folder_source: str, history_source: str, local_sea
             "collect_candidates(",
         ),
     )
+
+    check_document_mode_preflight(source)
 
     task_limiter = async_function_body(source, "await_task_with_limits")
     require_order(
@@ -276,21 +357,6 @@ def check_source(source: str, folder_source: str, history_source: str, local_sea
         ),
     )
 
-    document_task = command_body(source, "process_selected_document")
-    require_order(
-        "process_selected_document",
-        document_task,
-        (
-            "validate_model_identifier(",
-            "task_engine::validate_document_request(",
-            "register_active_task(&control, &task_id)?;\n    let token = registration.token.clone();\n    ensure_task_not_cancelled(&token)?;",
-            "let snapshot = get_capability_snapshot_for_task(&token).await?;\n    ensure_task_not_cancelled(&token)?;",
-            'require_local_operation(&snapshot, "document.summarize", &mode)?',
-            "local_document_receipt_context(",
-            "run_managed_task_registered(",
-        ),
-    )
-
     summary = command_body(source, "summarize_selected_text")
     require_order(
         "summarize_selected_text",
@@ -343,23 +409,6 @@ def check_source(source: str, folder_source: str, history_source: str, local_sea
             "tokio::select! {",
             "biased;",
             "_ = token.cancelled()",
-        ),
-    )
-
-    pdf = command_body(source, "process_selected_pdf")
-    require_order(
-        "process_selected_pdf",
-        pdf,
-        (
-            "validate_model_identifier(",
-            "task_engine::validate_pdf_metadata(",
-            "validate_bounded_pdf_encoded_length(",
-            "register_active_task(",
-            "get_capability_snapshot_for_task(",
-            "require_local_operation(",
-            "decode_pdf_upload_off_thread(",
-            "local_document_receipt_context(",
-            "run_managed_task_registered(",
         ),
     )
 

@@ -3326,6 +3326,8 @@ async fn summarize_selected_text(
     mode: String,
     model: String,
 ) -> Result<String, String> {
+    // Reject non-local modes before task registration or local runtime capability probes.
+    require_local_document_workflow_mode(&mode)?;
     // Reject unsafe model metadata before task registration or local service probes.
     if !validate_model_identifier(&model) {
         return Err("Model identifier cannot be recorded safely in execution provenance.".into());
@@ -3368,6 +3370,8 @@ async fn process_selected_document(
     model: String,
     translation_language: Option<String>,
 ) -> Result<task_engine::DocumentPipelineResult, String> {
+    // Reject non-local modes before task registration or local runtime capability probes.
+    require_local_document_workflow_mode(&mode)?;
     // Reject unsafe model metadata before task registration or local service probes.
     if !validate_model_identifier(&model) {
         return Err("Model identifier cannot be recorded safely in execution provenance.".into());
@@ -3685,6 +3689,8 @@ async fn process_selected_pdf(
     model: String,
     translation_language: Option<String>,
 ) -> Result<task_engine::DocumentPipelineResult, String> {
+    // Reject non-local modes before task registration, runtime probes or PDF decoding.
+    require_local_document_workflow_mode(&mode)?;
     // Reject unsafe model metadata before registration, capability discovery or PDF decoding.
     if !validate_model_identifier(&model) {
         return Err("Model identifier cannot be recorded safely in execution provenance.".into());
@@ -3744,6 +3750,8 @@ async fn translate_text_local(
     mode: String,
     model: String,
 ) -> Result<String, String> {
+    // Reject non-local modes before task registration or local runtime capability probes.
+    require_local_document_workflow_mode(&mode)?;
     // Reject unsafe model metadata before task registration or local service probes.
     if !validate_model_identifier(&model) {
         return Err("Model identifier cannot be recorded safely in execution provenance.".into());
