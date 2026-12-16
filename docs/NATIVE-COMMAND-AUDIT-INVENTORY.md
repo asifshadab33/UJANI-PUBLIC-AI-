@@ -24,10 +24,10 @@ The following APIs are exposed through Tauri plugin capability files rather than
 
 | Plugin surface | Capability grant | Caller / effect | Consent and receipt status |
 |---|---|---|---|
-| Updater | `updater:default` in `apps/desktop/src-tauri/capabilities/desktop-updater.json` (desktop only) | `apps/desktop/src/UpdateNotice.tsx`; `check()` contacts the configured update endpoint; `downloadAndInstall()` downloads and installs the signed update. | Update metadata checks are user-initiated from Updates & releases only. Installation remains a separate explicit Install and restart action. The updater plugin path is not yet integrated with the local execution-receipt ledger; this remains an issue #120 acceptance gap. |
-| Process restart | `process:allow-restart` in `apps/desktop/src-tauri/capabilities/default.json` | `UpdateNotice.tsx` calls `relaunch()` only after a successful explicit update installation; no shell or arbitrary process execution is exposed. | Inherits the explicit update-install action. A dedicated updater/install receipt boundary is still required. |
+| Updater | No frontend updater permissions in `apps/desktop/src-tauri/capabilities/desktop-updater.json` | `UpdateNotice.tsx` invokes `check_signed_update` and `install_signed_update`; native Rust uses Tauri `UpdaterExt`. | Metadata checks are manual-only. Installation rechecks the exact displayed version, requires native Yes/No confirmation, reserves receipt capacity before package download, verifies the signature and records bounded outcome metadata on normal return. Windows installer exit/restart recovery remains pending. |
+| Process restart | `process:allow-restart` in `apps/desktop/src-tauri/capabilities/default.json` | `UpdateNotice.tsx` calls `relaunch()` only after the native install command returns successfully; no shell or arbitrary process execution is exposed. | Windows installer process exit is handled by the native updater; macOS/Linux return to the frontend for explicit relaunch. Device verification remains pending. |
 
-A static regression guard requires exactly one updater metadata-check call site, reachable through the explicit user-action event, rejects startup checks, and preserves the separate install click. This is source-level CI evidence only; it does not replace Tauri runtime permission tests, signed-update device testing or receipt integration.
+A static regression guard requires exactly one native metadata-check call site, reachable through the explicit user-action event, rejects startup checks and frontend updater-plugin invocation, and preserves the separate install click. The desktop updater capability has an empty permission list; native commands use `UpdaterExt`, require native confirmation and reserve receipt capacity before download/install. This is source-level CI evidence only; it does not replace Tauri runtime permission tests, signed-update device testing or Windows restart receipt recovery.
 
 
 ## Registered command inventory
@@ -76,6 +76,8 @@ A static regression guard requires exactly one updater metadata-check call site,
 | Receipts and cloud budget | `security_store::verify_execution_receipt_ledger` |
 | Receipts and cloud budget | `security_store::list_execution_receipts` |
 | Receipts and cloud budget | `security_store::get_cloud_budget_status` |
+| Updater | `check_signed_update` |
+| Updater | `install_signed_update` |
 | Receipts and cloud budget | `security_store::set_cloud_budget_limit` |
 | Security Centre | `get_security_provider_status` |
 | Security Centre | `get_defender_status` |

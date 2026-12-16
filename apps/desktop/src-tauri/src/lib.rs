@@ -85,7 +85,9 @@ fn ipc_command_policy(command: &str) -> Option<IpcCommandPolicy> {
         | "set_local_search_cache_settings" | "clear_local_search_cache"
         | "set_task_history_enabled" | "save_task_history" | "list_task_history"
         | "delete_task_history"
-        | "clear_task_history" | "manage_local_reminders" | "set_cloud_budget_limit" => LocalMutation,
+        | "clear_task_history" | "manage_local_reminders" | "set_cloud_budget_limit"
+        | "install_signed_update" => LocalMutation,
+        "check_signed_update" => ExternalTransfer,
         "enroll_trusted_peer" | "revoke_trusted_peer" | "list_trusted_peers"
         | "verify_and_claim_peer_envelope" | "get_or_create_device_identity"
         | "rotate_device_identity" | "sign_peer_task_envelope" => PeerPreview,
@@ -326,6 +328,7 @@ mod ipc_origin_gate_tests {
             "delete_task_history", "clear_task_history", "manage_local_reminders",
             "verify_execution_receipt_ledger", "list_execution_receipts",
             "get_cloud_budget_status", "set_cloud_budget_limit",
+            "check_signed_update", "install_signed_update",
             "enroll_trusted_peer", "revoke_trusted_peer", "list_trusted_peers",
             "verify_and_claim_peer_envelope", "get_or_create_device_identity",
             "rotate_device_identity", "sign_peer_task_envelope",
@@ -4066,6 +4069,140 @@ async fn get_defender_status(
     .await
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SignedUpdateInfo {
+    version: String,
+    body: Option<String>,
+}
+
+/// Check signed update metadata only when the user explicitly opens Updates & releases.
+#[tauri::command]
+async fn check_signed_update(app: AppHandle) -> Result<Option<SignedUpdateInfo>, String> {
+    #[cfg(desktop)]
+    {
+        use tauri_plugin_updater::UpdaterExt;
+        let updater = app
+            .updater_builder()
+            .timeout(Duration::from_secs(8))
+            .build()
+            .map_err(|error| format!("Could not configure the signed updater: {error}"))?;
+        let update = updater
+            .check()
+            .await
+            .map_err(|error| format!("Signed update check failed: {error}"))?;
+        match update {
+            Some(update) => {
+                if update.version.len() > 128 || update.version.chars().any(char::is_control) {
+                    return Err("The signed update version metadata is invalid.".into());
+                }
+                let body = update.body.filter(|notes| notes.len() <= 16 * 1024);
+                Ok(Some(SignedUpdateInfo {
+                    version: update.version,
+                    body,
+                }))
+            }
+            None => Ok(None),
+        }
+    }
+    #[cfg(not(desktop))]
+    {
+        let _ = app;
+        Err("The signed updater is available only in desktop builds.".into())
+    }
+}
+
+/// Install only the exact signed version shown to the user. The native confirmation,
+/// receipt reservation and updater call all occur inside this command; frontend plugin
+/// permissions are not required or granted.
+#[tauri::command]
+async fn install_signed_update(app: AppHandle, expected_version: String) -> Result<(), String> {
+    if expected_version.is_empty()
+        || expected_version.len() > 128
+        || expected_version.chars().any(char::is_control)
+    {
+        return Err("The expected update version is invalid.".into());
+    }
+
+    #[cfg(desktop)]
+    {
+        use tauri_plugin_updater::UpdaterExt;
+
+        let updater = app
+            .updater_builder()
+            .timeout(Duration::from_secs(8))
+            .build()
+            .map_err(|error| format!("Could not configure the signed updater: {error}"))?;
+        let mut update = updater
+            .check()
+            .await
+            .map_err(|error| format!("Could not revalidate the signed update: {error}"))?
+            .ok_or_else(|| "The signed update is no longer available.".to_string())?;
+        if update.version != expected_version {
+            return Err("The available signed update changed. Check for updates again before installing.".into());
+        }
+
+        let approved = crate::native_consent::confirm_native(
+            &app,
+            "Install signed UJANI update",
+            format!(
+                "UJANI will download and install signed version {} and then restart.                  The package signature will be verified by the native updater. Continue?",
+                update.version
+            ),
+            CancellationToken::new(),
+            Duration::from_secs(120),
+        )
+        .await;
+        if !approved {
+            return Err("The update installation was declined, cancelled or timed out.".into());
+        }
+
+        let random_id = os_random_bytes::<16>()
+            .map_err(|_| "The OS random source is unavailable; no update was started.".to_string())?;
+        let task_id = format!(
+            "updater-install-{}",
+            random_id.iter().map(|byte| format!("{byte:02x}")).collect::<String>()
+        );
+        let _reservation_notice =
+            security_store::begin_updater_install_receipt(app.clone(), task_id.clone()).await?;
+
+        // The metadata request is short; the signed package transfer receives a bounded
+        // five-minute timeout. The updater verifies the signature before installation.
+        update.timeout = Some(Duration::from_secs(300));
+        match update.download_and_install(|_, _| {}, || {}).await {
+            Ok(()) => {
+                security_store::complete_updater_install_receipt(
+                    app,
+                    task_id,
+                    "completed".into(),
+                )
+                .map(|_| ())
+                .map_err(|error| format!(
+                    "The update installed, but its local outcome receipt could not be confirmed: {error}"
+                ))
+            }
+            Err(error) => {
+                let install_error = format!("Signed update installation failed: {error}");
+                match security_store::complete_updater_install_receipt(
+                    app,
+                    task_id,
+                    "failed".into(),
+                ) {
+                    Ok(_) => Err(install_error),
+                    Err(receipt_error) => Err(format!(
+                        "{install_error}. The failure receipt could not be confirmed: {receipt_error}"
+                    )),
+                }
+            }
+        }
+    }
+    #[cfg(not(desktop))]
+    {
+        let _ = app;
+        Err("The signed updater is available only in desktop builds.".into())
+    }
+}
+
 macro_rules! ujani_invoke_handler {
     ($($peer_command:path),* $(,)?) => {
         {
@@ -4090,6 +4227,7 @@ macro_rules! ujani_invoke_handler {
                     security_store::verify_execution_receipt_ledger, security_store::list_execution_receipts,
                     security_store::get_cloud_budget_status,
                     security_store::set_cloud_budget_limit,
+                    check_signed_update, install_signed_update,
                     $($peer_command),*
                 ]
             );

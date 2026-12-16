@@ -19,6 +19,7 @@ from check_native_command_security_map import (
     missing_cloud_transfer_preflight_guards,
     missing_folder_import_preflight_guards,
     missing_update_network_consent_guards,
+    missing_native_updater_lifecycle_guards,
     plugin_surface_mapping_errors,
     missing_pdf_decode_cancellation_guards,
     missing_local_search_picker_cancellation_guard,
@@ -1223,6 +1224,21 @@ class NativeCommandManifestEnumTests(unittest.TestCase):
         self.assertTrue(any("mutating command cannot" in error for error in errors))
 
 
+    def test_external_metadata_lookup_is_explicitly_user_initiated_and_read_only(self):
+        entry = {
+            "classification": "external_metadata_lookup",
+            "receipt": "none-read-only",
+            "status": "manual metadata only",
+            "consent": "Only an explicit user action initiates the metadata request.",
+            "boundary": "No package download or installation.",
+        }
+        self.assertEqual(manifest_entry_errors("default_commands", "check_signed_update", entry), [])
+        entry["consent"] = "Startup automatically checks."
+        self.assertTrue(manifest_entry_errors("default_commands", "check_signed_update", entry))
+        entry["consent"] = "Only an explicit user action initiates the metadata request."
+        entry["boundary"] = "Downloads and installs a package."
+        self.assertTrue(manifest_entry_errors("default_commands", "check_signed_update", entry))
+
     def test_external_transfer_and_execution_commands_cannot_claim_no_receipt(self):
         for classification in (
             "external_data_transfer",
@@ -1403,67 +1419,124 @@ class SelectedFolderImportSecurityOrderTests(unittest.TestCase):
         )
 
 
+class NativeUpdaterLifecycleGuardTests(unittest.TestCase):
+    SOURCE = """
+        async fn check_signed_update(app: AppHandle) -> Result<Option<SignedUpdateInfo>, String> {
+            let updater = app
+                .updater_builder()
+                .timeout(Duration::from_secs(8))
+                .build()?;
+            let update = updater.check().await?;
+            match update {
+                Some(update) => {
+                    if update.version.len() > 128 { return Err("invalid".into()); }
+                    let body = update.body.filter(|notes| notes.len() <= 16 * 1024);
+                    Ok(Some(SignedUpdateInfo { version: update.version, body }))
+                }
+                None => Ok(None),
+            }
+        }
+        async fn install_signed_update(app: AppHandle, expected_version: String) -> Result<(), String> {
+            if expected_version.is_empty() { return Err("invalid".into()); }
+            let mut update = app.updater_builder().timeout(Duration::from_secs(8)).build()?.check().await?.unwrap();
+            if update.version != expected_version { return Err("changed".into()); }
+            let approved = confirm_native(&app, "Install", "Install?".into(), CancellationToken::new(), Duration::from_secs(120)).await;
+            if !approved { return Err("declined".into()); }
+            let random_id = os_random_bytes::<16>()?;
+            let task_id = format!("updater-install-{}", random_id);
+            security_store::begin_updater_install_receipt(app.clone(), task_id.clone()).await?;
+            update.timeout = Some(Duration::from_secs(300));
+            match update.download_and_install(|_, _| {}, || {}).await {
+                Ok(()) => security_store::complete_updater_install_receipt(app, task_id, "completed".into()).map(|_| ()),
+                Err(error) => {
+                    let _ = security_store::complete_updater_install_receipt(app, task_id, "failed".into());
+                    Err(error.to_string())
+                }
+            }
+        }
+    """
+
+    def test_native_updater_requires_version_recheck_confirmation_and_receipt(self):
+        self.assertEqual(missing_native_updater_lifecycle_guards(self.SOURCE), [])
+
+    def test_native_updater_reservation_cannot_follow_download(self):
+        unsafe = self.SOURCE.replace(
+            "security_store::begin_updater_install_receipt(app.clone(), task_id.clone()).await?;",
+            "update.download_and_install(|_, _| {}, || {}).await?;",
+        )
+        self.assertTrue(missing_native_updater_lifecycle_guards(unsafe))
+
+
 class UpdaterPluginConsentTests(unittest.TestCase):
-    def test_update_metadata_check_is_manual_and_install_is_separate(self):
-        source = """
-        async function checkWithTimeout() { return check({ timeout: 8_000 }); }
+    SOURCE = """
+        async function checkWithTimeout() {
+            return invoke<UpdateInfo | null>("check_signed_update");
+        }
         async function checkForUpdates() { await checkWithTimeout(); }
         useEffect(() => {
             const onManualCheck = () => { void checkForUpdates(); };
             window.addEventListener("ujani-check-updates", onManualCheck);
             return () => window.removeEventListener("ujani-check-updates", onManualCheck);
         }, []);
-        async function installUpdate() { await available.downloadAndInstall(); await relaunch(); }
+        async function installUpdate() {
+            await invoke<void>("install_signed_update", {
+                expectedVersion: available.version,
+            });
+            await relaunch();
+        }
         <button onClick={installUpdate} />
-        """
-        app_source = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
-        self.assertEqual(missing_update_network_consent_guards(source, app_source), [])
+        <button onClick={() => { void checkForUpdates(); }} />
+    """
+    APP_SOURCE = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
+
+    def test_update_metadata_check_is_manual_and_install_is_native(self):
+        self.assertEqual(
+            missing_update_network_consent_guards(self.SOURCE, self.APP_SOURCE),
+            [],
+        )
 
     def test_automatic_startup_check_is_rejected(self):
-        source = """
-        async function checkForUpdates() { await checkWithTimeout(); }
-        useEffect(() => {
-            const onManualCheck = () => { void checkForUpdates(); };
-            window.addEventListener("ujani-check-updates", onManualCheck);
-            const runInitialCheck = async () => { await checkWithTimeout(); };
-            void runInitialCheck();
-            return () => window.removeEventListener("ujani-check-updates", onManualCheck);
-        }, []);
-        async function installUpdate() { await available.downloadAndInstall(); await relaunch(); }
-        <button onClick={installUpdate} />
-        """
-        app_source = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
-        self.assertTrue(missing_update_network_consent_guards(source, app_source))
+        unsafe = self.SOURCE.replace(
+            'window.addEventListener("ujani-check-updates", onManualCheck);',
+            'window.addEventListener("ujani-check-updates", onManualCheck); void checkForUpdates();',
+        )
+        self.assertTrue(missing_update_network_consent_guards(unsafe, self.APP_SOURCE))
 
+    def test_frontend_plugin_install_bypass_is_rejected(self):
+        unsafe = self.SOURCE.replace(
+            'await invoke<void>("install_signed_update", {',
+            'await available.downloadAndInstall(); // ',
+        )
+        self.assertTrue(missing_update_network_consent_guards(unsafe, self.APP_SOURCE))
+        imported = self.SOURCE + '\nimport { check } from "@tauri-apps/plugin-updater";'
+        self.assertTrue(missing_update_network_consent_guards(imported, self.APP_SOURCE))
 
     def test_update_event_must_be_dispatched_from_one_explicit_button(self):
-        source = """
-        async function checkWithTimeout() { return check({ timeout: 8_000 }); }
-        async function checkForUpdates() { await checkWithTimeout(); }
-        useEffect(() => {
-            const onManualCheck = () => { void checkForUpdates(); };
-            window.addEventListener("ujani-check-updates", onManualCheck);
-            return () => window.removeEventListener("ujani-check-updates", onManualCheck);
-        }, []);
-        async function installUpdate() { await available.downloadAndInstall(); await relaunch(); }
-        <button onClick={installUpdate} />
-        """
-        duplicate_trigger = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))} ' * 2
-        self.assertTrue(missing_update_network_consent_guards(source, duplicate_trigger))
+        duplicate_trigger = self.APP_SOURCE + " " + self.APP_SOURCE
+        self.assertTrue(missing_update_network_consent_guards(self.SOURCE, duplicate_trigger))
 
-    def test_plugin_surfaces_must_be_mapped_and_receipt_gap_visible(self):
+    def test_plugin_surfaces_require_empty_frontend_updater_permissions(self):
         manifest = {
             "plugin_surfaces": {
                 "updater": {
-                    "permission": "updater:default", "permission_file": "apps/desktop/src-tauri/capabilities/desktop-updater.json",
-                    "caller": "UpdateNotice.tsx", "network_effect": "check", "network_consent": "manual",
-                    "install_effect": "download and install", "install_consent": "separate click",
-                    "receipt": "not-integrated", "status": "partial", "startup_network_check": False,
+                    "permission": "none",
+                    "permission_file": "apps/desktop/src-tauri/capabilities/desktop-updater.json",
+                    "caller": "UpdateNotice.tsx via native IPC",
+                    "network_effect": "native UpdaterExt checks signed metadata",
+                    "network_consent": "manual user action only",
+                    "install_effect": "native UpdaterExt downloads and installs signed package",
+                    "install_consent": "native confirmation plus explicit install button",
+                    "receipt": "native SQLite metadata-only receipt",
+                    "status": "native-only; Windows restart recovery remains pending",
+                    "startup_network_check": False,
                 },
                 "process": {
-                    "permission": "process:allow-restart", "permission_file": "apps/desktop/src-tauri/capabilities/default.json",
-                    "caller": "UpdateNotice.tsx", "effects": "restart after install",
-                    "receipt": "inherits update operation gap", "status": "partial",
+                    "permission": "process:allow-restart",
+                    "permission_file": "apps/desktop/src-tauri/capabilities/default.json",
+                    "caller": "UpdateNotice.tsx",
+                    "effects": "restart after successful native install",
+                    "receipt": "same updater operation",
+                    "status": "source-mapped",
                 },
             }
         }
@@ -1623,75 +1696,6 @@ class HistoryDeleteInputValidationTests(unittest.TestCase):
         self.assertEqual(missing_history_delete_input_guards(source), ["delete_task_history"])
         no_message = source.replace("Invalid history entry identifier.", "bad input")
         self.assertEqual(missing_history_delete_input_guards(no_message), ["delete_task_history"])
-
-
-class UpdaterPluginConsentTests(unittest.TestCase):
-    def test_update_metadata_check_is_manual_and_install_is_separate(self):
-        source = """
-        async function checkWithTimeout() { return check({ timeout: 8_000 }); }
-        async function checkForUpdates() { await checkWithTimeout(); }
-        useEffect(() => {
-            const onManualCheck = () => { void checkForUpdates(); };
-            window.addEventListener("ujani-check-updates", onManualCheck);
-            return () => window.removeEventListener("ujani-check-updates", onManualCheck);
-        }, []);
-        async function installUpdate() { await available.downloadAndInstall(); await relaunch(); }
-        <button onClick={installUpdate} />
-        """
-        app_source = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
-        self.assertEqual(missing_update_network_consent_guards(source, app_source), [])
-
-    def test_automatic_startup_check_is_rejected(self):
-        source = """
-        async function checkForUpdates() { await checkWithTimeout(); }
-        useEffect(() => {
-            const onManualCheck = () => { void checkForUpdates(); };
-            window.addEventListener("ujani-check-updates", onManualCheck);
-            const runInitialCheck = async () => { await checkWithTimeout(); };
-            void runInitialCheck();
-            return () => window.removeEventListener("ujani-check-updates", onManualCheck);
-        }, []);
-        async function installUpdate() { await available.downloadAndInstall(); await relaunch(); }
-        <button onClick={installUpdate} />
-        """
-        app_source = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
-        self.assertTrue(missing_update_network_consent_guards(source, app_source))
-
-
-    def test_update_event_must_be_dispatched_from_one_explicit_button(self):
-        source = """
-        async function checkWithTimeout() { return check({ timeout: 8_000 }); }
-        async function checkForUpdates() { await checkWithTimeout(); }
-        useEffect(() => {
-            const onManualCheck = () => { void checkForUpdates(); };
-            window.addEventListener("ujani-check-updates", onManualCheck);
-            return () => window.removeEventListener("ujani-check-updates", onManualCheck);
-        }, []);
-        async function installUpdate() { await available.downloadAndInstall(); await relaunch(); }
-        <button onClick={installUpdate} />
-        """
-        duplicate_trigger = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))} ' * 2
-        self.assertTrue(missing_update_network_consent_guards(source, duplicate_trigger))
-
-    def test_plugin_surfaces_must_be_mapped_and_receipt_gap_visible(self):
-        manifest = {
-            "plugin_surfaces": {
-                "updater": {
-                    "permission": "updater:default", "permission_file": "apps/desktop/src-tauri/capabilities/desktop-updater.json",
-                    "caller": "UpdateNotice.tsx", "network_effect": "check", "network_consent": "manual",
-                    "install_effect": "download and install", "install_consent": "separate click",
-                    "receipt": "not-integrated", "status": "partial", "startup_network_check": False,
-                },
-                "process": {
-                    "permission": "process:allow-restart", "permission_file": "apps/desktop/src-tauri/capabilities/default.json",
-                    "caller": "UpdateNotice.tsx", "effects": "restart after install",
-                    "receipt": "inherits update operation gap", "status": "partial",
-                },
-            }
-        }
-        self.assertEqual(plugin_surface_mapping_errors(manifest), [])
-        manifest["plugin_surfaces"]["updater"]["startup_network_check"] = True
-        self.assertTrue(plugin_surface_mapping_errors(manifest))
 
 
 if __name__ == "__main__":

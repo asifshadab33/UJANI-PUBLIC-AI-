@@ -721,6 +721,38 @@
       "cancellation": "Short SQLite/keyring operations run on a blocking worker; SQLite busy timeout is three seconds. No long-running background reminder task is started.",
       "resource_limits": "Maximum 500 reminders; title 160 bytes; notes 2,000 bytes; agenda horizon 31 days; snooze horizon 31 days; encrypted payload and ID are validated before persistence.",
       "failure_mode": "Fail closed on declined, timed-out or closed native confirmation before the storage worker; disabled feature, invalid input, unavailable OS credential vault, missing key for existing data, failed authentication, database error or exceeded bounds. No plaintext fallback; explicit clear-all can remove ciphertext if the vault key is lost."
+    },
+    "check_signed_update": {
+      "classification": "external_metadata_lookup",
+      "capability": "update.metadata.check",
+      "scope": "One user-initiated signed-update metadata lookup; no package download or installation",
+      "effects": "Fetch signed update metadata through the native Tauri UpdaterExt API",
+      "boundary": "Eight-second timeout; no caller-supplied endpoint, headers or target; no package download or installation",
+      "receipt": "none-read-only",
+      "tests": "Native command policy parity and static source guard require the manual Updates & releases event; exact-head CI required",
+      "status": "Implemented as a native-only metadata check; installed-device and signed-release validation remain pending",
+      "caller": "UpdateNotice.tsx after the explicit Updates & releases or Check again action",
+      "data_classification": "No prompts, documents, paths, credentials or local content are sent",
+      "consent": "Only an explicit user action initiates the metadata request; no startup check or automatic download",
+      "cancellation": "Eight-second network timeout; updater errors are returned without starting installation",
+      "resource_limits": "One metadata request with an eight-second timeout; only version and optional release notes returned",
+      "failure_mode": "Fail closed on invalid configuration, timeout, endpoint error or malformed signed metadata; no package install occurs"
+    },
+    "install_signed_update": {
+      "classification": "persistent_security_mutation",
+      "capability": "update.install.signed",
+      "scope": "One explicitly confirmed signed update matching the version shown in the UI",
+      "effects": "Reserve local receipt capacity, download and verify the signed package, then invoke the native installer",
+      "boundary": "Recheck the exact expected version; native confirmation before receipt reservation and download; no frontend updater plugin command is permitted",
+      "receipt": "metadata-outcome-receipt",
+      "tests": "Updater ID/outcome and reservation tests; IPC policy parity; source guard requires native confirmation, receipt reservation before download/install and bounded updater timeout",
+      "status": "Native-only frontend boundary implemented in this draft; Windows installer exits before normal completion callback and leaves reservation until TTL; restart recovery and installed-device verification remain pending.",
+      "caller": "UpdateNotice.tsx only after the user presses Install and restart; native command independently confirms",
+      "data_classification": "No prompt, document, API key, local path, package bytes or update version is stored in the receipt",
+      "consent": "Native Yes/No confirmation is required after the current signed metadata is rechecked; decline or timeout prevents reservation and installation",
+      "cancellation": "Native confirmation is bounded to 120 seconds; package transfer is bounded to five minutes; process interruption recovery remains pending",
+      "resource_limits": "Expected version <=128 printable bytes; one random 128-bit operation ID; 15-minute reservation TTL; five-minute package timeout",
+      "failure_mode": "Fail closed on missing or changed update, confirmation denial, reservation failure, signature/download/install failure; record failed outcome when the updater returns an error"
     }
   },
   "peer_preview_commands": {
@@ -839,23 +871,23 @@
   },
   "plugin_surfaces": {
     "updater": {
-      "permission": "updater:default",
+      "permission": "none",
       "permission_file": "apps/desktop/src-tauri/capabilities/desktop-updater.json",
-      "caller": "apps/desktop/src/UpdateNotice.tsx",
-      "network_effect": "Tauri updater check() contacts the configured signed-update metadata endpoint; it does not send prompts or local documents.",
-      "network_consent": "Only after the user activates Updates & releases or Check again; no startup network check.",
+      "caller": "UpdateNotice.tsx through check_signed_update/install_signed_update native IPC",
+      "network_effect": "Native Tauri UpdaterExt checks the configured signed-update metadata endpoint and downloads/verifies the signed package only during the explicit install flow.",
+      "network_consent": "Metadata lookup only after Updates & releases or Check again; installation requires the separate UI action and native Yes/No confirmation.",
       "startup_network_check": false,
-      "install_effect": "downloadAndInstall() downloads and installs the signed update; relaunch() restarts UJANI after successful installation.",
-      "install_consent": "Separate explicit Install and restart button after an update is shown; no automatic download or installation.",
-      "receipt": "not-integrated",
-      "status": "Manual-only network check is source-guarded; updater check/download/install receipt integration and signed-update device verification remain pending."
+      "install_effect": "Native UpdaterExt rechecks the expected version, downloads and verifies the package, then invokes the platform installer; frontend updater plugin commands are disabled.",
+      "install_consent": "Explicit Install and restart action plus native confirmation before receipt reservation or package download.",
+      "receipt": "Native SQLite metadata-only outcome receipt; abrupt Windows installer exit can leave the bounded reservation until TTL expiry.",
+      "status": "Frontend updater plugin permissions are empty. Native commands are the only supported updater path. Signing-key configuration, updater artifact publication, Windows restart receipt recovery and installed-device verification remain release blockers."
     },
     "process": {
       "permission": "process:allow-restart",
       "permission_file": "apps/desktop/src-tauri/capabilities/default.json",
       "caller": "apps/desktop/src/UpdateNotice.tsx",
       "effects": "Restart the current UJANI application after a successful explicitly approved update; no shell or arbitrary process execution.",
-      "receipt": "No separate restart receipt; updater operation receipt integration remains pending.",
+      "receipt": "No separate restart receipt; updater install outcome is recorded before relaunch. Restart failure is surfaced to the user and remains a separate operational outcome.",
       "status": "Source-mapped to the explicit post-install relaunch path; platform runtime verification remains pending."
     }
   }

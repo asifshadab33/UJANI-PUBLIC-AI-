@@ -117,6 +117,18 @@ REQUIRED_POLICY_MARKERS = {
         "confirm_native(",
         "set_cloud_budget_limit_db",
     ),
+    ("security_store.rs", "begin_updater_install_receipt"): (
+        "valid_updater_install_task_id",
+        "crate::flush_pending_receipts(&app).await;",
+        "reserve_execution_receipt_slot",
+        "retain_for_external_operation",
+    ),
+    ("security_store.rs", "complete_updater_install_receipt"): (
+        "valid_updater_install_task_id",
+        "parse_updater_install_outcome",
+        "SELECT reserved_at FROM receipt_slots",
+        "append_reserved_execution_receipt",
+    ),
     ("security_store.rs", "enroll_trusted_peer"): ("confirm_native(",),
     ("security_store.rs", "revoke_trusted_peer"): ("confirm_native(",),
     ("security_store.rs", "verify_and_claim_peer_envelope"): (
@@ -227,6 +239,18 @@ REQUIRED_ORDERED_MARKERS = {
         "crate::with_local_state_receipt(",
         "set_cloud_budget_limit_db(",
         "approved_previous_limit,",
+    ),
+    ("security_store.rs", "begin_updater_install_receipt"): (
+        "valid_updater_install_task_id",
+        "crate::flush_pending_receipts(&app).await;",
+        "reserve_execution_receipt_slot",
+        "retain_for_external_operation",
+    ),
+    ("security_store.rs", "complete_updater_install_receipt"): (
+        "valid_updater_install_task_id",
+        "parse_updater_install_outcome",
+        "SELECT reserved_at FROM receipt_slots",
+        "append_reserved_execution_receipt",
     ),
     ("reminder_store.rs", "manage_local_reminders"): (
         "native_confirmation(&request)?",
@@ -573,7 +597,12 @@ def main() -> None:
             "save_history_disabled_preflight_does_not_create_missing_storage",
             "disabling_already_disabled_history_is_a_noop_without_creating_storage",
         ),
-        "security_store.rs": ("immediate_local_state_transaction_commits_and_rolls_back",),
+        "security_store.rs": (
+            "immediate_local_state_transaction_commits_and_rolls_back",
+            "updater_install_receipt_ids_are_bounded_and_namespaced",
+            "updater_install_receipt_accepts_only_bounded_outcomes",
+            "updater_receipt_append_requires_its_original_live_reservation",
+        ),
     }
     for path, test_names in required_tests.items():
         tests = (TAURI / path).read_text(encoding="utf-8")

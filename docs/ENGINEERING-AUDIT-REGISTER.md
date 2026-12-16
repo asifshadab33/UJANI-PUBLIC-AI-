@@ -1816,3 +1816,63 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 
 - Extended `scripts/check_native_command_security_map.py` and its tests to require the local-search picker waiter to be cancellation-aware and to require the PDF decoder to run through the registered task token plus the 30-second bounded cancellation/deadline wrapper.
 - These checks guard existing source behavior; they do not prove cancellation of an OS-level picker/decoder operation on installed devices.
+
+
+## 13 December 2026 — Public #120 updater installation receipt boundary
+
+- Opened a focused fresh-main implementation branch `fix/updater-install-receipt-boundary-20261213` from main `8049197557e5e0ea23995c8c553565735146d605`; this does not modify main or duplicate merged #615/#618/#620 work.
+- Added native `begin_updater_install_receipt` and `complete_updater_install_receipt` commands. The first validates a namespaced bounded operation ID and reserves local receipt capacity before the frontend calls Tauri updater `downloadAndInstall`. The reservation survives the IPC return and is bounded by the existing 15-minute receipt-slot TTL.
+- Completion accepts only `completed`, `failed`, `cancelled` or `timed_out`, verifies the original unexpired reservation inside an immediate SQLite append transaction, and records a schema-v3 metadata-only `app.update.install` receipt. No update version, package bytes, document contents, paths, prompts or credentials are included. The receipt uses Unknown network activity rather than claiming measured destinations/bytes.
+- Updated the explicit Install and restart UI path to reserve before download/install and attempt a bounded outcome receipt on normal success or failure. A receipt-reservation failure prevents the updater side effect. Restart is attempted only after the install outcome is handled.
+- Added both native commands to the explicit IPC policy registry, Tauri handler, 47-command manifest and the receipt/policy source-order checkers; added identifier/outcome and updater ordering regression tests.
+- Important limitation: abrupt process termination during updater activity can leave the receipt reservation until TTL expiry; no completed outcome receipt can be guaranteed after process death. The plugin API remains a separate Tauri permission surface and source guards do not prove runtime bypass impossibility.
+- Release blocker remains: `tauri.conf.json` currently has an empty updater public key and `createUpdaterArtifacts: false`; signed update key provisioning/artifact production and installed-device verification are not completed. Do not claim updater release readiness.
+- No local Rust/TypeScript build or tests were run. Exact-head hosted CI and review are required before merge. #120 remains open for the rest of the per-command authorization/consent/receipt matrix and alternate invocation paths.
+
+
+### Exact-head CI correction and re-verification — PR #624
+
+- First PR #624 head `4912a35d0f6d385d8068176bd1203f3a9715909e` exposed two integration omissions:
+  1. React TypeScript build rejected `String.replaceAll` under the repository's configured target library.
+  2. Native command inventory parity correctly rejected the two newly registered commands because the separate canonical inventory table had not yet been updated.
+- Corrected UUID normalization to use the supported regular-expression replacement, added both commands to `docs/NATIVE-COMMAND-AUDIT-INVENTORY.md`, and tightened the native task-ID validator to exactly 32 hexadecimal suffix characters.
+- Added a Rust regression proving updater receipt append fails without its original reservation and consumes the reserved slot on success; the sensitive-receipt checker now requires that test.
+- Latest branch head at this update: `768a2f632b6c3166a5a7212318644414ca51362d`.
+- On this exact head, React TypeScript build, frontend dependency audit, GitHub Actions workflow lint, native IPC inventory parity, native IPC security-map manifest parity and security-sensitive change watch have passed. Rust core checks, Linux/Windows/macOS native tests, Rust dependency audit, Rust lint, Android compatibility, SBOM, CodeQL and installer-size audit are still in progress at the latest poll. No all-green claim; rerun only counts this exact head.
+
+
+### Updater reservation preflight refinement — PR #624
+
+- The updater begin command now flushes the bounded pending-receipt retry queue after validating the operation ID and before reserving the new installation slot. This mirrors the existing inference preflight order and avoids competing with receipts already awaiting persistence.
+- The checker now requires that validation → pending-receipt flush → new reservation → reservation retention order.
+- Latest implementation head before this register reconciliation: `70f59db7641a1afc644acdae6b4d31ac3c797356`.
+- The latest exact-head workflow set had started but remained in progress at the time of this entry. The previous `768a2f6...` partial checks are not transferred to the new head. PR #624 remains draft/unmerged and #120 remains open.
+
+
+
+### Cross-repository exact-head reconciliation — 13 December 2026, 21:36 IST
+
+**Public AI**
+- PR #624 current source head before this register update: `e3a438520271a0f0ebdf800506e6f4c4cab4a23e`.
+- The first completed Linux/Windows/macOS Rust test runs on the predecessor exposed one shared test-fixture defect: the accepted updater ID suffix was 16 hex characters while the validator intentionally requires exactly 32. Updated the fixture to a full 32-character UUID-without-hyphens value. Production validation was not weakened.
+- Exact-head workflows at `e3a438520271a0f0ebdf800506e6f4c4cab4a23e`: security-sensitive change watch and native IPC policy manifest parity passed; Public SBOM passed. UJANI CI, Android compatibility, CodeQL and installer-size audit were still in progress at the latest poll. Unsigned preview installers were skipped by workflow design. Do not transfer predecessor results.
+- PR #624 remains draft/unmerged; issue #120 remains open. The full per-command authorization/consent/receipt matrix, updater crash/relaunch outcomes, alternate invocation paths, updater signing configuration and installed-device verification remain outstanding.
+
+**Enterprise AI**
+- PR #485 latest observed head `f09d15599c13c44c847f2f93b2fa63e8dbb08e3c`: Enterprise CI, CodeQL, SBOM, Rust dependency audit and security-sensitive change watch passed. The PR remains draft/unmerged; its strict manifest schema checks do not authenticate evidence or supply production identity, tenant persistence or key custody.
+- PR #484 head `ff4092290af952d0a5025d50001d3dd54621d5b0`: Enterprise CI, customer-hosted HTTP adapter workflow, CodeQL, Rust dependency audit, SBOM and security-sensitive change watch passed. It rejects whitespace-only OIDC audience configuration only; it does not implement OIDC/JWKS or production login.
+- Production work remains blocked on customer-controlled infrastructure and unimplemented host composition: verified OIDC principal, tenant-scoped PostgreSQL transaction and durable audit (#90/#353), independent monotonic checkpoint provider (#356), protected key custody and deployment/recovery evidence. Do not enable remote execution or Collective Defence.
+
+**Next acceptance-focused engineering slice**
+- Public: finish the exact-head PR #624 CI review, then resume #120 command-by-command authorization and alternate updater invocation review; preserve the 32-hex ID invariant.
+- Enterprise: implement the host boundary for #90/#353 only when the service/database composition can be built and tested end to end; until then keep the policy crate transport-independent and execution disabled. Next code batch must include a verified-principal-to-transaction integration test, not another design-only artifact.
+
+
+### Updater capability boundary — additional #120 blocker
+
+- Review of `apps/desktop/src-tauri/capabilities/default.json` shows only `core:default` and `process:allow-restart`; no updater plugin permissions are granted.
+- `apps/desktop/src/UpdateNotice.tsx` still calls the JavaScript updater plugin directly for check and download/install. Tauri v2 blocks plugin commands unless explicitly granted through a capability, so the current frontend updater calls are not established as usable under the checked-in policy.
+- Do not add the broad `updater:default` permission as a quick fix: it exposes check, download, install and download-and-install to the WebView and creates an alternate updater route outside the native receipt reservation.
+- Next implementation slice: move update check and installation to narrow Rust-side commands using the configured signed updater; the native install command must reserve capacity and record the outcome itself. Keep frontend updater permissions absent. This remains a source-integration finding until that migration and cross-platform checks are complete.
+- Tauri updater reference: https://v2.tauri.app/plugin/updater/ (plugin commands are blocked by default; updater default permission exposes the complete frontend workflow).
+- Separate release blockers remain: empty updater public key, disabled updater artifact generation, no signing-key custody/publication and no installed-device verification.

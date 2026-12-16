@@ -951,6 +951,7 @@ def manifest_entry_errors(group_name: str, name: str, entry: dict) -> list[str]:
         "persistent_local_mutation", "persistent_security_mutation",
         "device_identity_mutation", "peer_authenticated_state_mutation",
         "peer_cryptographic_action", "peer_trust_mutation",
+        "external_metadata_lookup",
     }
     receipts = {
         "none-read-only", "none-debug-only", "none-control-event",
@@ -969,6 +970,19 @@ def manifest_entry_errors(group_name: str, name: str, entry: dict) -> list[str]:
         errors.append(f"{group_name}:{name}: default command cannot be labelled peer-preview only")
     if group_name == "peer_preview_commands" and "peer-preview only" not in status:
         errors.append(f"{group_name}:{name}: peer command must retain peer-preview-only status")
+    if classification == "external_metadata_lookup":
+        consent = entry.get("consent")
+        boundary = entry.get("boundary")
+        if (
+            receipt != "none-read-only"
+            or not isinstance(consent, str)
+            or "explicit user action" not in consent.lower()
+            or not isinstance(boundary, str)
+            or "no package download" not in boundary.lower()
+        ):
+            errors.append(
+                f"{group_name}:{name}: metadata lookup must be user-initiated, read-only and distinct from package installation"
+            )
     if classification == "external_data_transfer":
         consent = entry.get("consent")
         boundary = entry.get("boundary")
@@ -1058,10 +1072,12 @@ def manifest_specificity_errors(groups: dict[str, tuple[list[str], dict]]) -> li
 
 
 def missing_update_network_consent_guards(source: str, app_source: str) -> list[str]:
-    """Require updater network checks to be reachable only through an explicit user action."""
+    """Require user-initiated update checks and native-only signed installation."""
     errors: list[str] = []
-    if source.count("return check({ timeout: 8_000 });") != 1 or source.count("await checkWithTimeout();") != 1:
-        errors.append("update metadata network access must have one bounded check call site inside the manual check handler")
+    if source.count('return invoke<UpdateInfo | null>("check_signed_update");') != 1:
+        errors.append("update metadata must use exactly one bounded native check command")
+    if source.count('await invoke<void>("install_signed_update",') != 1:
+        errors.append("signed installation must use exactly one native install command")
     if "const onManualCheck = () => { void checkForUpdates(); };" not in source:
         errors.append("update metadata check must be initiated by the explicit Updates & releases action")
     if 'window.addEventListener("ujani-check-updates", onManualCheck);' not in source:
@@ -1070,13 +1086,55 @@ def missing_update_network_consent_guards(source: str, app_source: str) -> list[
         errors.append("update event listener must be removed on component cleanup")
     if "runInitialCheck" in source or "Automatic update check" in source:
         errors.append("automatic startup update checks are not permitted")
+    event_call = "const onManualCheck = () => { void checkForUpdates(); };"
+    check_again_call = "onClick={() => { void checkForUpdates(); }}"
+    if (
+        source.count(event_call) != 1
+        or source.count(check_again_call) != 1
+        or source.count("void checkForUpdates();") != 2
+    ):
+        errors.append("update checks must be limited to the manual event handler and explicit Check again button")
     manual_trigger = 'onClick={() => window.dispatchEvent(new Event("ujani-check-updates"))}'
     if app_source.count('window.dispatchEvent(new Event("ujani-check-updates"))') != 1 or manual_trigger not in app_source:
         errors.append("the updater event must be dispatched exactly once from the explicit Updates & releases click")
-    if source.count("await available.downloadAndInstall(") != 1 or source.count("await relaunch()") != 1:
-        errors.append("update download/install and relaunch must have a single audited call site")
+    if source.count("await relaunch()") != 1:
+        errors.append("successful native update installation must have one explicit relaunch call site")
     if "onClick={installUpdate}" not in source:
         errors.append("signed update installation must remain a separate explicit user action")
+    if "@tauri-apps/plugin-updater" in source or "available.downloadAndInstall(" in source or "await check(" in source:
+        errors.append("frontend updater plugin commands must not bypass the native updater boundary")
+    return errors
+
+
+def missing_native_updater_lifecycle_guards(source: str) -> list[str]:
+    """Require native updater confirmation, version revalidation and receipt ordering."""
+    errors: list[str] = []
+    try:
+        check_body = rust_function_body(source, "check_signed_update")
+        install_body = rust_function_body(source, "install_signed_update")
+    except ValueError as error:
+        return [str(error)]
+
+    compact_check_body = re.sub(r"\s+", "", check_body)
+    if "app.updater_builder()" not in compact_check_body or "Duration::from_secs(8)" not in compact_check_body or ".check()" not in compact_check_body:
+        errors.append("native updater metadata check must use UpdaterExt with an eight-second timeout")
+    if "update.version.len() > 128" not in check_body or "notes.len() <= 16 * 1024" not in check_body:
+        errors.append("native updater metadata must bound the version and release-notes fields")
+    if "update.version != expected_version" not in install_body:
+        errors.append("native updater install must revalidate the exact version shown in the UI")
+    confirmation = install_body.find("confirm_native(")
+    reservation = install_body.find("security_store::begin_updater_install_receipt(")
+    download = install_body.find("update.download_and_install(")
+    if min(confirmation, reservation, download) < 0 or not confirmation < reservation < download:
+        errors.append("native confirmation and receipt reservation must precede updater download/install")
+    if "os_random_bytes::<16>()" not in install_body or "updater-install-" not in install_body:
+        errors.append("native updater receipt IDs must be generated from OS randomness")
+    if "update.timeout = Some(Duration::from_secs(300))" not in install_body:
+        errors.append("native updater package transfer must have a bounded five-minute timeout")
+    if install_body.count("security_store::complete_updater_install_receipt(") < 2:
+        errors.append("native updater must record both successful and failed returned outcomes")
+    if '"completed".into()' not in install_body or '"failed".into()' not in install_body:
+        errors.append("native updater completion outcomes must be explicit and allowlisted")
     return errors
 
 
@@ -1104,7 +1162,17 @@ def plugin_surface_mapping_errors(manifest: dict) -> list[str]:
         permission = entry.get("permission")
         if isinstance(permission_file, str) and isinstance(permission, str):
             path = ROOT / permission_file
-            if not path.is_file() or permission not in path.read_text(encoding="utf-8"):
+            if not path.is_file():
+                errors.append(f"plugin_surfaces:{name}: capability file is missing")
+            elif permission == "none":
+                try:
+                    capability = json.loads(path.read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError):
+                    errors.append(f"plugin_surfaces:{name}: capability file is unreadable")
+                else:
+                    if capability.get("permissions") != []:
+                        errors.append(f"plugin_surfaces:{name}: frontend plugin permissions must be empty")
+            elif permission not in path.read_text(encoding="utf-8"):
                 errors.append(f"plugin_surfaces:{name}: permission mapping does not match its capability file")
     updater = surfaces.get("updater")
     if isinstance(updater, dict) and updater.get("startup_network_check") is not False:
@@ -1169,6 +1237,7 @@ def main() -> int:
     app_source = APP_SOURCE.read_text(encoding="utf-8")
     missing_update_guards = missing_update_network_consent_guards(update_notice_source, app_source)
     errors.extend("updater consent: " + item for item in missing_update_guards)
+    errors.extend("native updater lifecycle: " + item for item in missing_native_updater_lifecycle_guards(source))
     policy_commands = ipc_policy_commands(source)
     registered = default + peer
     # Tauri handler registrations are module-qualified Rust paths, while
