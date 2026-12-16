@@ -21,6 +21,7 @@ from check_native_command_security_map import (
     missing_update_network_consent_guards,
     plugin_surface_mapping_errors,
     missing_pdf_decode_cancellation_guards,
+    missing_cancel_command_ack_guards,
     missing_local_search_picker_cancellation_guard,
     folder_import_snapshot_branch_errors,
     missing_local_state_mutation_receipt_guards,
@@ -1692,6 +1693,36 @@ class UpdaterPluginConsentTests(unittest.TestCase):
         self.assertEqual(plugin_surface_mapping_errors(manifest), [])
         manifest["plugin_surfaces"]["updater"]["startup_network_check"] = True
         self.assertTrue(plugin_surface_mapping_errors(manifest))
+
+
+
+class NativeCancellationCommandWiringTests(unittest.TestCase):
+    SOURCE = """
+        fn cancel_active_task(app, control, task_id) -> Result<bool, String> {
+            let accepted = request_task_cancellation(&control, &task_id)?;
+            Ok(acknowledge_accepted_cancellation(accepted, || {
+                emit_task_progress(&app, &task_id, "cancel_requested", "Cancellation request accepted.", 0);
+            }))
+        }
+    """
+
+    def test_cancellation_acknowledgement_is_emitted_only_through_accepted_helper(self):
+        self.assertEqual(missing_cancel_command_ack_guards(self.SOURCE), [])
+
+    def test_handler_must_not_acknowledge_before_requesting_cancellation(self):
+        source = self.SOURCE.replace(
+            "let accepted = request_task_cancellation(&control, &task_id)?;\n            Ok(acknowledge_accepted_cancellation(accepted, || {",
+            "let accepted = true;\n            acknowledge_accepted_cancellation(accepted, || {\n                request_task_cancellation(&control, &task_id)?;",
+        )
+        self.assertTrue(missing_cancel_command_ack_guards(source))
+
+    def test_handler_must_not_emit_acknowledgement_outside_accepted_closure(self):
+        source = self.SOURCE.replace(
+            "acknowledge_accepted_cancellation(accepted, || {\n                emit_task_progress(&app, &task_id, \"cancel_requested\", \"Cancellation request accepted.\", 0);\n            })",
+            "emit_task_progress(&app, &task_id, \"cancel_requested\", \"Cancellation request accepted.\", 0);\n            acknowledge_accepted_cancellation(accepted, || {})",
+        )
+        self.assertTrue(missing_cancel_command_ack_guards(source))
+
 
 
 if __name__ == "__main__":
