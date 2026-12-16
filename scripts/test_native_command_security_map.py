@@ -1123,18 +1123,39 @@ class NativeCommandSecurityMapParserTests(unittest.TestCase):
         fn execute_document_workflow() {
             task_engine::validate_document_request(file_name, content, mode)?;
             register_active_task();
+            get_capability_snapshot_for_task();
+            require_local_operation();
+            dispatch_document_workflow_after_preflight();
         }
         fn process_selected_document() {
             task_engine::validate_document_request(file_name, content, mode)?;
             register_active_task();
             get_capability_snapshot_for_task();
+            require_local_operation();
+            run_managed_task_registered();
         }
         fn process_selected_pdf() {
             task_engine::validate_pdf_metadata(file_name, mode)?;
             validate_bounded_pdf_encoded_length(data_base64, MAX_PDF_UPLOAD_BYTES)?;
             register_active_task();
             get_capability_snapshot_for_task();
+            require_local_operation();
             decode_pdf_upload_off_thread();
+            run_managed_task_registered();
+        }
+        fn summarize_selected_text() {
+            task_engine::validate_summarize_input(file_name, content, mode)?;
+            register_active_task();
+            get_capability_snapshot_for_task();
+            require_local_operation();
+            run_managed_task_registered();
+        }
+        fn translate_text_local() {
+            task_engine::validate_translation_input(text, target_language, mode)?;
+            register_active_task();
+            get_capability_snapshot_for_task();
+            require_local_operation();
+            run_managed_task_registered();
         }
         """
         self.assertEqual(missing_document_ipc_preflight_guards(source), [])
