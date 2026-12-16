@@ -988,6 +988,8 @@ def manifest_entry_errors(group_name: str, name: str, entry: dict) -> list[str]:
         "device_identity_mutation", "peer_authenticated_state_mutation",
         "peer_cryptographic_action", "peer_trust_mutation",
         "external_data_transfer", "task_control",
+        "local_model_execution", "local_tool_execution",
+        "local_document_execution", "local_image_execution",
         "selected_folder_read_and_local_execution",
     } and receipt == "none-read-only":
         errors.append(f"{group_name}:{name}: mutating command cannot be classified as read-only/no-receipt (including external-transfer and execution commands)")
