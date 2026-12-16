@@ -1009,6 +1009,8 @@ def manifest_entry_errors(group_name: str, name: str, entry: dict) -> list[str]:
         "device_identity_mutation", "peer_authenticated_state_mutation",
         "peer_cryptographic_action", "peer_trust_mutation",
         "external_data_transfer", "task_control",
+        "local_model_execution", "local_tool_execution",
+        "local_document_execution", "local_image_execution",
         "selected_folder_read_and_local_execution",
     } and receipt == "none-read-only":
         errors.append(f"{group_name}:{name}: mutating command cannot be classified as read-only/no-receipt (including external-transfer and execution commands)")
@@ -1173,6 +1175,26 @@ def missing_local_search_picker_cancellation_guard(source: str) -> list[str]:
         return ["find_local_files:picker-await-must-be-cancellation-aware"]
     return []
 
+def missing_cancel_command_ack_guards(source: str) -> list[str]:
+    """Keep the native cancellation IPC handler wired to accepted-only acknowledgement."""
+    try:
+        body = rust_function_body(source, "cancel_active_task")
+    except ValueError:
+        return ["cancel_active_task:handler-not-found"]
+
+    request = body.find("request_task_cancellation")
+    acknowledge = body.find("acknowledge_accepted_cancellation")
+    closure = body.find("|| {", acknowledge) if acknowledge >= 0 else -1
+    emit = body.find("emit_task_progress", closure) if closure >= 0 else -1
+    if request < 0 or acknowledge < 0 or closure < 0 or emit < 0:
+        return ["cancel_active_task:missing-request-or-accepted-acknowledgement"]
+    if not request < acknowledge < closure < emit:
+        return ["cancel_active_task:request-must-precede-accepted-acknowledgement"]
+    if '"cancel_requested"' not in body or '"Cancellation request accepted."' not in body:
+        return ["cancel_active_task:accepted-cancellation-event-metadata-missing"]
+    return []
+
+
 def main() -> int:
     source = SOURCE.read_text(encoding="utf-8")
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
@@ -1258,6 +1280,10 @@ def main() -> int:
         errors,
         "shared local policy gate",
     )
+
+    missing_cancel_guards = missing_cancel_command_ack_guards(source)
+    if missing_cancel_guards:
+        errors.extend("cancellation IPC: " + item for item in missing_cancel_guards)
 
     # Mock/demo commands must remain development-only at both UI and native IPC
     # boundaries; release builds must not silently substitute word-count output.
