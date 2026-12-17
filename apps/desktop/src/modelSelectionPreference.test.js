@@ -168,3 +168,18 @@ test("feature permissions cards expose stable accessible names, summaries and li
   assert.match(source, /<span role="status"/);
   assert.match(source, /<summary>Permissions, data and limitations<\/summary>/);
 });
+
+test("non-string persisted values fail closed instead of becoming model selections", () => {
+  const storage = {
+    getItem(key) {
+      return key === MODEL_SELECTION_STORAGE_KEY
+        ? { mode: "auto", model: "" }
+        : null;
+    },
+  };
+
+  assert.deepEqual(readModelSelectionPreference(storage), {
+    mode: "manual",
+    model: "",
+  });
+});
