@@ -100,6 +100,38 @@ test("corrupt or oversized preferences fail closed to no selected model", () => 
   });
 });
 
+test("persisted model identifiers must match the native runtime grammar", () => {
+  for (const model of [
+    "../outside",
+    "qwen3:4b\\n",
+    "qwen3:4b\\u0000",
+    "qwen3:4b?download=true",
+    "qwen3:4b\\\\path",
+    "x".repeat(129),
+  ]) {
+    const storage = memoryStorage({
+      [MODEL_SELECTION_STORAGE_KEY]: JSON.stringify({ mode: "manual", model }),
+    });
+    assert.deepEqual(readModelSelectionPreference(storage), {
+      mode: "manual",
+      model: "",
+    });
+  }
+});
+
+test("Automatic preferences cannot retain a stale manual model identifier", () => {
+  const storage = memoryStorage({
+    [MODEL_SELECTION_STORAGE_KEY]: JSON.stringify({
+      mode: "auto",
+      model: "qwen3:4b",
+    }),
+  });
+  assert.deepEqual(readModelSelectionPreference(storage), {
+    mode: "manual",
+    model: "",
+  });
+});
+
 test("storage access failures do not create an implicit model selection", () => {
   const storage = {
     getItem() {
