@@ -100,6 +100,17 @@ test("corrupt or oversized preferences fail closed to no selected model", () => 
   });
 });
 
+test("oversized persisted JSON is rejected before parsing and legacy fallback remains available", () => {
+  const storage = memoryStorage({
+    [MODEL_SELECTION_STORAGE_KEY]: JSON.stringify({ padding: "x".repeat(8192) }),
+    [LEGACY_MODEL_SELECTION_STORAGE_KEY]: JSON.stringify({ mode: "manual", model: "qwen3:4b" }),
+  });
+  assert.deepEqual(readModelSelectionPreference(storage), {
+    mode: "manual",
+    model: "qwen3:4b",
+  });
+});
+
 test("persisted model identifiers must match the native runtime grammar", () => {
   for (const model of [
     "../outside",
