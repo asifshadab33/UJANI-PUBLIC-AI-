@@ -2,6 +2,7 @@ export const MODEL_SELECTION_STORAGE_KEY = "ujani.public.model-selection.v2";
 export const LEGACY_MODEL_SELECTION_STORAGE_KEY = "ujani.public.model-selection.v1";
 
 const DEFAULT_PREFERENCE = Object.freeze({ mode: "manual", model: "" });
+const MAX_PREFERENCE_JSON_LENGTH = 4096;
 
 function browserStorage() {
   try {
@@ -14,6 +15,7 @@ function browserStorage() {
 function parsePreference(storage, key) {
   try {
     const raw = storage.getItem(key);
+    if (typeof raw !== "string" || raw.length > MAX_PREFERENCE_JSON_LENGTH) return null;
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
