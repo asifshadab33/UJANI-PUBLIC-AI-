@@ -103,8 +103,8 @@ test("corrupt or oversized preferences fail closed to no selected model", () => 
 test("persisted model identifiers must match the native runtime grammar", () => {
   for (const model of [
     "../outside",
-    "qwen3:4b\\n",
-    "qwen3:4b\\u0000",
+    "qwen3:4b" + String.fromCharCode(10),
+    "qwen3:4b" + String.fromCharCode(0),
     "qwen3:4b?download=true",
     "qwen3:4b\\\\path",
     "x".repeat(129),
