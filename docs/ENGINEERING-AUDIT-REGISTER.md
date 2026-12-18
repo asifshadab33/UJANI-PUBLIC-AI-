@@ -1858,3 +1858,34 @@ Keep Public and Enterprise independently usable. Do not change shared task-contr
 ### Evidence limitations
 
 No local checkout/build environment, disposable PostgreSQL service, external OIDC provider, OS key store test matrix or physical devices were available in this cycle. GitHub workflow results are exact-SHA evidence only for the named checks. PR #636 checks were queued/in progress when first inspected; no pass is claimed. Dependency-alert endpoints and branch-protection administration were not available through the current repository connection. Neither product is release-ready.
+
+
+## Follow-up hardening and usability reconciliation — 18 December 2026
+
+This update records the next batch after the live-evidence reconciliation above. PRs remain unmerged and their checks are specific to the exact heads listed.
+
+### Public AI — IPC regression
+
+- Public PR #636 final implementation head `6e16160fb86a5ba112b033e9cce239cc3a59aee2` now has 19 successful exact-head checks and one policy-skipped unsigned-preview-installer check. This is hosted CI evidence only; no local runtime/device test is claimed.
+- The added Rust regression extends the existing IPC denial matrix to 38 registered non-read-only commands and checks denial before handler invocation for untrusted window/origin cases. It does not prove command-specific consent, capability freshness, filesystem scope, durable receipts or every alternate invocation path.
+- Issue #120 remains open. Keep the PR unmerged pending review and the remaining per-command authority/receipt audit.
+
+### Enterprise — transaction timeout regression
+
+- Draft PR #504: [tenant transaction begin timeout fails closed](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/504). Latest head `c82a414c988883326e87decfdfc359fe3d923ed8`. An initial exact-head formatting check failed; the source was corrected from the runner's rustfmt diff and a new exact-head workflow was triggered. Latest observed checks: 8 in progress, 3 queued, no failure yet. Do not claim pass until the new head completes.
+- The regression checks generic service-unavailable mapping, no tenant-data disclosure and cancellation/drop of a stalled provider-neutral transaction-begin future. It does not prove PostgreSQL pool connection reset/rollback after cancellation; customer-hosted integration remains required under #353.
+
+### Enterprise — operator-console usability race
+
+- Draft PR #505: [prevent stale task-match requests from unlocking newer checks](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/505), head `56e9b5ee8c3cf92ab26ac5ce86fcc76b278085dc`.
+- Fixes a race where an invalidated older read-only model-task-match request could execute its `finally` block after a refresh/demo transition and clear the in-flight state belonging to a newer request. Cleanup now requires both the current generation and request-controller identity.
+- Adds a deterministic regression that resolves the stale request late and proves a third concurrent request remains blocked. Latest observed checks: 8 in progress, 1 successful; no failure observed. Await exact-head completion.
+- No endpoint, model selection, dispatch, execution or authority has been added.
+
+### Shared release and usability status
+
+- Enterprise issues #90 and #353 remain open for the production authenticated OIDC/tenant-database host; #356 remains design-only pending an independently administered monotonic anchor.
+- Public #542 dependency remediation remains open; allowed/yanked or unmaintained dependency warnings must not be represented as a clean graph.
+- Enterprise #503 remains a transport-only inventory v2 adapter, not production authenticated ingestion.
+- Neither product is ready for human testing or release. Hosted CI does not replace physical-device, OIDC/PostgreSQL deployment, OS isolation, backup/restore, accessibility and usability validation.
+- Continue to keep the operator console read-only, explicitly distinguish synthetic demo data from live data, and keep worker dispatch/remote execution disabled.
