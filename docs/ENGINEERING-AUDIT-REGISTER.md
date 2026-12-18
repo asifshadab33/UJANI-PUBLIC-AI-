@@ -1816,3 +1816,103 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 
 - Extended `scripts/check_native_command_security_map.py` and its tests to require the local-search picker waiter to be cancellation-aware and to require the PDF decoder to run through the registered task token plus the 30-second bounded cancellation/deadline wrapper.
 - These checks guard existing source behavior; they do not prove cancellation of an OS-level picker/decoder operation on installed devices.
+
+
+## Live evidence reconciliation — 18 December 2026
+
+This dated delta supersedes older repository-head and open-PR snapshots above where they conflict. It does not convert implementation into integration or release verification.
+
+### Repository baselines
+
+| Product | Default branch | Exact SHA | Current evidence |
+|---|---|---|---|
+| Public AI | `main` | `bb96c78a9e2bd919b403036f64e548acf5e0c64a` | Scheduled CI run `50009253861`, CodeQL `50178869696`, and parser fuzz smoke `50180039138` succeeded on this SHA. |
+| Enterprise AI | `main` | `c4dab170f37e83aa34abf5c2e4e04add0be2fceb` | Scheduled CI run `50158110334` and CodeQL `50185463262` succeeded on this SHA. |
+
+### Active priority register
+
+| Product | Requirement | Status on 18 Dec | Exact evidence / next action |
+|---|---|---|---|
+| Public | Native IPC policy, consent, receipts and denial-before-side-effect (#120) | In progress | Main has global trusted-window/origin dispatch gate, explicit command policy map and static/source-order guards. PR #636 adds denial-before-dispatch regression coverage for all currently registered non-read-only command classes; exact-head CI pending. Continue command-specific authorization, consent, receipt and alternate-path review. |
+| Public | Model preference validation | In progress; PR open | PR #635 head `107468be790f20fef1c6d2233294572d97dc9552`; exact-head macOS native test was cancelled on prior check snapshot. Do not treat as fully CI-verified until rerun is complete. |
+| Public | Document local policy before execution | CI-verified; PR open | PR #634 head `b9b026fb91338dc62c10025fbb8da79f7465a16a`; merge/review status must be checked before integration. |
+| Public | RustSec/yanked dependency remediation (#542) | Open / unresolved | Requires alert and lockfile remediation review; no dependency alert was cleared by this reconciliation. |
+| Enterprise | Authenticated HTTP model inventory v2 ingress | Implemented; exact-head CI-verified; unmerged | PR #503 head `18fff16dc69e8b5474e12e6257949b0f6f6daa0e`; 13 checks succeeded and one policy-skipped. This is a bounded transport adapter, not the production authenticated transaction service. |
+| Enterprise | Authenticated tenant service / control plane (#90, #353) | P0 in progress; production host blocked | Existing verified-principal and bounded tenant transaction ports are interfaces with adversarial unit tests. No production OIDC + PostgreSQL host composition or customer deployment evidence. |
+| Enterprise | Consent anti-rollback anchor (#356) | Blocked / design only | Requires a separately administered monotonic compare-and-append provider and verified receipts. Must follow the authenticated service boundary. |
+| Enterprise | Model/runtime inventory v2 | Schema, preflight and SQL admission foundations implemented | Production host must still compose complete schema validation, key/trust/dual-consent/replay rechecks, atomic persistence and audit. No prompts, files or user activity may be collected. |
+| Enterprise | Durable reservation/lease admission | Partial | Migrations and policy/SQL foundations exist; production authenticated host composition, concurrency and recovery against the real repository remain outstanding. |
+
+### Current open implementation PRs relevant to the next batch
+
+- Enterprise #503: `18fff16dc69e8b5474e12e6257949b0f6f6daa0e`, open; transport adapter only.
+- Enterprise #502: `daeafcb44ca4c9dcff5efaac5c981f31af5a9b38`, draft; reconcile overlap with #503 before further work.
+- Public #634: `b9b026fb91338dc62c10025fbb8da79f7465a16a`, open.
+- Public #635: `107468be790f20fef1c6d2233294572d97dc9552`, open.
+- Public #636: `9b36feda438613d80a453503655ac6369d6c57f2`, draft; this register update and IPC test expansion are on the same branch, so the final PR head changes when this commit lands.
+
+### Shared-contract and release boundary
+
+Keep Public and Enterprise independently usable. Do not change shared task-contract or model-inventory schemas without coordinated review of both copies and vectors. Remote execution, worker dispatch, automated containment and model distribution remain disabled. The operator console must continue to identify demo/synthetic data; do not describe it as a deployed fleet service.
+
+### Evidence limitations
+
+No local checkout/build environment, disposable PostgreSQL service, external OIDC provider, OS key store test matrix or physical devices were available in this cycle. GitHub workflow results are exact-SHA evidence only for the named checks. PR #636 checks were queued/in progress when first inspected; no pass is claimed. Dependency-alert endpoints and branch-protection administration were not available through the current repository connection. Neither product is release-ready.
+
+
+## Follow-up hardening and usability reconciliation — 18 December 2026
+
+This update records the next batch after the live-evidence reconciliation above. PRs remain unmerged and their checks are specific to the exact heads listed.
+
+### Public AI — IPC regression
+
+- Public PR #636 final implementation head `6e16160fb86a5ba112b033e9cce239cc3a59aee2` now has 19 successful exact-head checks and one policy-skipped unsigned-preview-installer check. This is hosted CI evidence only; no local runtime/device test is claimed.
+- The added Rust regression extends the existing IPC denial matrix to 38 registered non-read-only commands and checks denial before handler invocation for untrusted window/origin cases. It does not prove command-specific consent, capability freshness, filesystem scope, durable receipts or every alternate invocation path.
+- Issue #120 remains open. Keep the PR unmerged pending review and the remaining per-command authority/receipt audit.
+
+### Enterprise — transaction timeout regression
+
+- Draft PR #504: [tenant transaction begin timeout fails closed](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/504). Latest head `c82a414c988883326e87decfdfc359fe3d923ed8`. An initial exact-head formatting check failed; the source was corrected from the runner's rustfmt diff and a new exact-head workflow was triggered. Latest observed checks: 8 in progress, 3 queued, no failure yet. Do not claim pass until the new head completes.
+- The regression checks generic service-unavailable mapping, no tenant-data disclosure and cancellation/drop of a stalled provider-neutral transaction-begin future. It does not prove PostgreSQL pool connection reset/rollback after cancellation; customer-hosted integration remains required under #353.
+
+### Enterprise — operator-console usability race
+
+- Draft PR #505: [prevent stale task-match requests from unlocking newer checks](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/505), head `56e9b5ee8c3cf92ab26ac5ce86fcc76b278085dc`.
+- Fixes a race where an invalidated older read-only model-task-match request could execute its `finally` block after a refresh/demo transition and clear the in-flight state belonging to a newer request. Cleanup now requires both the current generation and request-controller identity.
+- Adds a deterministic regression that resolves the stale request late and proves a third concurrent request remains blocked. Latest observed checks: 8 in progress, 1 successful; no failure observed. Await exact-head completion.
+- No endpoint, model selection, dispatch, execution or authority has been added.
+
+### Shared release and usability status
+
+- Enterprise issues #90 and #353 remain open for the production authenticated OIDC/tenant-database host; #356 remains design-only pending an independently administered monotonic anchor.
+- Public #542 dependency remediation remains open; allowed/yanked or unmaintained dependency warnings must not be represented as a clean graph.
+- Enterprise #503 remains a transport-only inventory v2 adapter, not production authenticated ingestion.
+- Neither product is ready for human testing or release. Hosted CI does not replace physical-device, OIDC/PostgreSQL deployment, OS isolation, backup/restore, accessibility and usability validation.
+- Continue to keep the operator console read-only, explicitly distinguish synthetic demo data from live data, and keep worker dispatch/remote execution disabled.
+
+
+## Live engineering reconciliation — 18 December 2026 (current-cycle evidence)
+
+This entry supplements the historical 5 December snapshot above. It records a live repository review; it does not convert open PRs into merged or production-complete features.
+
+### Repository baselines
+- Public AI `main`: `bb96c78a9e2bd919b403036f64e548acf5e0c64a`.
+- Enterprise AI `main`: `c4dab170f37e83aa34abf5c2e4e04add0be2fceb`.
+
+### Public AI
+- PR #636 (`test/ipc-sensitive-command-denial-matrix-20261218`, head `6e16160fb86a5ba112b033e9cce239cc3a59aee2)): open draft; extends the existing IPC denial matrix to 38 non-read-only commands and tests denial before handler side effects. Exact-head checks: 19 success, 1 policy-skipped, 0 failure. This verifies the tested global trusted-window/origin dispatch gate and policy registration; it does not prove command-specific consent, capability freshness, scoped filesystem authorization, durable receipts or alternate invocation paths. Issue #120 remains open.
+- PR #635 (persisted model-selection validation) and #634 (document/local execution preflight guards) remain open and must be reconciled with one another and current-main behavior before merge. Do not count either as merged.
+- Recent main contains the merged history-list receipt-order guard (#631) and other prior security work. Closed-but-unmerged PRs #632 and #633 are not merged deliverables; their useful changes require explicit successor reconciliation, not blind reapplication.
+- Dependency alert enumeration through the connected GitHub interface was unavailable. Open Dependabot PRs exist; do not claim zero dependency alerts.
+
+### Enterprise AI
+- PR #503 (bounded model-inventory v2 HTTP ingress) remains an opt-in transport adapter. Its injected host service still owns signature/trust verification, tenant resolution, dual consent, full schema validation, replay/idempotency and atomic inventory+audit persistence.
+- PR #504 (HTTP-level stalled tenant-transaction begin regression) remains an open draft. Initial exact-head CI failed at rustfmt before test execution; formatting was corrected at head `a00907dd52c9715d70c1e6ec0781a92d09843a5e`. A new exact-head run was started; no passing result is asserted here.
+- PR #505 (operator-console stale task-match request race) remains an open draft; it is a UI concurrency fix and grants no execution authority.
+- Issues #90, #353 and #356 remain open: production authenticated host, principal-bound tenant DB transaction, and independently administered monotonic consent-audit anchor are not complete. Remote execution and Collective Defence remain disabled.
+
+### Verification and limits
+- Main-branch baseline workflows had previously passed, but each PR requires its own exact-head checks.
+- Branch and closed-PR listings were inspected only up to the first 100 results per endpoint; older branches and PRs were not exhaustively reconciled or deleted.
+- Dependabot alert API access, local Rust/Node execution, customer OIDC/PostgreSQL deployment, external anchor, OS key-store matrix and physical-device verification were unavailable in this cycle.
+- Keep implementation, CI verification, integration verification, device verification and release readiness as separate statuses. Neither product is release-ready.
