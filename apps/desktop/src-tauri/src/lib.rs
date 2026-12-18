@@ -346,18 +346,44 @@ mod ipc_origin_gate_tests {
     #[test]
     fn sensitive_command_classes_deny_untrusted_origins_before_handler_side_effects() {
         let cases = [
-            ("execute_cloud_ai_task", IpcCommandPolicy::ExternalTransfer),
-            ("pull_ollama_model", IpcCommandPolicy::ExternalTransfer),
+            ("list_recent_local_searches", IpcCommandPolicy::ScopedLocalRead),
+            ("list_execution_receipts", IpcCommandPolicy::ScopedLocalRead),
+            ("get_security_provider_status", IpcCommandPolicy::NativeConsent),
+            ("get_defender_status", IpcCommandPolicy::NativeConsent),
             ("find_local_files", IpcCommandPolicy::ScopedLocalRead),
             ("find_duplicate_files", IpcCommandPolicy::ScopedLocalRead),
+            ("find_large_files", IpcCommandPolicy::ScopedLocalRead),
+            ("find_recent_files", IpcCommandPolicy::ScopedLocalRead),
+            ("execute_cloud_ai_task", IpcCommandPolicy::ExternalTransfer),
+            ("pull_ollama_model", IpcCommandPolicy::ExternalTransfer),
+            ("run_local_model_task", IpcCommandPolicy::LocalMutation),
+            ("run_local_task", IpcCommandPolicy::LocalMutation),
+            ("execute_document_workflow", IpcCommandPolicy::LocalMutation),
+            ("execute_local_ai_task", IpcCommandPolicy::LocalMutation),
+            ("cancel_active_task", IpcCommandPolicy::LocalMutation),
+            ("analyze_text_file", IpcCommandPolicy::LocalMutation),
+            ("summarize_selected_text", IpcCommandPolicy::LocalMutation),
+            ("process_selected_document", IpcCommandPolicy::LocalMutation),
             ("process_selected_pdf", IpcCommandPolicy::LocalMutation),
+            ("translate_text_local", IpcCommandPolicy::LocalMutation),
+            ("inspect_image_file", IpcCommandPolicy::LocalMutation),
+            ("process_selected_folder", IpcCommandPolicy::LocalMutation),
+            ("set_local_search_cache_settings", IpcCommandPolicy::LocalMutation),
+            ("clear_local_search_cache", IpcCommandPolicy::LocalMutation),
             ("set_task_history_enabled", IpcCommandPolicy::LocalMutation),
+            ("save_task_history", IpcCommandPolicy::LocalMutation),
+            ("list_task_history", IpcCommandPolicy::LocalMutation),
             ("delete_task_history", IpcCommandPolicy::LocalMutation),
             ("clear_task_history", IpcCommandPolicy::LocalMutation),
             ("manage_local_reminders", IpcCommandPolicy::LocalMutation),
             ("set_cloud_budget_limit", IpcCommandPolicy::LocalMutation),
-            ("get_security_provider_status", IpcCommandPolicy::NativeConsent),
-            ("get_defender_status", IpcCommandPolicy::NativeConsent),
+            ("enroll_trusted_peer", IpcCommandPolicy::PeerPreview),
+            ("revoke_trusted_peer", IpcCommandPolicy::PeerPreview),
+            ("list_trusted_peers", IpcCommandPolicy::PeerPreview),
+            ("verify_and_claim_peer_envelope", IpcCommandPolicy::PeerPreview),
+            ("get_or_create_device_identity", IpcCommandPolicy::PeerPreview),
+            ("rotate_device_identity", IpcCommandPolicy::PeerPreview),
+            ("sign_peer_task_envelope", IpcCommandPolicy::PeerPreview),
         ];
 
         for (command, expected_policy) in cases {
@@ -440,80 +466,6 @@ mod ipc_origin_gate_tests {
             "http://localhost:1421/",
         ] {
             assert!(!is_trusted_ipc_origin(value, true, None), "unexpectedly trusted {value}");
-        }
-    }
-
-    #[test]
-    fn every_sensitive_command_class_denies_untrusted_invocation_before_handler_side_effects() {
-        let cases = [
-            ("list_recent_local_searches", IpcCommandPolicy::ScopedLocalRead),
-            ("list_execution_receipts", IpcCommandPolicy::ScopedLocalRead),
-            ("get_security_provider_status", IpcCommandPolicy::NativeConsent),
-            ("get_defender_status", IpcCommandPolicy::NativeConsent),
-            ("find_local_files", IpcCommandPolicy::ScopedLocalRead),
-            ("find_duplicate_files", IpcCommandPolicy::ScopedLocalRead),
-            ("find_large_files", IpcCommandPolicy::ScopedLocalRead),
-            ("find_recent_files", IpcCommandPolicy::ScopedLocalRead),
-            ("execute_cloud_ai_task", IpcCommandPolicy::ExternalTransfer),
-            ("pull_ollama_model", IpcCommandPolicy::ExternalTransfer),
-            ("run_local_model_task", IpcCommandPolicy::LocalMutation),
-            ("run_local_task", IpcCommandPolicy::LocalMutation),
-            ("execute_document_workflow", IpcCommandPolicy::LocalMutation),
-            ("execute_local_ai_task", IpcCommandPolicy::LocalMutation),
-            ("cancel_active_task", IpcCommandPolicy::LocalMutation),
-            ("analyze_text_file", IpcCommandPolicy::LocalMutation),
-            ("summarize_selected_text", IpcCommandPolicy::LocalMutation),
-            ("process_selected_document", IpcCommandPolicy::LocalMutation),
-            ("process_selected_pdf", IpcCommandPolicy::LocalMutation),
-            ("translate_text_local", IpcCommandPolicy::LocalMutation),
-            ("inspect_image_file", IpcCommandPolicy::LocalMutation),
-            ("process_selected_folder", IpcCommandPolicy::LocalMutation),
-            ("set_local_search_cache_settings", IpcCommandPolicy::LocalMutation),
-            ("clear_local_search_cache", IpcCommandPolicy::LocalMutation),
-            ("set_task_history_enabled", IpcCommandPolicy::LocalMutation),
-            ("save_task_history", IpcCommandPolicy::LocalMutation),
-            ("list_task_history", IpcCommandPolicy::LocalMutation),
-            ("delete_task_history", IpcCommandPolicy::LocalMutation),
-            ("clear_task_history", IpcCommandPolicy::LocalMutation),
-            ("manage_local_reminders", IpcCommandPolicy::LocalMutation),
-            ("set_cloud_budget_limit", IpcCommandPolicy::LocalMutation),
-            ("enroll_trusted_peer", IpcCommandPolicy::PeerPreview),
-            ("revoke_trusted_peer", IpcCommandPolicy::PeerPreview),
-            ("list_trusted_peers", IpcCommandPolicy::PeerPreview),
-            ("verify_and_claim_peer_envelope", IpcCommandPolicy::PeerPreview),
-            ("get_or_create_device_identity", IpcCommandPolicy::PeerPreview),
-            ("rotate_device_identity", IpcCommandPolicy::PeerPreview),
-            ("sign_peer_task_envelope", IpcCommandPolicy::PeerPreview),
-        ];
-
-        for (command, expected_policy) in cases {
-            assert_eq!(
-                ipc_command_policy(command),
-                Some(expected_policy),
-                "sensitive command policy changed unexpectedly: {command}"
-            );
-
-            for (trusted_window, trusted_origin) in [(false, true), (true, false), (false, false)] {
-                let mut side_effect_count = 0;
-                let result = dispatch_registered_if_ipc_trusted(
-                    command,
-                    trusted_window,
-                    trusted_origin,
-                    false,
-                    false,
-                    || side_effect_count += 1,
-                );
-                assert_eq!(
-                    result,
-                    Err(IpcDispatchDenial::UntrustedWindowOrOrigin),
-                    "untrusted invocation was not denied for {command}"
-                );
-                assert_eq!(
-                    side_effect_count,
-                    0,
-                    "handler side effect ran for denied command {command}"
-                );
-            }
         }
     }
 
