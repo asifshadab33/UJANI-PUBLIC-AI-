@@ -7,6 +7,7 @@ from check_native_command_security_map import (
     missing_demo_command_guards,
     missing_file_metadata_guards,
     missing_document_ipc_preflight_guards,
+    missing_selected_document_operation_policy_guards,
     missing_history_receipt_guards,
     missing_history_listing_receipt_guards,
     missing_history_delete_input_guards,
@@ -1053,6 +1054,47 @@ class NativeCommandSecurityMapParserTests(unittest.TestCase):
             altered = source.replace(guarded, unguarded)
             self.assertNotEqual(altered, source, f"test fixture did not remove {name} guard")
             self.assertEqual(missing_demo_command_guards(altered), [name])
+
+
+    def test_selected_document_authorizes_each_requested_operation_before_receipt_and_dispatch(self):
+        source = """
+        fn process_selected_document() {
+            require_local_operation(&snapshot, "file.analyze_text", &mode)?;
+            require_local_operation(&snapshot, "document.summarize", &mode)?;
+            if translation_language.is_some() {
+                require_local_operation(&snapshot, "translate.text", &mode)?;
+            }
+            let receipt = local_document_receipt_context();
+            run_managed_task_registered();
+        }
+        """
+        self.assertEqual(missing_selected_document_operation_policy_guards(source), [])
+
+        missing_analysis = source.replace(
+            '            require_local_operation(&snapshot, "file.analyze_text", &mode)?;\\n',
+            "",
+            1,
+        )
+        self.assertTrue(missing_selected_document_operation_policy_guards(missing_analysis))
+
+        missing_translation = source.replace(
+            '                require_local_operation(&snapshot, "translate.text", &mode)?;\\n',
+            "",
+            1,
+        )
+        self.assertTrue(missing_selected_document_operation_policy_guards(missing_translation))
+
+        late_translation = source.replace(
+            '            if translation_language.is_some() {\\n'
+            '                require_local_operation(&snapshot, "translate.text", &mode)?;\\n'
+            '            }\\n'
+            '            let receipt = local_document_receipt_context();',
+            '            let receipt = local_document_receipt_context();\\n'
+            '            if translation_language.is_some() {\\n'
+            '                require_local_operation(&snapshot, "translate.text", &mode)?;\\n'
+            '            }',
+        )
+        self.assertTrue(missing_selected_document_operation_policy_guards(late_translation))
 
     def test_selected_file_metadata_commands_must_use_the_core_validators(self):
         source = """
