@@ -289,6 +289,27 @@ def missing_document_ipc_preflight_guards(source: str) -> list[str]:
     return missing
 
 
+def missing_selected_document_operation_policy_guards(source: str) -> list[str]:
+    """Require a separate local capability decision for every selected-document stage."""
+    try:
+        body = rust_function_body(source, "process_selected_document")
+    except ValueError:
+        return ["process_selected_document:handler-not-found"]
+
+    ordered_tokens = (
+        'require_local_operation(&snapshot, "file.analyze_text", &mode)?;',
+        'require_local_operation(&snapshot, "document.summarize", &mode)?;',
+        "if translation_language.is_some()",
+        'require_local_operation(&snapshot, "translate.text", &mode)?;',
+        "local_document_receipt_context(",
+        "run_managed_task_registered(",
+    )
+    positions = [body.find(token) for token in ordered_tokens]
+    if any(position < 0 for position in positions) or positions != sorted(positions):
+        return ["process_selected_document:each-requested-stage-must-be-authorized-before-receipt-and-dispatch"]
+    return []
+
+
 def missing_defender_status_guards(source: str, adapter_source: str) -> list[str]:
     """Require native consent to fail closed before either bounded OS provider query."""
     missing = []
@@ -1351,6 +1372,10 @@ def main() -> int:
             "document IPC: input preflight must precede registration, capability discovery and decode in "
             + ", ".join(missing_document_preflight)
         )
+    missing_operation_policy = missing_selected_document_operation_policy_guards(source)
+    if missing_operation_policy:
+        errors.extend("document operation policy: " + item for item in missing_operation_policy)
+
     require_tokens(
         TASK_ENGINE,
         (
