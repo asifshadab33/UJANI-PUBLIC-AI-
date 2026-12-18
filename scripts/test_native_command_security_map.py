@@ -1071,27 +1071,27 @@ class NativeCommandSecurityMapParserTests(unittest.TestCase):
         self.assertEqual(missing_selected_document_operation_policy_guards(source), [])
 
         missing_analysis = source.replace(
-            '            require_local_operation(&snapshot, "file.analyze_text", &mode)?;\\n',
+            '            require_local_operation(&snapshot, "file.analyze_text", &mode)?;\n',
             "",
             1,
         )
         self.assertTrue(missing_selected_document_operation_policy_guards(missing_analysis))
 
         missing_translation = source.replace(
-            '                require_local_operation(&snapshot, "translate.text", &mode)?;\\n',
+            '                require_local_operation(&snapshot, "translate.text", &mode)?;\n',
             "",
             1,
         )
         self.assertTrue(missing_selected_document_operation_policy_guards(missing_translation))
 
         late_translation = source.replace(
-            '            if translation_language.is_some() {\\n'
-            '                require_local_operation(&snapshot, "translate.text", &mode)?;\\n'
-            '            }\\n'
+            '            if translation_language.is_some() {\n'
+            '                require_local_operation(&snapshot, "translate.text", &mode)?;\n'
+            '            }\n'
             '            let receipt = local_document_receipt_context();',
-            '            let receipt = local_document_receipt_context();\\n'
-            '            if translation_language.is_some() {\\n'
-            '                require_local_operation(&snapshot, "translate.text", &mode)?;\\n'
+            '            let receipt = local_document_receipt_context();\n'
+            '            if translation_language.is_some() {\n'
+            '                require_local_operation(&snapshot, "translate.text", &mode)?;\n'
             '            }',
         )
         self.assertTrue(missing_selected_document_operation_policy_guards(late_translation))
