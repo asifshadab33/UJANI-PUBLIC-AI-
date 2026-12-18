@@ -1816,3 +1816,45 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 
 - Extended `scripts/check_native_command_security_map.py` and its tests to require the local-search picker waiter to be cancellation-aware and to require the PDF decoder to run through the registered task token plus the 30-second bounded cancellation/deadline wrapper.
 - These checks guard existing source behavior; they do not prove cancellation of an OS-level picker/decoder operation on installed devices.
+
+
+## Live evidence reconciliation — 18 December 2026
+
+This dated delta supersedes older repository-head and open-PR snapshots above where they conflict. It does not convert implementation into integration or release verification.
+
+### Repository baselines
+
+| Product | Default branch | Exact SHA | Current evidence |
+|---|---|---|---|
+| Public AI | `main` | `bb96c78a9e2bd919b403036f64e548acf5e0c64a` | Scheduled CI run `50009253861`, CodeQL `50178869696`, and parser fuzz smoke `50180039138` succeeded on this SHA. |
+| Enterprise AI | `main` | `c4dab170f37e83aa34abf5c2e4e04add0be2fceb` | Scheduled CI run `50158110334` and CodeQL `50185463262` succeeded on this SHA. |
+
+### Active priority register
+
+| Product | Requirement | Status on 18 Dec | Exact evidence / next action |
+|---|---|---|---|
+| Public | Native IPC policy, consent, receipts and denial-before-side-effect (#120) | In progress | Main has global trusted-window/origin dispatch gate, explicit command policy map and static/source-order guards. PR #636 adds denial-before-dispatch regression coverage for all currently registered non-read-only command classes; exact-head CI pending. Continue command-specific authorization, consent, receipt and alternate-path review. |
+| Public | Model preference validation | In progress; PR open | PR #635 head `107468be790f20fef1c6d2233294572d97dc9552`; exact-head macOS native test was cancelled on prior check snapshot. Do not treat as fully CI-verified until rerun is complete. |
+| Public | Document local policy before execution | CI-verified; PR open | PR #634 head `b9b026fb91338dc62c10025fbb8da79f7465a16a`; merge/review status must be checked before integration. |
+| Public | RustSec/yanked dependency remediation (#542) | Open / unresolved | Requires alert and lockfile remediation review; no dependency alert was cleared by this reconciliation. |
+| Enterprise | Authenticated HTTP model inventory v2 ingress | Implemented; exact-head CI-verified; unmerged | PR #503 head `18fff16dc69e8b5474e12e6257949b0f6f6daa0e`; 13 checks succeeded and one policy-skipped. This is a bounded transport adapter, not the production authenticated transaction service. |
+| Enterprise | Authenticated tenant service / control plane (#90, #353) | P0 in progress; production host blocked | Existing verified-principal and bounded tenant transaction ports are interfaces with adversarial unit tests. No production OIDC + PostgreSQL host composition or customer deployment evidence. |
+| Enterprise | Consent anti-rollback anchor (#356) | Blocked / design only | Requires a separately administered monotonic compare-and-append provider and verified receipts. Must follow the authenticated service boundary. |
+| Enterprise | Model/runtime inventory v2 | Schema, preflight and SQL admission foundations implemented | Production host must still compose complete schema validation, key/trust/dual-consent/replay rechecks, atomic persistence and audit. No prompts, files or user activity may be collected. |
+| Enterprise | Durable reservation/lease admission | Partial | Migrations and policy/SQL foundations exist; production authenticated host composition, concurrency and recovery against the real repository remain outstanding. |
+
+### Current open implementation PRs relevant to the next batch
+
+- Enterprise #503: `18fff16dc69e8b5474e12e6257949b0f6f6daa0e`, open; transport adapter only.
+- Enterprise #502: `daeafcb44ca4c9dcff5efaac5c981f31af5a9b38`, draft; reconcile overlap with #503 before further work.
+- Public #634: `b9b026fb91338dc62c10025fbb8da79f7465a16a`, open.
+- Public #635: `107468be790f20fef1c6d2233294572d97dc9552`, open.
+- Public #636: `9b36feda438613d80a453503655ac6369d6c57f2`, draft; this register update and IPC test expansion are on the same branch, so the final PR head changes when this commit lands.
+
+### Shared-contract and release boundary
+
+Keep Public and Enterprise independently usable. Do not change shared task-contract or model-inventory schemas without coordinated review of both copies and vectors. Remote execution, worker dispatch, automated containment and model distribution remain disabled. The operator console must continue to identify demo/synthetic data; do not describe it as a deployed fleet service.
+
+### Evidence limitations
+
+No local checkout/build environment, disposable PostgreSQL service, external OIDC provider, OS key store test matrix or physical devices were available in this cycle. GitHub workflow results are exact-SHA evidence only for the named checks. PR #636 checks were queued/in progress when first inspected; no pass is claimed. Dependency-alert endpoints and branch-protection administration were not available through the current repository connection. Neither product is release-ready.
