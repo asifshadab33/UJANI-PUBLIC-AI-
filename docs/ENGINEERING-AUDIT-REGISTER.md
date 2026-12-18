@@ -1889,3 +1889,30 @@ This update records the next batch after the live-evidence reconciliation above.
 - Enterprise #503 remains a transport-only inventory v2 adapter, not production authenticated ingestion.
 - Neither product is ready for human testing or release. Hosted CI does not replace physical-device, OIDC/PostgreSQL deployment, OS isolation, backup/restore, accessibility and usability validation.
 - Continue to keep the operator console read-only, explicitly distinguish synthetic demo data from live data, and keep worker dispatch/remote execution disabled.
+
+
+## Live engineering reconciliation — 18 December 2026 (current-cycle evidence)
+
+This entry supplements the historical 5 December snapshot above. It records a live repository review; it does not convert open PRs into merged or production-complete features.
+
+### Repository baselines
+- Public AI `main`: `bb96c78a9e2bd919b403036f64e548acf5e0c64a`.
+- Enterprise AI `main`: `c4dab170f37e83aa34abf5c2e4e04add0be2fceb`.
+
+### Public AI
+- PR #636 (`test/ipc-sensitive-command-denial-matrix-20261218`, head `6e16160fb86a5ba112b033e9cce239cc3a59aee2)): open draft; extends the existing IPC denial matrix to 38 non-read-only commands and tests denial before handler side effects. Exact-head checks: 19 success, 1 policy-skipped, 0 failure. This verifies the tested global trusted-window/origin dispatch gate and policy registration; it does not prove command-specific consent, capability freshness, scoped filesystem authorization, durable receipts or alternate invocation paths. Issue #120 remains open.
+- PR #635 (persisted model-selection validation) and #634 (document/local execution preflight guards) remain open and must be reconciled with one another and current-main behavior before merge. Do not count either as merged.
+- Recent main contains the merged history-list receipt-order guard (#631) and other prior security work. Closed-but-unmerged PRs #632 and #633 are not merged deliverables; their useful changes require explicit successor reconciliation, not blind reapplication.
+- Dependency alert enumeration through the connected GitHub interface was unavailable. Open Dependabot PRs exist; do not claim zero dependency alerts.
+
+### Enterprise AI
+- PR #503 (bounded model-inventory v2 HTTP ingress) remains an opt-in transport adapter. Its injected host service still owns signature/trust verification, tenant resolution, dual consent, full schema validation, replay/idempotency and atomic inventory+audit persistence.
+- PR #504 (HTTP-level stalled tenant-transaction begin regression) remains an open draft. Initial exact-head CI failed at rustfmt before test execution; formatting was corrected at head `a00907dd52c9715d70c1e6ec0781a92d09843a5e`. A new exact-head run was started; no passing result is asserted here.
+- PR #505 (operator-console stale task-match request race) remains an open draft; it is a UI concurrency fix and grants no execution authority.
+- Issues #90, #353 and #356 remain open: production authenticated host, principal-bound tenant DB transaction, and independently administered monotonic consent-audit anchor are not complete. Remote execution and Collective Defence remain disabled.
+
+### Verification and limits
+- Main-branch baseline workflows had previously passed, but each PR requires its own exact-head checks.
+- Branch and closed-PR listings were inspected only up to the first 100 results per endpoint; older branches and PRs were not exhaustively reconciled or deleted.
+- Dependabot alert API access, local Rust/Node execution, customer OIDC/PostgreSQL deployment, external anchor, OS key-store matrix and physical-device verification were unavailable in this cycle.
+- Keep implementation, CI verification, integration verification, device verification and release readiness as separate statuses. Neither product is release-ready.
