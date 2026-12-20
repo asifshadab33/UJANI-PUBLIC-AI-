@@ -344,8 +344,22 @@ mod ipc_origin_gate_tests {
     }
 
     #[test]
-    fn sensitive_command_classes_deny_untrusted_origins_before_handler_side_effects() {
+    fn every_registered_command_denies_untrusted_origins_before_handler_side_effects() {
         let cases = [
+            ("get_device_info", IpcCommandPolicy::ReadOnly),
+            ("get_capability_snapshot", IpcCommandPolicy::ReadOnly),
+            ("get_tool_catalogue", IpcCommandPolicy::ReadOnly),
+            ("plan_local_operation", IpcCommandPolicy::ReadOnly),
+            ("plan_task_workflow", IpcCommandPolicy::ReadOnly),
+            ("list_local_models", IpcCommandPolicy::ReadOnly),
+            ("evaluate_task_route", IpcCommandPolicy::ReadOnly),
+            ("get_ollama_status", IpcCommandPolicy::ReadOnly),
+            ("get_model_recommendation", IpcCommandPolicy::ReadOnly),
+            ("get_local_search_cache_settings", IpcCommandPolicy::ReadOnly),
+            ("get_local_clock", IpcCommandPolicy::ReadOnly),
+            ("get_task_history_settings", IpcCommandPolicy::ReadOnly),
+            ("verify_execution_receipt_ledger", IpcCommandPolicy::ReadOnly),
+            ("get_cloud_budget_status", IpcCommandPolicy::ReadOnly),
             ("list_recent_local_searches", IpcCommandPolicy::ScopedLocalRead),
             ("list_execution_receipts", IpcCommandPolicy::ScopedLocalRead),
             ("get_security_provider_status", IpcCommandPolicy::NativeConsent),
