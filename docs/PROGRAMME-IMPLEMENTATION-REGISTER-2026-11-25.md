@@ -59,3 +59,13 @@ This register is an execution aid, not a release claim. It records the next inde
 ## Current release decision
 
 **Not release-ready.** No release publication, signing claim, production sandbox claim or Worker/Partner remote execution is authorized by this register.
+
+
+## Evidence update — 20 December 2026
+
+- Current Public `main`: `e8aaa76ba2d7bdf355ff208ce5c5c29a22c0d4c0`.
+- PR #641 extends PR #640's current-main IPC denial matrix with all 14 registered read-only commands. The regression now attempts untrusted-window/origin dispatch for every command policy class and asserts zero handler side effects. Implementation commit `9b127338a96d5e82db1696eeb2d4b8f2c129c910`; exact-head workflows are pending.
+- PR #641 is a successor to #640, not an independent feature to merge alongside it. Keep #640 open until #641's exact-head CI and review complete; close the superseded PR only after verifying #641 covers its entire diff and checks.
+- Issue #120 remains open: the global origin gate and matrix do not prove command-specific consent freshness, filesystem scope, durable receipts, or every alternate invocation path.
+- Public model inventory v2 producer is already wired into Ollama status; do not duplicate it. Preserve the shared v2 schema and explicit local model choice. Real Ollama inference and device testing remain separate gates.
+- No local Rust/Node test run or physical-device verification is claimed.
