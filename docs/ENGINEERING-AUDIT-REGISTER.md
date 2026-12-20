@@ -1816,3 +1816,31 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 
 - Extended `scripts/check_native_command_security_map.py` and its tests to require the local-search picker waiter to be cancellation-aware and to require the PDF decoder to run through the registered task token plus the 30-second bounded cancellation/deadline wrapper.
 - These checks guard existing source behavior; they do not prove cancellation of an OS-level picker/decoder operation on installed devices.
+
+
+## Live engineering reconciliation — 20 December 2026
+
+This entry supersedes earlier Public main/PR snapshots where they conflict. It records verified GitHub state, not physical-device or release evidence.
+
+### Current baseline and completed integration
+- Public `main`: `e8aaa76ba2d7bdf355ff208ce5c5c29a22c0d4c0` (squash merge of PR #634).
+- PR #634 (`e59a4a06dacbcf2d790e84dc637eb748fc1c0688`) merged as `e8aaa76ba2d7bdf355ff208ce5c5c29a22c0d4c0`. It adds separate local capability decisions for document analysis, summarization and explicitly requested translation before receipt reservation/managed execution; strengthens source-order guards and receipt-classification validation; and adds cancellation acknowledgement wiring regressions.
+- PR #634 exact-head CI, CodeQL, SBOM, Android compatibility, IPC policy parity, installer-size audit and security-sensitive change watch passed. Unsigned preview installer workflow was skipped by policy. No local build or physical-device test is claimed.
+- Post-merge workflows on the new main SHA were started: CI run 50570830873 (queued), IPC parity 50570830950 (in progress), CodeQL 50570830893 (in progress), SBOM 50570830872 (in progress). These results are pending and must be checked on this exact main SHA.
+
+### Open PR reconciliation
+- #635 head `107468be790f20fef1c6d2233294572d97dc9552`: persisted model-selection preference validation; exact-head CI, CodeQL, SBOM and installer audit passed before the main update. Its base SHA is now behind current main; refresh/revalidate before merge.
+- #636 head `0e3214c639bab2b336fb62ffe4f6f9b47135e04d`: 38-command denial-before-dispatch matrix; exact-head CI, CodeQL, SBOM, Android, IPC parity and installer-size audit passed before the main update. Its base SHA is now behind current main; refresh/revalidate before merge.
+- #628, #627, #629 and #630 remain separate open work. Check overlap and exact current heads before selecting any next change; do not duplicate the cancellation, receipt-classification or contract-status work already covered by merged/current PRs.
+- Closed-unmerged #632 and #633 are not implementation evidence on main. Their unique guards/tests were selectively represented in #634; verify any residual diff before closing the related requirement.
+
+### P0 register
+- Issue #120 remains open. Global origin/window denial and the 38-command negative matrix are not equivalent to command-by-command capability/consent freshness, filesystem scope, alternate invocation coverage or complete durable receipts.
+- Next: refresh #636 onto current main and re-run exact-head checks; then continue the remaining command-specific authorization/receipt matrix and filesystem identity/TOCTOU work. Keep PDF isolation and model-download receipt gaps open.
+- Model selection preference validation is implemented on #635 but is not merged or release-verified. Local model selection must remain explicit; no catalogue claim may silently start or switch a model.
+- Public dependency migration issue #173 remains open. Its AES-GCM/rand/sysinfo major-version work must remain coordinated and locked; do not force incompatible dependency upgrades.
+
+### Verification boundary
+- Main workflows listed above are post-merge pending, not green.
+- Hosted PR checks do not establish real Ollama inference, installed Tauri IPC behavior, PDF OS isolation, Windows/macOS/Linux device installation, updater rollback, production signing or user acceptance.
+- Public remains not release-candidate ready; issue #120 and the filesystem/PDF/inference and platform release gates remain open.
