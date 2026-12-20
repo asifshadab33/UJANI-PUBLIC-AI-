@@ -7,6 +7,7 @@ from check_native_command_security_map import (
     missing_demo_command_guards,
     missing_file_metadata_guards,
     missing_document_ipc_preflight_guards,
+    missing_selected_document_operation_policy_guards,
     missing_history_receipt_guards,
     missing_history_listing_receipt_guards,
     missing_history_delete_input_guards,
@@ -21,6 +22,7 @@ from check_native_command_security_map import (
     missing_update_network_consent_guards,
     plugin_surface_mapping_errors,
     missing_pdf_decode_cancellation_guards,
+    missing_cancel_command_ack_guards,
     missing_local_search_picker_cancellation_guard,
     folder_import_snapshot_branch_errors,
     missing_local_state_mutation_receipt_guards,
@@ -1053,6 +1055,47 @@ class NativeCommandSecurityMapParserTests(unittest.TestCase):
             self.assertNotEqual(altered, source, f"test fixture did not remove {name} guard")
             self.assertEqual(missing_demo_command_guards(altered), [name])
 
+
+    def test_selected_document_authorizes_each_requested_operation_before_receipt_and_dispatch(self):
+        source = """
+        fn process_selected_document() {
+            require_local_operation(&snapshot, "file.analyze_text", &mode)?;
+            require_local_operation(&snapshot, "document.summarize", &mode)?;
+            if translation_language.is_some() {
+                require_local_operation(&snapshot, "translate.text", &mode)?;
+            }
+            let receipt = local_document_receipt_context();
+            run_managed_task_registered();
+        }
+        """
+        self.assertEqual(missing_selected_document_operation_policy_guards(source), [])
+
+        missing_analysis = source.replace(
+            '            require_local_operation(&snapshot, "file.analyze_text", &mode)?;\n',
+            "",
+            1,
+        )
+        self.assertTrue(missing_selected_document_operation_policy_guards(missing_analysis))
+
+        missing_translation = source.replace(
+            '                require_local_operation(&snapshot, "translate.text", &mode)?;\n',
+            "",
+            1,
+        )
+        self.assertTrue(missing_selected_document_operation_policy_guards(missing_translation))
+
+        late_translation = source.replace(
+            '            if translation_language.is_some() {\n'
+            '                require_local_operation(&snapshot, "translate.text", &mode)?;\n'
+            '            }\n'
+            '            let receipt = local_document_receipt_context();',
+            '            let receipt = local_document_receipt_context();\n'
+            '            if translation_language.is_some() {\n'
+            '                require_local_operation(&snapshot, "translate.text", &mode)?;\n'
+            '            }',
+        )
+        self.assertTrue(missing_selected_document_operation_policy_guards(late_translation))
+
     def test_selected_file_metadata_commands_must_use_the_core_validators(self):
         source = """
         fn analyze_text_file() {
@@ -1123,18 +1166,39 @@ class NativeCommandSecurityMapParserTests(unittest.TestCase):
         fn execute_document_workflow() {
             task_engine::validate_document_request(file_name, content, mode)?;
             register_active_task();
+            get_capability_snapshot_for_task();
+            require_local_operation();
+            dispatch_document_workflow_after_preflight();
         }
         fn process_selected_document() {
             task_engine::validate_document_request(file_name, content, mode)?;
             register_active_task();
             get_capability_snapshot_for_task();
+            require_local_operation();
+            run_managed_task_registered();
         }
         fn process_selected_pdf() {
             task_engine::validate_pdf_metadata(file_name, mode)?;
             validate_bounded_pdf_encoded_length(data_base64, MAX_PDF_UPLOAD_BYTES)?;
             register_active_task();
             get_capability_snapshot_for_task();
+            require_local_operation();
             decode_pdf_upload_off_thread();
+            run_managed_task_registered();
+        }
+        fn summarize_selected_text() {
+            task_engine::validate_summarize_input(file_name, content, mode)?;
+            register_active_task();
+            get_capability_snapshot_for_task();
+            require_local_operation();
+            run_managed_task_registered();
+        }
+        fn translate_text_local() {
+            task_engine::validate_translation_input(text, target_language, mode)?;
+            register_active_task();
+            get_capability_snapshot_for_task();
+            require_local_operation();
+            run_managed_task_registered();
         }
         """
         self.assertEqual(missing_document_ipc_preflight_guards(source), [])
@@ -1144,6 +1208,21 @@ class NativeCommandSecurityMapParserTests(unittest.TestCase):
         )
         self.assertEqual(
             missing_document_ipc_preflight_guards(late_pdf_check),
+            ["process_selected_pdf"],
+        )
+
+        missing_policy_gate = source.replace("            require_local_operation();\n", "", 1)
+        self.assertEqual(
+            missing_document_ipc_preflight_guards(missing_policy_gate),
+            ["execute_document_workflow"],
+        )
+
+        late_policy_gate = source.replace(
+            "            require_local_operation();\n            decode_pdf_upload_off_thread();",
+            "            decode_pdf_upload_off_thread();\n            require_local_operation();",
+        )
+        self.assertEqual(
+            missing_document_ipc_preflight_guards(late_policy_gate),
             ["process_selected_pdf"],
         )
 
@@ -1227,6 +1306,10 @@ class NativeCommandManifestEnumTests(unittest.TestCase):
         for classification in (
             "external_data_transfer",
             "task_control",
+            "local_model_execution",
+            "local_tool_execution",
+            "local_document_execution",
+            "local_image_execution",
             "selected_folder_read_and_local_execution",
         ):
             with self.subTest(classification=classification):
@@ -1692,6 +1775,35 @@ class UpdaterPluginConsentTests(unittest.TestCase):
         self.assertEqual(plugin_surface_mapping_errors(manifest), [])
         manifest["plugin_surfaces"]["updater"]["startup_network_check"] = True
         self.assertTrue(plugin_surface_mapping_errors(manifest))
+
+
+class NativeCancellationCommandWiringTests(unittest.TestCase):
+    SOURCE = """
+        fn cancel_active_task(app, control, task_id) -> Result<bool, String> {
+            let accepted = request_task_cancellation(&control, &task_id)?;
+            Ok(acknowledge_accepted_cancellation(accepted, || {
+                emit_task_progress(&app, &task_id, "cancel_requested", "Cancellation request accepted.", 0);
+            }))
+        }
+    """
+
+    def test_cancellation_acknowledgement_is_emitted_only_through_accepted_helper(self):
+        self.assertEqual(missing_cancel_command_ack_guards(self.SOURCE), [])
+
+    def test_handler_must_not_acknowledge_before_requesting_cancellation(self):
+        source = self.SOURCE.replace(
+            "let accepted = request_task_cancellation(&control, &task_id)?;\n            Ok(acknowledge_accepted_cancellation(accepted, || {",
+            "let accepted = true;\n            acknowledge_accepted_cancellation(accepted, || {\n                request_task_cancellation(&control, &task_id)?;",
+        )
+        self.assertTrue(missing_cancel_command_ack_guards(source))
+
+    def test_handler_must_not_emit_acknowledgement_outside_accepted_closure(self):
+        source = self.SOURCE.replace(
+            "acknowledge_accepted_cancellation(accepted, || {\n                emit_task_progress(&app, &task_id, \"cancel_requested\", \"Cancellation request accepted.\", 0);\n            })",
+            "emit_task_progress(&app, &task_id, \"cancel_requested\", \"Cancellation request accepted.\", 0);\n            acknowledge_accepted_cancellation(accepted, || {})",
+        )
+        self.assertTrue(missing_cancel_command_ack_guards(source))
+
 
 
 if __name__ == "__main__":

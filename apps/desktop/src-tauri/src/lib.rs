@@ -3381,7 +3381,14 @@ async fn process_selected_document(
     ensure_task_not_cancelled(&token)?;
     let snapshot = get_capability_snapshot_for_task(&token).await?;
     ensure_task_not_cancelled(&token)?;
+    // The pipeline performs analysis and summarization, and may translate only when
+    // the caller explicitly requested a target language. Authorize each operation
+    // independently before receipt reservation or managed execution.
+    require_local_operation(&snapshot, "file.analyze_text", &mode)?;
     require_local_operation(&snapshot, "document.summarize", &mode)?;
+    if translation_language.is_some() {
+        require_local_operation(&snapshot, "translate.text", &mode)?;
+    }
 
     let language = translation_language.as_deref().unwrap_or("");
     let receipt = local_document_receipt_context(

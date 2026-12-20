@@ -241,18 +241,39 @@ def missing_document_ipc_preflight_guards(source: str) -> list[str]:
         "execute_document_workflow": (
             "task_engine::validate_document_request",
             "register_active_task",
+            "get_capability_snapshot_for_task",
+            "require_local_operation",
+            "dispatch_document_workflow_after_preflight",
         ),
         "process_selected_document": (
             "task_engine::validate_document_request",
             "register_active_task",
             "get_capability_snapshot_for_task",
+            "require_local_operation",
+            "run_managed_task_registered",
         ),
         "process_selected_pdf": (
             "task_engine::validate_pdf_metadata",
             "validate_bounded_pdf_encoded_length",
             "register_active_task",
             "get_capability_snapshot_for_task",
+            "require_local_operation",
             "decode_pdf_upload_off_thread",
+            "run_managed_task_registered",
+        ),
+        "summarize_selected_text": (
+            "task_engine::validate_summarize_input",
+            "register_active_task",
+            "get_capability_snapshot_for_task",
+            "require_local_operation",
+            "run_managed_task_registered",
+        ),
+        "translate_text_local": (
+            "task_engine::validate_translation_input",
+            "register_active_task",
+            "get_capability_snapshot_for_task",
+            "require_local_operation",
+            "run_managed_task_registered",
         ),
     }
     missing = []
@@ -266,6 +287,27 @@ def missing_document_ipc_preflight_guards(source: str) -> list[str]:
         if any(position < 0 for position in positions) or positions != sorted(positions):
             missing.append(command)
     return missing
+
+
+def missing_selected_document_operation_policy_guards(source: str) -> list[str]:
+    """Require a separate local capability decision for every selected-document stage."""
+    try:
+        body = rust_function_body(source, "process_selected_document")
+    except ValueError:
+        return ["process_selected_document:handler-not-found"]
+
+    ordered_tokens = (
+        'require_local_operation(&snapshot, "file.analyze_text", &mode)?;',
+        'require_local_operation(&snapshot, "document.summarize", &mode)?;',
+        "if translation_language.is_some()",
+        'require_local_operation(&snapshot, "translate.text", &mode)?;',
+        "local_document_receipt_context(",
+        "run_managed_task_registered(",
+    )
+    positions = [body.find(token) for token in ordered_tokens]
+    if any(position < 0 for position in positions) or positions != sorted(positions):
+        return ["process_selected_document:each-requested-stage-must-be-authorized-before-receipt-and-dispatch"]
+    return []
 
 
 def missing_defender_status_guards(source: str, adapter_source: str) -> list[str]:
@@ -988,6 +1030,8 @@ def manifest_entry_errors(group_name: str, name: str, entry: dict) -> list[str]:
         "device_identity_mutation", "peer_authenticated_state_mutation",
         "peer_cryptographic_action", "peer_trust_mutation",
         "external_data_transfer", "task_control",
+        "local_model_execution", "local_tool_execution",
+        "local_document_execution", "local_image_execution",
         "selected_folder_read_and_local_execution",
     } and receipt == "none-read-only":
         errors.append(f"{group_name}:{name}: mutating command cannot be classified as read-only/no-receipt (including external-transfer and execution commands)")
@@ -1152,6 +1196,26 @@ def missing_local_search_picker_cancellation_guard(source: str) -> list[str]:
         return ["find_local_files:picker-await-must-be-cancellation-aware"]
     return []
 
+def missing_cancel_command_ack_guards(source: str) -> list[str]:
+    """Keep the native cancellation IPC handler wired to accepted-only acknowledgement."""
+    try:
+        body = rust_function_body(source, "cancel_active_task")
+    except ValueError:
+        return ["cancel_active_task:handler-not-found"]
+
+    request = body.find("request_task_cancellation")
+    acknowledge = body.find("acknowledge_accepted_cancellation")
+    closure = body.find("|| {", acknowledge) if acknowledge >= 0 else -1
+    emit = body.find("emit_task_progress", closure) if closure >= 0 else -1
+    if request < 0 or acknowledge < 0 or closure < 0 or emit < 0:
+        return ["cancel_active_task:missing-request-or-accepted-acknowledgement"]
+    if not request < acknowledge < closure < emit:
+        return ["cancel_active_task:request-must-precede-accepted-acknowledgement"]
+    if '"cancel_requested"' not in body or '"Cancellation request accepted."' not in body:
+        return ["cancel_active_task:accepted-cancellation-event-metadata-missing"]
+    return []
+
+
 def main() -> int:
     source = SOURCE.read_text(encoding="utf-8")
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
@@ -1238,6 +1302,10 @@ def main() -> int:
         "shared local policy gate",
     )
 
+    missing_cancel_guards = missing_cancel_command_ack_guards(source)
+    if missing_cancel_guards:
+        errors.extend("cancellation IPC: " + item for item in missing_cancel_guards)
+
     # Mock/demo commands must remain development-only at both UI and native IPC
     # boundaries; release builds must not silently substitute word-count output.
     missing_demo_guards = missing_demo_command_guards(source)
@@ -1304,6 +1372,10 @@ def main() -> int:
             "document IPC: input preflight must precede registration, capability discovery and decode in "
             + ", ".join(missing_document_preflight)
         )
+    missing_operation_policy = missing_selected_document_operation_policy_guards(source)
+    if missing_operation_policy:
+        errors.extend("document operation policy: " + item for item in missing_operation_policy)
+
     require_tokens(
         TASK_ENGINE,
         (
