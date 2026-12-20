@@ -1867,7 +1867,7 @@ This delta supersedes the earlier 20 December snapshot above where it conflicts.
 - Public and Enterprise remain independently usable/buildable; no breaking shared-contract change was made. No physical-device tests or local builds were performed in this cycle. Neither product is release-ready or above the human-testing gate.
 
 
-## Verification update — 20 December 2026, 19:00 UTC
+## Verification update — 20 December 2026, 16:05 UTC
 
 This is the latest exact-head reconciliation and supersedes the earlier pending workflow statements above.
 
