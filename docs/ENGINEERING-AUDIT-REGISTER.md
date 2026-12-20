@@ -1865,3 +1865,29 @@ This delta supersedes the earlier 20 December snapshot above where it conflicts.
 - Issue #542 remains open for RustSec/yanked dependency remediation. The dependency-alert endpoint was unavailable; do not describe the dependency graph as clean merely because permitted-warning audit workflows pass.
 - Issue #70 still requires installed-package PDF/navigation/freeze tests and physical-device/platform isolation evidence. PDF operations remain fail-closed on unverified platforms.
 - Public and Enterprise remain independently usable/buildable; no breaking shared-contract change was made. No physical-device tests or local builds were performed in this cycle. Neither product is release-ready or above the human-testing gate.
+
+
+## Verification update — 20 December 2026, 19:00 UTC
+
+This is the latest exact-head reconciliation and supersedes the earlier pending workflow statements above.
+
+### Live refs and completed work
+- Public `main`: `e8aaa76ba2d7bdf355ff208ce5c5c29a22c0d4c0`.
+- Enterprise `main`: `d2c663a194e3843cc6f2f2c4d2a88ca0158dab98`.
+- Earlier today, Public #634 merged as `e8aaa76ba2d7bdf355ff208ce5c5c29a22c0d4c0`; Enterprise #505 merged as `004a4f32cc2881174fd9d24d1f414f2fa428dc8a`; Enterprise #503 subsequently merged as `d2c663a194e3843cc6f2f2c4d2a88ca0158dab98`. #634 adds stage-specific local document policy checks before receipt reservation/managed execution and cancellation acknowledgement regressions. #505 fixes the operator-console stale-request race. #503 adds bounded, opt-in model-inventory v2 HTTP ingress; it is not a complete production inventory service.
+
+### Exact-head PR evidence
+- Public #640 head `7702de96943432c7a1f1c597ec1fccef4e9172c9`, based on current Public main, expands the trusted-window/origin denial-before-handler matrix to 38 registered non-read-only commands. Exact-head runs all completed successfully: CI `50642691666` (Windows, macOS and Ubuntu native tests, Rust core tests, lint, dependency audits, TypeScript build and workflow lint); CodeQL `50642691716`; SBOM `50642691710`; IPC policy parity `50642691690`; Android compatibility `50642691665`; security change watch `50642691650`; installer-size audit `50642691653`. Unsigned preview installers `50642691677` were skipped by policy, not passed. The PR remains draft and has no substantive review; CodeRabbit explicitly reports draft review was skipped. Do not merge until review is completed and the unchanged head remains green.
+- Enterprise #507 head `a7ac12de3a7080ae1404ee56cd757d11469b2d0e`, based on current Enterprise main, restricts device-prefixed telemetry headers to the two authentication fields and rejects unknown, duplicate or incomplete envelopes before service dispatch. Exact-head CI `50642802342`, HTTP adapter `50642802308`, CodeQL `50642802312`, Rust dependency audit `50642802370`, SBOM `50642802384`, and security change watch `50642802301` all passed. The PR remains draft and has no substantive review; CodeRabbit explicitly reports draft review was skipped. Do not merge until review is completed and the unchanged head remains green.
+- Current register PR #639 head is `4900886fe429a900c504757c3416d29ac50fc828`; its exact-head CI, CodeQL, SBOM, security watch and installer-size audit passed (runs `50642974767`, `50642974768`, `50642974836`, `50642974787`, `50642974769`). Installer generation was policy-skipped.
+- Older Public #636 overlaps the 38-command matrix and is not the current-main implementation branch. Preserve its branch; do not merge duplicate coverage. PR #635 remains open/unmerged; persisted model-selection preference validation must be rechecked on its current head before any merge.
+
+### Shared contract and model intelligence boundary
+- The task-contract v1 schema is byte-identical in both repositories (blob SHA `566a0d72babd58636a3ef40e55b5c44168776522`). The model/runtime inventory v2 schema is also byte-identical (blob SHA `6f1d5a6dd3b70a4b5e78203a20a67b71ed35a489`), as is the Public-local v2 conformance vector (blob SHA `4847287cc164b052f9be05cc0106ecbde5743846`). No wire-schema incompatibility was found; no protocol bump or third repository is justified.
+- Public remains a local-only producer using bounded OS and loopback Ollama observations. Its model capabilities, context and compatibility remain unknown unless evidence exists; inventory is not sent to Enterprise and does not select or install a model.
+- Enterprise has typed v2 parsing/preflight and the newly merged authenticated, bounded ingress adapter. That adapter verifies enrolled-device request authentication and owner opt-in, but explicitly leaves full schema validation, current organisation/admin authorisation, tenant/key/consent-generation rechecks, durable replay claim, atomic persistence and audit receipt to the hosting service. The operator inventory projection is therefore not proof of live durable fleet inventory. Prompts, files and private content must remain excluded.
+
+### Remaining gates
+- Public #120 remains open: command-specific consent/capability freshness, alternate invocation paths, filesystem scope/TOCTOU, complete durable receipts, PDF isolation and real Ollama cancellation/inference remain unproven. Issue #70 installed-package PDF/navigation/freeze evidence and issue #542 dependency remediation remain open. Public is not release-candidate ready.
+- Main push workflows on Public `e8aaa76...` passed: CI `50570830873`, CodeQL `50570830893`, IPC parity `50570830950`, SBOM `50570830872`. Exact PR checks do not establish installed-device or physical platform behaviour.
+- No local build, manual physical-device test, production signing, updater rollback, or release publication was performed. Keep external/manual validation distinct from hosted CI.
