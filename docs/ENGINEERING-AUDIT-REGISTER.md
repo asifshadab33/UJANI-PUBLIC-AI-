@@ -1844,3 +1844,24 @@ This entry supersedes earlier Public main/PR snapshots where they conflict. It r
 - Main workflows listed above are post-merge pending, not green.
 - Hosted PR checks do not establish real Ollama inference, installed Tauri IPC behavior, PDF OS isolation, Windows/macOS/Linux device installation, updater rollback, production signing or user acceptance.
 - Public remains not release-candidate ready; issue #120 and the filesystem/PDF/inference and platform release gates remain open.
+
+
+## Follow-up evidence — 20 December 2026, evening
+
+This delta supersedes the earlier 20 December snapshot above where it conflicts.
+
+### Current Public implementation
+- Public main remains `e8aaa76ba2d7bdf355ff208ce5c5c29a22c0d4c0`, including PR #634's per-stage local policy gates for document analysis, summarisation and explicitly requested translation before receipt reservation/managed execution.
+- PR #640 is the current-main successor for the sensitive-command denial-before-dispatch matrix. Head `7702de96943432c7a1f1c597ec1fccef4e9172c9`; it expands the negative matrix from 12 to 38 registered non-read-only commands. At last inspection Rust core tests, TypeScript build, frontend dependency audit, workflow lint, SBOM, IPC policy parity and security change watch passed. Native Windows/macOS/Linux tests, Rust lint/audit, Android compatibility, CodeQL and installer-size audit were still in progress. Unsigned preview installers were skipped by policy. No complete exact-head pass is claimed.
+- Older PR #636 is based on the previous main and overlaps the same 38-command test matrix. Keep its branch; reconcile it as superseded only after #640's exact-head checks finish.
+- PR #635 persisted model-selection preference validation remains open and unmerged; inspect current head and revalidate before integration.
+
+### Enterprise integration status
+- Enterprise PR #503 was merged as `d2c663a194e3843cc6f2f2c4d2a88ca0158dab98`, adding bounded, opt-in model/runtime inventory v2 HTTP ingress. It remains a transport adapter, not a production authenticated ingestion service.
+- Enterprise PR #507 is the current-main successor for telemetry authentication-header allowlisting; head `a7ac12de3a7080ae1404ee56cd757d11469b2d0e`. Its exact-head workflows were queued/in progress at last inspection; no pass is claimed.
+
+### Remaining P0/release blockers
+- Issue #120 remains open: global origin/window dispatch denial plus the expanded matrix does not establish command-specific consent, capability freshness, filesystem scope, alternate-path authorization or complete durable receipts.
+- Issue #542 remains open for RustSec/yanked dependency remediation. The dependency-alert endpoint was unavailable; do not describe the dependency graph as clean merely because permitted-warning audit workflows pass.
+- Issue #70 still requires installed-package PDF/navigation/freeze tests and physical-device/platform isolation evidence. PDF operations remain fail-closed on unverified platforms.
+- Public and Enterprise remain independently usable/buildable; no breaking shared-contract change was made. No physical-device tests or local builds were performed in this cycle. Neither product is release-ready or above the human-testing gate.
