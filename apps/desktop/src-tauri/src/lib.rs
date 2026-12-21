@@ -1703,6 +1703,7 @@ async fn pull_ollama_model(
         .unwrap_or_default().as_millis().max(started_at_unix_ms as u128)
         .min(u64::MAX as u128) as u64;
     let outcome_digest = sha256_hex(format!("UJANI-MODEL-DOWNLOAD-OUTCOME-V1:{outcome:?}").as_bytes());
+    let input_sha256 = receipt_context.finalized_input_sha256();
     let receipt = ExecutionReceipt {
         schema_version: 3,
         task_id: task_id.clone(),
@@ -1712,7 +1713,7 @@ async fn pull_ollama_model(
         adapter_version: env!("CARGO_PKG_VERSION").into(),
         model_id: Some(receipt_context.model_id),
         model_version: Some("unknown".into()),
-        input_sha256: receipt_context.finalized_input_sha256(),
+        input_sha256,
         output_sha256: outcome_digest,
         started_at_unix_ms,
         completed_at_unix_ms,
@@ -2792,6 +2793,7 @@ where
     } else {
         ReceiptExecutionLocation::LocalUnverified
     };
+    let input_sha256 = receipt_context.finalized_input_sha256();
     let receipt = ExecutionReceipt {
         schema_version: 3,
         task_id: task_id.clone(),
@@ -2801,7 +2803,7 @@ where
         adapter_version: env!("CARGO_PKG_VERSION").into(),
         model_id: Some(receipt_context.model_id),
         model_version: Some("unknown".into()),
-        input_sha256: receipt_context.finalized_input_sha256(),
+        input_sha256,
         output_sha256,
         started_at_unix_ms,
         completed_at_unix_ms,
