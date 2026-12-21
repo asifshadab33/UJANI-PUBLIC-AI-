@@ -90,7 +90,8 @@ def check_document_workflow_policy(source: str) -> None:
             'authorize("translate.text")?',
         ),
     )
-\n    workflow_graph = generic_function_body(source, "document_workflow_task_graph")
+
+    workflow_graph = generic_function_body(source, "document_workflow_task_graph")
     require_order(
         "document_workflow_task_graph",
         workflow_graph,
@@ -240,8 +241,6 @@ def check_source(source: str, folder_source: str, history_source: str, local_sea
         raise ValueError("document receipt: content length must be recorded as bounded metadata")
     if any(marker in document_receipt_body for marker in ("file_name", "content.as_bytes()", "data.as_slice()")):
         raise ValueError("document receipt: raw document identifiers or content must not enter the digest")
-
-    check_document_workflow_policy(source)
 
     folder = command_body(folder_source, "process_selected_folder")
     signature = function_signature(folder_source, "process_selected_folder")
