@@ -59,3 +59,16 @@ This register is an execution aid, not a release claim. It records the next inde
 ## Current release decision
 
 **Not release-ready.** No release publication, signing claim, production sandbox claim or Worker/Partner remote execution is authorized by this register.
+
+
+## Regression hardening — document workflow stage authorization — 21 December 2026
+
+- Current main baseline: `e8aaa76ba2d7bdf355ff208ce5c5c29a22c0d4c0`.
+- Source review found that `execute_document_workflow` called the shared local-operation gate only for `document.summarize`, while its fixed workflow also runs `file.analyze_text` and optionally `translate.text`. The sibling `process_selected_document` handler already checked each stage independently.
+- The workflow now requires all actually requested stage checks, in execution order, before task planning, receipt reservation or managed dispatch. A denial stops subsequent stage checks.
+- The task graph now includes `translate.text` only when a translation language was explicitly requested. This consolidates the intent of stale-base PR #629 with the missing per-stage policy enforcement rather than creating a competing workflow branch.
+- Added Rust regressions for exact stage order, early stop on denial, and translation-node inclusion only when requested.
+- Extended `scripts/check_native_ipc_sensitive_boundaries.py` to require the per-stage policy helper and conditional graph shape; added checker regressions for missing stage gates and late authorization.
+- Branch: `hardening/document-workflow-stage-policy-20261221`.
+- Source commit: `52d4cbb40dbb9d3ad6e10ac3d31de660e53b44f8`; source-order checker commits: `f5fa69505b5413a43f67ee20fadd3812d8f4b262`, `401d5a778b52147bcdbdc3cf0baa01a36831f693`; checker regression tests: `25c407df32ec1ed5a8b2fa90b21a7e4e483b77dd`.
+- No local Rust/Python test run is claimed. Exact-head hosted CI and independent review are required. This remains a narrow command-specific authorization correction; issue #120's full native-command capability/consent/scope/receipt audit remains open.
