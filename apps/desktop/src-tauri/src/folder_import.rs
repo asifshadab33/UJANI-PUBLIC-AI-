@@ -199,14 +199,12 @@ pub async fn process_selected_folder(
     } else {
         model.as_str()
     };
-    let receipt_fields = folder_import_receipt_fields(&mode, &model, &[], 0);
-    let receipt_field_refs: Vec<&[u8]> =
-        receipt_fields.iter().map(Vec::as_slice).collect();
     let receipt = crate::local_receipt_context(
         "folder.import",
         receipt_model,
-        &receipt_field_refs,
+        &[mode.as_bytes()],
     )?;
+    let task_receipt_context = receipt.clone();
 
     let picker_app = app.clone();
     let operation_token = task_token.clone();
@@ -301,6 +299,18 @@ pub async fn process_selected_folder(
             let skipped_file_count = collected.skipped_file_count;
             let skipped_file_names = collected.skipped_file_names;
             let total_bytes = files.iter().map(|file| file.size_bytes).sum();
+            let receipt_model = if operation_model.trim().is_empty() {
+                "analysis-only"
+            } else {
+                operation_model.as_str()
+            };
+            let receipt_fields = folder_import_receipt_fields(
+                &operation_mode,
+                receipt_model,
+                &files,
+                skipped_file_count,
+            );
+            task_receipt_context.append_input_fields(&receipt_fields);
             let mut results = Vec::with_capacity(files.len());
 
             for file in files {
