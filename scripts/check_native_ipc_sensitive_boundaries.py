@@ -90,8 +90,7 @@ def check_document_workflow_policy(source: str) -> None:
             'authorize("translate.text")?',
         ),
     )
-    
-    workflow_graph = generic_function_body(source, "document_workflow_task_graph")
+\n    workflow_graph = generic_function_body(source, "document_workflow_task_graph")
     require_order(
         "document_workflow_task_graph",
         workflow_graph,
@@ -125,6 +124,8 @@ def check_document_workflow_policy(source: str) -> None:
     
 
 def check_source(source: str, folder_source: str, history_source: str, local_search_source: str) -> None:
+    check_document_workflow_policy(source)
+
     picker = async_function_body(source, "await_selected_folder_picker")
     require_order(
         "await_selected_folder_picker",
