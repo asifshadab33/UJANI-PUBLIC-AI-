@@ -1901,3 +1901,10 @@ This is the latest exact-head reconciliation and supersedes the earlier pending 
 - Exact-head CI initially exposed a stale source-wiring checker expecting the removed direct summary-stage call. Updated `scripts/check_sensitive_command_receipts.py` to require the shared per-stage wrapper and conditional graph construction before planning; no runtime guard was removed.
 - Current PR #644 head: `9d1769ab42728015b16b8dad1d2b94e6c9b76bc5`, based on main `e8aaa76ba2d7bdf355ff208ce5c5c29a22c0d4c0`. The corrected exact-head workflows are running; the previous CI failure applies only to the prior head. No final pass is claimed.
 - PR #644 remains draft and unmerged. Issue #120 remains open for the complete command-specific authorization, capability freshness, consent, scope and receipt audit. No production or physical-device verification is claimed.
+
+
+
+## Dependency security update — 21 December 2026
+- Dependabot PR #638 updated the pinned GitHub CodeQL Action init/analyze references from `915412ff23e8b7659517e607487dbeae018f2934` (4.39.5) to `536ab0cf61cdc964bbc218ac93b5274e7c297b2c` (4.39.7), addressing the upstream GHSA described in the PR.
+- Exact PR head `5a9e2647e669ec0341b301a785b56aaef63194d5` passed Public CI, CodeQL, SBOM, installer-size audit and security-sensitive change watch; unsigned preview installer job was skipped by design. PR #638 was squash-merged with expected-head protection as `0d72567457c9bb86f7dc7485574ae75b049fd631`.
+- Post-merge push workflows were not yet returned for the merge SHA at the time of this update. PR-head results are not substituted for post-merge evidence.
