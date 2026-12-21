@@ -7,6 +7,7 @@ from check_native_command_security_map import (
     missing_demo_command_guards,
     missing_file_metadata_guards,
     missing_document_ipc_preflight_guards,
+    missing_document_workflow_stage_policy_guards,
     missing_selected_document_operation_policy_guards,
     missing_history_receipt_guards,
     missing_history_listing_receipt_guards,
@@ -1161,14 +1162,38 @@ class NativeCommandSecurityMapParserTests(unittest.TestCase):
         self.assertEqual(missing_history_receipt_guards(content_bearing_metadata), ["history_receipt_metadata"])
 
 
+
+    def test_document_workflow_policy_wrapper_delegates_each_stage_to_shared_local_policy(self):
+        source = """
+        fn require_document_workflow_operations() {
+            authorize_document_workflow_operations(|operation_id| {
+                require_local_operation(snapshot, operation_id, mode)
+            });
+        }
+        """
+        self.assertEqual(missing_document_workflow_stage_policy_guards(source), [])
+        missing_delegate = source.replace(
+            "require_local_operation(snapshot, operation_id, mode)",
+            "Ok(())",
+        )
+        self.assertEqual(
+            missing_document_workflow_stage_policy_guards(missing_delegate),
+            ["require_document_workflow_operations:must-authorize-each-stage-with-local-operation-policy"],
+        )
+
     def test_document_ipc_preflight_precedes_registration_runtime_and_decode(self):
         source = """
         fn execute_document_workflow() {
             task_engine::validate_document_request(file_name, content, mode)?;
             register_active_task();
             get_capability_snapshot_for_task();
-            require_local_operation();
+            require_document_workflow_operations();
             dispatch_document_workflow_after_preflight();
+        }
+        fn require_document_workflow_operations() {
+            authorize_document_workflow_operations(|operation_id| {
+                require_local_operation(snapshot, operation_id, mode)
+            });
         }
         fn process_selected_document() {
             task_engine::validate_document_request(file_name, content, mode)?;
@@ -1211,7 +1236,7 @@ class NativeCommandSecurityMapParserTests(unittest.TestCase):
             ["process_selected_pdf"],
         )
 
-        missing_policy_gate = source.replace("            require_local_operation();\n", "", 1)
+        missing_policy_gate = source.replace("            require_document_workflow_operations();\n", "", 1)
         self.assertEqual(
             missing_document_ipc_preflight_guards(missing_policy_gate),
             ["execute_document_workflow"],
