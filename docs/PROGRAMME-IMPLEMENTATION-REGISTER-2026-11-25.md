@@ -72,3 +72,5 @@ This register is an execution aid, not a release claim. It records the next inde
 - Branch: `hardening/document-workflow-stage-policy-20261221`.
 - Source commit: `52d4cbb40dbb9d3ad6e10ac3d31de660e53b44f8`; source-order checker commits: `f5fa69505b5413a43f67ee20fadd3812d8f4b262`, `401d5a778b52147bcdbdc3cf0baa01a36831f693`; checker regression tests: `25c407df32ec1ed5a8b2fa90b21a7e4e483b77dd`.
 - No local Rust/Python test run is claimed. Exact-head hosted CI and independent review are required. This remains a narrow command-specific authorization correction; issue #120's full native-command capability/consent/scope/receipt audit remains open.
+
+- Latest follow-up verification correction: the source-order guard is now invoked exactly once from the CI entry point, and the Python checker source has been corrected to use actual newline formatting. Latest checker commit: `759cd820fb00caceae031b24b2d8606ee5549fb1`. Exact-head hosted checks are pending; no local Rust/Python execution is claimed.
