@@ -242,7 +242,7 @@ def missing_document_ipc_preflight_guards(source: str) -> list[str]:
             "task_engine::validate_document_request",
             "register_active_task",
             "get_capability_snapshot_for_task",
-            "require_local_operation",
+            "require_document_workflow_operations",
             "dispatch_document_workflow_after_preflight",
         ),
         "process_selected_document": (
@@ -287,6 +287,23 @@ def missing_document_ipc_preflight_guards(source: str) -> list[str]:
         if any(position < 0 for position in positions) or positions != sorted(positions):
             missing.append(command)
     return missing
+
+
+def missing_document_workflow_stage_policy_guards(source: str) -> list[str]:
+    """Require the workflow stage wrapper to delegate every stage to the shared policy gate."""
+    try:
+        body = rust_function_body(source, "require_document_workflow_operations")
+    except ValueError:
+        return ["require_document_workflow_operations:handler-not-found"]
+
+    ordered_tokens = (
+        "authorize_document_workflow_operations(",
+        "require_local_operation(snapshot, operation_id, mode)",
+    )
+    positions = [body.find(token) for token in ordered_tokens]
+    if any(position < 0 for position in positions) or positions != sorted(positions):
+        return ["require_document_workflow_operations:must-authorize-each-stage-with-local-operation-policy"]
+    return []
 
 
 def missing_selected_document_operation_policy_guards(source: str) -> list[str]:
@@ -1375,6 +1392,9 @@ def main() -> int:
     missing_operation_policy = missing_selected_document_operation_policy_guards(source)
     if missing_operation_policy:
         errors.extend("document operation policy: " + item for item in missing_operation_policy)
+    missing_workflow_policy = missing_document_workflow_stage_policy_guards(source)
+    if missing_workflow_policy:
+        errors.extend("document workflow policy: " + item for item in missing_workflow_policy)
 
     require_tokens(
         TASK_ENGINE,

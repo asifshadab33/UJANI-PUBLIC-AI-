@@ -59,3 +59,23 @@ This register is an execution aid, not a release claim. It records the next inde
 ## Current release decision
 
 **Not release-ready.** No release publication, signing claim, production sandbox claim or Worker/Partner remote execution is authorized by this register.
+
+
+## Regression hardening — document workflow stage authorization — 21 December 2026
+
+- Current main baseline: `e8aaa76ba2d7bdf355ff208ce5c5c29a22c0d4c0`.
+- Source review found that `execute_document_workflow` called the shared local-operation gate only for `document.summarize`, while its fixed workflow also runs `file.analyze_text` and optionally `translate.text`. The sibling `process_selected_document` handler already checked each stage independently.
+- The workflow now requires all actually requested stage checks, in execution order, before task planning, receipt reservation or managed dispatch. A denial stops subsequent stage checks.
+- The task graph now includes `translate.text` only when a translation language was explicitly requested. This consolidates the intent of stale-base PR #629 with the missing per-stage policy enforcement rather than creating a competing workflow branch.
+- Added Rust regressions for exact stage order, early stop on denial, and translation-node inclusion only when requested.
+- Extended `scripts/check_native_ipc_sensitive_boundaries.py` to require the per-stage policy helper and conditional graph shape; added checker regressions for missing stage gates and late authorization.
+- Branch: `hardening/document-workflow-stage-policy-20261221`.
+- Source commit: `52d4cbb40dbb9d3ad6e10ac3d31de660e53b44f8`; source-order checker commits: `f5fa69505b5413a43f67ee20fadd3812d8f4b262`, `401d5a778b52147bcdbdc3cf0baa01a36831f693`; checker regression tests: `25c407df32ec1ed5a8b2fa90b21a7e4e483b77dd`.
+- No local Rust/Python test run is claimed. Exact-head hosted CI and independent review are required. This remains a narrow command-specific authorization correction; issue #120's full native-command capability/consent/scope/receipt audit remains open.
+
+- Latest follow-up verification correction: the source-order guard is now invoked exactly once from the CI entry point, and the Python checker source has been corrected to use actual newline formatting. Latest checker commit: `759cd820fb00caceae031b24b2d8606ee5549fb1`. Exact-head hosted checks are pending; no local Rust/Python execution is claimed.
+
+- CI follow-up: exact-head core validation exposed an outdated security-map expectation that `execute_document_workflow` call `require_local_operation` directly. The workflow now correctly uses the shared per-stage wrapper, so the security-map checker and its tests were updated to require that wrapper to delegate each stage to `require_local_operation`. This was a checker mismatch, not a runtime test failure; the latest checker and test commits are `adbb4433660acb0605909f9cb355f6bbf951b874` and `ea22b11303fa4b2558b573aad94bd39f3af80e1e`. The corrected exact-head CI must rerun before claiming green status.
+
+- Subsequent exact-head CI on the consolidated document-workflow branch identified one additional stale guard in `scripts/check_sensitive_command_receipts.py`: it still required the removed direct `document.summarize` call. Updated the policy marker and ordered-marker sequence to require `require_document_workflow_operations` and the conditional `document_workflow_task_graph` before planning. Checker correction commit: `a0473d42a94503c86fd7756552077474ebaff117`.
+- The correction commit has no associated workflow runs or combined status yet through the connected GitHub interface; prior failing CI belongs to the preceding exact SHA and cannot be reused. The branch is not verified until the corrected exact-head CI executes and passes.
