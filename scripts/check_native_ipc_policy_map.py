@@ -22,7 +22,7 @@ def policy_commands(source: str) -> tuple[set[str], set[str]]:
     start = source.find("fn ipc_command_policy(command: &str)")
     if start < 0:
         raise ValueError("ipc_command_policy function is missing")
-    boundary = re.search(r"\\n\\s*fn ipc_policy_allowed", source[start:])
+    boundary = re.search(r"\n\s*fn ipc_policy_allowed", source[start:])
     if boundary is None:
         raise ValueError("ipc_command_policy function boundary is missing")
     end = start + boundary.start()
