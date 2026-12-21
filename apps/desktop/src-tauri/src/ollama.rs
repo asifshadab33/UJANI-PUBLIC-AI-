@@ -665,10 +665,12 @@ fn validate_loopback_base_url(base_url: &str) -> Result<(), String> {
     // URL serialisation may bracket IPv6 literals; strip only those delimiters
     // before parsing the address so ::1 is treated as loopback consistently.
     let host_address = host.trim_start_matches('[').trim_end_matches(']');
-    let loopback = host.eq_ignore_ascii_case("localhost")
-        || host_address
-            .parse::<IpAddr>()
-            .is_ok_and(|address| address.is_loopback());
+    // Require a literal IP address. Accepting the hostname "localhost" would
+    // delegate the security decision to OS name resolution (for example, a
+    // modified hosts file), which could map it to a non-loopback destination.
+    let loopback = host_address
+        .parse::<IpAddr>()
+        .is_ok_and(|address| address.is_loopback());
     if !loopback {
         return Err("Ollama model downloads cannot target a non-loopback host.".into());
     }
@@ -1028,7 +1030,7 @@ mod tests {
     fn model_pull_transport_rejects_non_loopback_and_ambiguous_urls() {
         for allowed in [
             "http://127.0.0.1:11434",
-            "http://localhost:11434/",
+            "http://[::1]:11434/",
             "http://[::1]:11434",
         ] {
             assert!(validate_loopback_base_url(allowed).is_ok(), "rejected {allowed}");
@@ -1036,6 +1038,8 @@ mod tests {
 
         for rejected in [
             "https://127.0.0.1:11434",
+            "http://localhost:11434/",
+            "http://localhost.:11434/",
             "http://ollama.example.com:11434",
             "http://192.0.2.10:11434",
             "http://user@127.0.0.1:11434",
