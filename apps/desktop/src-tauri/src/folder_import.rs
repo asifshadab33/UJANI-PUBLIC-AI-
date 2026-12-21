@@ -579,6 +579,53 @@ mod tests {
         );
     }
     #[test]
+    fn folder_import_final_receipt_binds_operational_shape_without_private_content() {
+        let digest = |files: Vec<super::SelectedTextFile>, skipped: usize| {
+            let context =
+                crate::local_receipt_context("folder.import", "analysis-only", &[b"smart"])
+                    .expect("valid receipt context");
+            let fields =
+                super::folder_import_receipt_fields("smart", "analysis-only", &files, skipped);
+            context.append_input_fields(&fields);
+            context.finalized_input_sha256()
+        };
+        let file = |name: &str, content: &str, size_bytes| super::SelectedTextFile {
+            name: name.into(),
+            content: content.into(),
+            size_bytes,
+        };
+
+        let first = digest(vec![file("private-a.txt", "secret-a", 8)], 2);
+        let same_shape_private_data = digest(vec![file("private-b.txt", "secret-b", 8)], 2);
+        assert_eq!(first, same_shape_private_data);
+
+        let different_size = digest(vec![file("private-a.txt", "secret-a", 9)], 2);
+        let different_count = digest(
+            vec![file("private-a.txt", "secret-a", 8), file("private-c.txt", "secret-c", 8)],
+            2,
+        );
+        let different_skipped_count = digest(vec![file("private-a.txt", "secret-a", 8)], 3);
+        assert_ne!(first, different_size);
+        assert_ne!(first, different_count);
+        assert_ne!(first, different_skipped_count);
+    }
+
+    #[test]
+    fn production_folder_import_appends_shape_metadata_after_collection_before_processing() {
+        let source = include_str!("folder_import.rs");
+        let collected = source
+            .find("let files = collected.files")
+            .expect("folder import must collect selected files");
+        let append = source
+            .find("task_receipt_context.append_input_fields(&receipt_fields)")
+            .expect("folder import must append late-bound receipt metadata");
+        let processing = source
+            .find("for file in files")
+            .expect("folder import must process the collected files");
+        assert!(collected < append && append < processing);
+    }
+
+    #[test]
     fn analysis_only_folder_import_does_not_require_model_runtime() {
         assert!(!folder_import_needs_model_runtime(""));
         assert!(!folder_import_needs_model_runtime("   "));
