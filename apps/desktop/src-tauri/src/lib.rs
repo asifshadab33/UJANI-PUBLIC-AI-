@@ -833,6 +833,30 @@ pub(crate) fn require_local_operation(
     Ok(())
 }
 
+/// Check every fixed document-workflow stage before reserving a receipt or dispatching work.
+/// The injectable authorizer keeps the exact stage order directly regression-testable.
+fn authorize_document_workflow_operations(
+    translation_requested: bool,
+    mut authorize: impl FnMut(&str) -> Result<(), String>,
+) -> Result<(), String> {
+    authorize("file.analyze_text")?;
+    authorize("document.summarize")?;
+    if translation_requested {
+        authorize("translate.text")?;
+    }
+    Ok(())
+}
+
+fn require_document_workflow_operations(
+    snapshot: &CapabilitySnapshot,
+    mode: &str,
+    translation_requested: bool,
+) -> Result<(), String> {
+    authorize_document_workflow_operations(translation_requested, |operation_id| {
+        require_local_operation(snapshot, operation_id, mode)
+    })
+}
+
 
 #[cfg(test)]
 mod selected_folder_preflight_regressions {
@@ -1207,6 +1231,23 @@ mod document_workflow_input_tests {
 }
 
 
+/// Build only the operations the user actually requested. Translation is optional,
+/// so the returned plan must not advertise an unrequested stage or future dependency.
+fn document_workflow_task_graph(translation_requested: bool) -> TaskGraph {
+    let mut nodes = vec![
+        TaskNode { id: "analyse".into(), operation_id: "file.analyze_text".into(), depends_on: vec![] },
+        TaskNode { id: "summarise".into(), operation_id: "document.summarize".into(), depends_on: vec!["analyse".into()] },
+    ];
+    if translation_requested {
+        nodes.push(TaskNode {
+            id: "translate".into(),
+            operation_id: "translate.text".into(),
+            depends_on: vec!["summarise".into()],
+        });
+    }
+    TaskGraph { schema_version: 1, nodes }
+}
+
 /// Dispatch only after the fixed document workflow plan has been accepted.
 ///
 /// The closure is lazy by contract: rejected plans cannot start managed execution,
@@ -1320,13 +1361,9 @@ async fn execute_document_workflow(
  ensure_task_not_cancelled(&token)?;
  let snapshot = get_capability_snapshot_for_task(&token).await?;
  ensure_task_not_cancelled(&token)?;
- // Enforce the registered local operation policy before receipt reservation or dispatch.
- require_local_operation(&snapshot, "document.summarize", &mode)?;
- let graph = TaskGraph { schema_version: 1, nodes: vec![
-  TaskNode { id: "analyse".into(), operation_id: "file.analyze_text".into(), depends_on: vec![] },
-  TaskNode { id: "summarise".into(), operation_id: "document.summarize".into(), depends_on: vec!["analyse".into()] },
-  TaskNode { id: "translate".into(), operation_id: "translate.text".into(), depends_on: vec!["summarise".into()] },
- ] };
+ // Authorize every stage in the fixed workflow before receipt reservation or dispatch.
+ require_document_workflow_operations(&snapshot, &mode, translation_language.is_some())?;
+ let graph = document_workflow_task_graph(translation_language.is_some());
  let plan = plan_task_graph(&graph, &mode, snapshot.available_memory_mb, &snapshot.capabilities);
  // Re-check cancellation after planning and immediately before the lazy dispatch gate.
  ensure_task_not_cancelled(&token)?;
@@ -2860,6 +2897,68 @@ mod local_operation_policy_tests {
         let ready = snapshot(true, true);
         assert!(require_local_operation(&ready, "document.summarize", "worker").is_err());
         assert!(require_local_operation(&ready, "document.summarize", "partner").is_err());
+    }
+}
+
+#[cfg(test)]
+mod document_workflow_policy_regressions {
+    use super::{authorize_document_workflow_operations, document_workflow_task_graph};
+    use std::cell::RefCell;
+
+    #[test]
+    fn workflow_authorizes_only_the_requested_stages_in_execution_order() {
+        for (translation_requested, expected) in [
+            (false, vec!["file.analyze_text", "document.summarize"]),
+            (true, vec!["file.analyze_text", "document.summarize", "translate.text"]),
+        ] {
+            let observed = RefCell::new(Vec::new());
+            authorize_document_workflow_operations(translation_requested, |operation| {
+                observed.borrow_mut().push(operation.to_owned());
+                Ok(())
+            })
+            .expect("all requested stages should be checked");
+            assert_eq!(*observed.borrow(), expected);
+        }
+    }
+
+    #[test]
+    fn workflow_stops_before_dispatch_when_any_requested_stage_is_denied() {
+        let stages = ["file.analyze_text", "document.summarize", "translate.text"];
+        for (denied_index, denied_stage) in stages.iter().enumerate() {
+            let observed = RefCell::new(Vec::new());
+            let result = authorize_document_workflow_operations(true, |operation| {
+                observed.borrow_mut().push(operation.to_owned());
+                if operation == *denied_stage {
+                    Err(format!("denied {operation}"))
+                } else {
+                    Ok(())
+                }
+            });
+            assert_eq!(result, Err(format!("denied {denied_stage}")));
+            assert_eq!(
+                *observed.borrow(),
+                stages[..=denied_index]
+                    .iter()
+                    .map(|stage| (*stage).to_owned())
+                    .collect::<Vec<_>>(),
+                "later stages must not be authorized or dispatched after a denial"
+            );
+        }
+    }
+
+    #[test]
+    fn task_graph_contains_translation_only_when_requested() {
+        let summarize_only = document_workflow_task_graph(false);
+        assert_eq!(
+            summarize_only.nodes.iter().map(|node| node.operation_id.as_str()).collect::<Vec<_>>(),
+            vec!["file.analyze_text", "document.summarize"],
+        );
+        let with_translation = document_workflow_task_graph(true);
+        assert_eq!(
+            with_translation.nodes.iter().map(|node| node.operation_id.as_str()).collect::<Vec<_>>(),
+            vec!["file.analyze_text", "document.summarize", "translate.text"],
+        );
+        assert_eq!(with_translation.nodes[2].depends_on, vec!["summarise"]);
     }
 }
 
