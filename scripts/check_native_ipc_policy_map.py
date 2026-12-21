@@ -138,9 +138,10 @@ def policy_assignments(source: str) -> dict[str, str]:
     start = source.find("fn ipc_command_policy(command: &str)")
     if start < 0:
         raise ValueError("ipc_command_policy function is missing")
-    end = source.find("\nfn ipc_policy_allowed", start)
-    if end < 0:
+    boundary = re.search(r"\n\s*fn ipc_policy_allowed", source[start:])
+    if boundary is None:
         raise ValueError("ipc_command_policy function boundary is missing")
+    end = start + boundary.start()
     body = source[start:end]
     arm_pattern = re.compile(
         r'((?:"[A-Za-z0-9_]+"\s*\|\s*)*"[A-Za-z0-9_]+")'
