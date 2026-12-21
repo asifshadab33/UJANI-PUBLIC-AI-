@@ -3197,6 +3197,34 @@ mod local_receipt_context_tests {
         assert_ne!(first.input_sha256, different_model.input_sha256);
         assert_eq!(first.input_sha256.len(), 64);
     }
+
+    #[test]
+    fn late_bound_receipt_digest_preserves_legacy_hash_when_no_fields_are_added() {
+        let context = local_receipt_context(
+            "folder.import",
+            "analysis-only",
+            &[b"smart"],
+        )
+        .unwrap();
+
+        assert_eq!(context.finalized_input_sha256(), context.input_sha256);
+
+        let augmented = local_receipt_context(
+            "folder.import",
+            "analysis-only",
+            &[b"smart"],
+        )
+        .unwrap();
+        augmented.append_input_fields(&[
+            1_u64.to_be_bytes().to_vec(),
+            2_u64.to_be_bytes().to_vec(),
+            64_u64.to_be_bytes().to_vec(),
+        ]);
+        let finalized = augmented.finalized_input_sha256();
+
+        assert_ne!(finalized, augmented.input_sha256);
+        assert_eq!(finalized.len(), 64);
+    }
 }
 
 /// Interactive local chat with a cancellation token and an overall time budget.
