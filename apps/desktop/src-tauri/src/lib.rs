@@ -2801,7 +2801,7 @@ where
         adapter_version: env!("CARGO_PKG_VERSION").into(),
         model_id: Some(receipt_context.model_id),
         model_version: Some("unknown".into()),
-        input_sha256: receipt_context.input_sha256,
+        input_sha256: receipt_context.finalized_input_sha256(),
         output_sha256,
         started_at_unix_ms,
         completed_at_unix_ms,
