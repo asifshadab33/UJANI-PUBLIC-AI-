@@ -1893,3 +1893,11 @@ This is the latest exact-head reconciliation and supersedes the earlier pending 
 - No local build, manual physical-device test, production signing, updater rollback, or release publication was performed. Keep external/manual validation distinct from hosted CI.
 
 - Documentation drift note: Public and Enterprise `docs/INTEGRATION_CONTRACT_DRAFT.md` are not byte-identical (Public blob `998d162c60e2762ab3f4975ecfc6b8582eb9a578`; Enterprise blob `973811d4298d678b06b938d4c791032d9e6443f7`). They contain different historical/implementation-status prose and should not be treated as the normative wire definition. The shared v1 JSON schema and parser/vector checks remain the compatibility authority; align the prose in a dedicated documentation pass without overwriting product-specific status.
+
+
+
+## Regression evidence update — 21 December 2026
+- Public PR #644 fixes the document workflow so every requested stage (`file.analyze_text`, `document.summarize`, optional `translate.text`) is authorized before planning, receipt reservation and dispatch; denial short-circuits subsequent stages. Translation is included in the task graph only when explicitly requested.
+- Exact-head CI initially exposed a stale source-wiring checker expecting the removed direct summary-stage call. Updated `scripts/check_sensitive_command_receipts.py` to require the shared per-stage wrapper and conditional graph construction before planning; no runtime guard was removed.
+- Current PR #644 head: `9d1769ab42728015b16b8dad1d2b94e6c9b76bc5`, based on main `e8aaa76ba2d7bdf355ff208ce5c5c29a22c0d4c0`. The corrected exact-head workflows are running; the previous CI failure applies only to the prior head. No final pass is claimed.
+- PR #644 remains draft and unmerged. Issue #120 remains open for the complete command-specific authorization, capability freshness, consent, scope and receipt audit. No production or physical-device verification is claimed.
