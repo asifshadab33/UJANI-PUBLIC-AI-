@@ -59,3 +59,4 @@ This register is an execution aid, not a release claim. It records the next inde
 ## Current release decision
 
 **Not release-ready.** No release publication, signing claim, production sandbox claim or Worker/Partner remote execution is authorized by this register.
+- Follow-up source correction: `fb73b7c88f4ba539735ac51b6879c1ba4535e43a` computes the finalized digest before moving the model identifier into the receipt struct, avoiding a partial-move borrow error. This commit is part of the exact PR head and must be included in hosted verification.
