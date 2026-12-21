@@ -662,8 +662,13 @@ fn validate_loopback_base_url(base_url: &str) -> Result<(), String> {
     }
 
     let host = url.host_str().unwrap_or_default();
+    // URL serialisation may bracket IPv6 literals; strip only those delimiters
+    // before parsing the address so ::1 is treated as loopback consistently.
+    let host_address = host.trim_start_matches('[').trim_end_matches(']');
     let loopback = host.eq_ignore_ascii_case("localhost")
-        || host.parse::<IpAddr>().is_ok_and(|address| address.is_loopback());
+        || host_address
+            .parse::<IpAddr>()
+            .is_ok_and(|address| address.is_loopback());
     if !loopback {
         return Err("Ollama model downloads cannot target a non-loopback host.".into());
     }
