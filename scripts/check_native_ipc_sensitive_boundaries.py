@@ -78,6 +78,52 @@ def require_order(name: str, body: str, markers: tuple[str, ...]) -> None:
         cursor = position + len(marker)
 
 
+def check_document_workflow_policy(source: str) -> None:
+    workflow_authorizer = generic_function_body(source, "authorize_document_workflow_operations")
+    require_order(
+        "authorize_document_workflow_operations",
+        workflow_authorizer,
+        (
+            'authorize("file.analyze_text")?',
+            'authorize("document.summarize")?',
+            "if translation_requested",
+            'authorize("translate.text")?',
+        ),
+    )
+    
+    workflow_graph = generic_function_body(source, "document_workflow_task_graph")
+    require_order(
+        "document_workflow_task_graph",
+        workflow_graph,
+        (
+            '"file.analyze_text"',
+            '"document.summarize"',
+            "if translation_requested",
+            '"translate.text"',
+        ),
+    )
+    
+    document = command_body(source, "execute_document_workflow")
+    require_order(
+        "execute_document_workflow",
+        document,
+        (
+            "require_local_document_workflow_mode(&mode)?",
+            "task_engine::validate_document_request(",
+            "validate_document_workflow_content(",
+            "register_active_task(",
+            "get_capability_snapshot_for_task(",
+            "require_document_workflow_operations(&snapshot, &mode, translation_language.is_some())?",
+            "document_workflow_task_graph(translation_language.is_some())",
+            "plan_task_graph(",
+            "local_document_receipt_context(",
+            "run_managed_task_registered(",
+            "LocalTaskEngine::process_document(",
+        ),
+    )
+    
+    
+
 def check_source(source: str, folder_source: str, history_source: str, local_search_source: str) -> None:
     picker = async_function_body(source, "await_selected_folder_picker")
     require_order(
@@ -194,48 +240,7 @@ def check_source(source: str, folder_source: str, history_source: str, local_sea
     if any(marker in document_receipt_body for marker in ("file_name", "content.as_bytes()", "data.as_slice()")):
         raise ValueError("document receipt: raw document identifiers or content must not enter the digest")
 
-    workflow_authorizer = generic_function_body(source, "authorize_document_workflow_operations")
-    require_order(
-        "authorize_document_workflow_operations",
-        workflow_authorizer,
-        (
-            'authorize("file.analyze_text")?',
-            'authorize("document.summarize")?',
-            "if translation_requested",
-            'authorize("translate.text")?',
-        ),
-    )
-
-    workflow_graph = generic_function_body(source, "document_workflow_task_graph")
-    require_order(
-        "document_workflow_task_graph",
-        workflow_graph,
-        (
-            '"file.analyze_text"',
-            '"document.summarize"',
-            "if translation_requested",
-            '"translate.text"',
-        ),
-    )
-
-    document = command_body(source, "execute_document_workflow")
-    require_order(
-        "execute_document_workflow",
-        document,
-        (
-            "require_local_document_workflow_mode(&mode)?",
-            "task_engine::validate_document_request(",
-            "validate_document_workflow_content(",
-            "register_active_task(",
-            "get_capability_snapshot_for_task(",
-            "require_document_workflow_operations(&snapshot, &mode, translation_language.is_some())?",
-            "document_workflow_task_graph(translation_language.is_some())",
-            "plan_task_graph(",
-            "local_document_receipt_context(",
-            "run_managed_task_registered(",
-            "LocalTaskEngine::process_document(",
-        ),
-    )
+    check_document_workflow_policy(source)
 
     folder = command_body(folder_source, "process_selected_folder")
     signature = function_signature(folder_source, "process_selected_folder")
