@@ -142,7 +142,7 @@ def policy_assignments(source: str) -> dict[str, str]:
         raise ValueError("ipc_command_policy function boundary is missing")
     body = source[start:end]
     arm_pattern = re.compile(
-        r'((?:"[A-Za-z0-9_]+"\\s*\\|\\s*)*"[A-Za-z0-9_]+")'
+        r'((?:"[A-Za-z0-9_]+"\s*\|\s*)*"[A-Za-z0-9_]+")'
         r"\s*=>\s*(ReadOnly|ScopedLocalRead|LocalMutation|NativeConsent|ExternalTransfer|PeerPreview)",
         re.MULTILINE,
     )
