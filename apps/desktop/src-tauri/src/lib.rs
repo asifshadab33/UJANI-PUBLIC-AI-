@@ -1749,7 +1749,7 @@ async fn pull_ollama_model(
         adapter_version: env!("CARGO_PKG_VERSION").into(),
         model_id: Some(receipt_context.model_id),
         model_version: Some("unknown".into()),
-        input_sha256: receipt_context.input_sha256,
+        input_sha256: receipt_context.finalized_input_sha256(),
         output_sha256: outcome_digest,
         started_at_unix_ms,
         completed_at_unix_ms,
@@ -2599,11 +2599,44 @@ fn persist_receipt_or_warn(
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 struct LocalReceiptContext {
     operation_id: &'static str,
     model_id: String,
     input_sha256: String,
+    additional_input_fields: Arc<Mutex<Vec<Vec<u8>>>>,
+}
+
+impl LocalReceiptContext {
+    /// Append privacy-minimised metadata discovered after receipt capacity is
+    /// reserved but before the managed operation completes.
+    fn append_input_fields(&self, fields: &[Vec<u8>]) {
+        let mut additional = self
+            .additional_input_fields
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        additional.extend(fields.iter().cloned());
+    }
+
+    /// Preserve the original digest when no late-bound metadata was added.
+    fn finalized_input_sha256(&self) -> String {
+        let additional = self
+            .additional_input_fields
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if additional.is_empty() {
+            return self.input_sha256.clone();
+        }
+
+        let mut material = b"UJANI-LOCAL-TASK-INPUT-AUGMENT-V1".to_vec();
+        material.extend_from_slice(&(self.input_sha256.len() as u64).to_be_bytes());
+        material.extend_from_slice(self.input_sha256.as_bytes());
+        for field in additional.iter() {
+            material.extend_from_slice(&(field.len() as u64).to_be_bytes());
+            material.extend_from_slice(field);
+        }
+        sha256_hex(&material)
+    }
 }
 
 /// Hash a domain-separated, length-prefixed description of the exact user task
@@ -2628,6 +2661,7 @@ fn local_receipt_context(
         operation_id,
         model_id: model_id.to_string(),
         input_sha256: sha256_hex(&material),
+        additional_input_fields: Arc::new(Mutex::new(Vec::new())),
     })
 }
 
@@ -2804,7 +2838,7 @@ where
         adapter_version: env!("CARGO_PKG_VERSION").into(),
         model_id: Some(receipt_context.model_id),
         model_version: Some("unknown".into()),
-        input_sha256: receipt_context.input_sha256,
+        input_sha256: receipt_context.finalized_input_sha256(),
         output_sha256,
         started_at_unix_ms,
         completed_at_unix_ms,
