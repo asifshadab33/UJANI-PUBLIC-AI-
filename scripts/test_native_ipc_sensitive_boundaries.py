@@ -7,6 +7,7 @@ from check_native_ipc_sensitive_boundaries import (
     function_signature,
     generic_function_body,
     require_order,
+    check_document_workflow_policy,
 )
 
 
@@ -67,6 +68,67 @@ class FunctionBodyExtractionTests(unittest.TestCase):
         self.assertIn("panic!", body)
         self.assertNotIn("fake", body)
 
+
+
+class DocumentWorkflowPolicyTests(unittest.TestCase):
+    SOURCE = """
+        fn authorize_document_workflow_operations(translation_requested: bool, mut authorize: impl FnMut(&str) -> Result<(), String>) -> Result<(), String> {
+            authorize("file.analyze_text")?;
+            authorize("document.summarize")?;
+            if translation_requested {
+                authorize("translate.text")?;
+            }
+            Ok(())
+        }
+
+        fn document_workflow_task_graph(translation_requested: bool) -> TaskGraph {
+            let mut nodes = vec!["file.analyze_text", "document.summarize"];
+            if translation_requested {
+                nodes.push("translate.text");
+            }
+            TaskGraph { nodes }
+        }
+
+        async fn execute_document_workflow() {
+            require_local_document_workflow_mode(&mode)?;
+            task_engine::validate_document_request(&request)?;
+            validate_document_workflow_content(&content)?;
+            register_active_task(&control, &task_id)?;
+            get_capability_snapshot_for_task(&token).await?;
+            require_document_workflow_operations(&snapshot, &mode, translation_language.is_some())?;
+            document_workflow_task_graph(translation_language.is_some());
+            plan_task_graph(&graph);
+            local_document_receipt_context();
+            run_managed_task_registered();
+            LocalTaskEngine::process_document();
+        }
+    """
+
+    def test_each_requested_document_stage_has_a_policy_gate_before_planning(self):
+        check_document_workflow_policy(self.SOURCE)
+
+    def test_missing_analysis_gate_is_rejected(self):
+        source = self.SOURCE.replace('authorize("file.analyze_text")?;', "", 1)
+        with self.assertRaisesRegex(ValueError, "file.analyze_text"):
+            check_document_workflow_policy(source)
+
+    def test_missing_translation_gate_is_rejected(self):
+        source = self.SOURCE.replace('authorize("translate.text")?;', "", 1)
+        with self.assertRaisesRegex(ValueError, "translate.text"):
+            check_document_workflow_policy(source)
+
+    def test_handler_cannot_move_stage_authorization_after_plan(self):
+        source = self.SOURCE.replace(
+            'require_document_workflow_operations(&snapshot, &mode, translation_language.is_some())?;\n            document_workflow_task_graph',
+            'document_workflow_task_graph',
+            1,
+        ).replace(
+            'plan_task_graph(&graph);',
+            'plan_task_graph(&graph);\n            require_document_workflow_operations(&snapshot, &mode, translation_language.is_some())?;',
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "missing or out of order"):
+            check_document_workflow_policy(source)
 
 
 class RequireOrderTests(unittest.TestCase):
