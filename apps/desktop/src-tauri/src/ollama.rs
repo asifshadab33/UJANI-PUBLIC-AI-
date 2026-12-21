@@ -1,7 +1,7 @@
 //! Strictly local Ollama adapter. It contacts only the loopback address and never a cloud endpoint.
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::{collections::{HashMap, HashSet}, sync::OnceLock, time::Duration};
+use std::{collections::{HashMap, HashSet}, net::IpAddr, sync::OnceLock, time::Duration};
 use tokio::task::JoinSet;
 use tokio_util::sync::CancellationToken;
 
@@ -645,6 +645,31 @@ where
     pull_model_with_client(&client, BASE_URL, model, cancellation, on_progress).await
 }
 
+/// Reject any model-pull transport endpoint that is not an explicit local loopback URL.
+/// This keeps the test seam and future internal callers from turning the adapter into
+/// an arbitrary network client. Production still uses the fixed BASE_URL above.
+fn validate_loopback_base_url(base_url: &str) -> Result<(), String> {
+    let url = reqwest::Url::parse(base_url)
+        .map_err(|_| "Ollama model downloads require a valid loopback URL.".to_string())?;
+    if url.scheme() != "http"
+        || !url.username().is_empty()
+        || url.password().is_some()
+        || url.query().is_some()
+        || url.fragment().is_some()
+        || url.path() != "/"
+    {
+        return Err("Ollama model downloads are restricted to plain HTTP loopback endpoints.".into());
+    }
+
+    let host = url.host_str().unwrap_or_default();
+    let loopback = host.eq_ignore_ascii_case("localhost")
+        || host.parse::<IpAddr>().is_ok_and(|address| address.is_loopback());
+    if !loopback {
+        return Err("Ollama model downloads cannot target a non-loopback host.".into());
+    }
+    Ok(())
+}
+
 /// Internal transport seam for loopback-only production use and deterministic local HTTP tests.
 /// The production caller supplies BASE_URL; the endpoint is never accepted from IPC or UI input.
 async fn pull_model_with_client<F>(
@@ -660,6 +685,7 @@ where
     if !valid_pull_model(model) {
         return Err("Invalid Ollama model name.".into());
     }
+    validate_loopback_base_url(base_url)?;
     if cancellation.is_cancelled() {
         return Err("Model download cancelled by user.".into());
     }
@@ -991,6 +1017,30 @@ mod tests {
         ).unwrap();
         assert_eq!(progress.percent, 0);
         assert!(!progress.success);
+    }
+
+    #[test]
+    fn model_pull_transport_rejects_non_loopback_and_ambiguous_urls() {
+        for allowed in [
+            "http://127.0.0.1:11434",
+            "http://localhost:11434/",
+            "http://[::1]:11434",
+        ] {
+            assert!(validate_loopback_base_url(allowed).is_ok(), "rejected {allowed}");
+        }
+
+        for rejected in [
+            "https://127.0.0.1:11434",
+            "http://ollama.example.com:11434",
+            "http://192.0.2.10:11434",
+            "http://user@127.0.0.1:11434",
+            "http://127.0.0.1:11434/api/pull",
+            "http://127.0.0.1:11434/?target=remote",
+            "file:///tmp/ollama",
+            "not-a-url",
+        ] {
+            assert!(validate_loopback_base_url(rejected).is_err(), "accepted {rejected}");
+        }
     }
 
     #[test]
