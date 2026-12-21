@@ -2,6 +2,7 @@ export const MODEL_SELECTION_STORAGE_KEY = "ujani.public.model-selection.v2";
 export const LEGACY_MODEL_SELECTION_STORAGE_KEY = "ujani.public.model-selection.v1";
 
 const DEFAULT_PREFERENCE = Object.freeze({ mode: "manual", model: "" });
+const MAX_PREFERENCE_JSON_LENGTH = 4096;
 
 function browserStorage() {
   try {
@@ -14,21 +15,37 @@ function browserStorage() {
 function parsePreference(storage, key) {
   try {
     const raw = storage.getItem(key);
+    if (typeof raw !== "string" || raw.length > MAX_PREFERENCE_JSON_LENGTH) return null;
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
   }
 }
 
+function isValidModelIdentifier(value) {
+  return value.length > 0
+    && value.length <= 128
+    && !value.includes("..")
+    && [...value].every((character) => /[A-Za-z0-9._:/-]/.test(character));
+}
+
 function isValidPreference(value) {
-  return Boolean(
-    value
-      && typeof value === "object"
-      && !Array.isArray(value)
-      && (value.mode === "auto" || value.mode === "manual")
-      && typeof value.model === "string"
-      && value.model.length <= 128
-  );
+  if (
+    !value
+    || typeof value !== "object"
+    || Array.isArray(value)
+    || (value.mode !== "auto" && value.mode !== "manual")
+    || typeof value.model !== "string"
+  ) {
+    return false;
+  }
+
+  // Automatic mode never carries a stale manual identifier. Manual mode may
+  // remain empty on a fresh install, but any saved model must match the native
+  // Ollama identifier grammar before it can reach the inference adapter.
+  return value.mode === "auto"
+    ? value.model === ""
+    : value.model === "" || isValidModelIdentifier(value.model);
 }
 
 /**
