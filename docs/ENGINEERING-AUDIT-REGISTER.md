@@ -1828,7 +1828,7 @@ This entry records the latest live implementation heads checked during the curre
 
 ### Public PDF worker confinement — PR #647
 - Current draft branch: `hardening/pdf-worker-self-contained-network-deny-20261222`.
-- Exact head: `f19b32da8d728c41d75f941faafdcf20ff6cfea3`.
+- Worker confinement/test commit: `f19b32da8d728c41d75f941faafdcf20ff6cfea3`. The register update is committed separately on the same PR branch; check PR #647 for its current branch head before treating any workflow as exact-head evidence.
 - The Linux worker installs a self-contained seccomp deny boundary for network socket operations, process creation/namespace changes, path-based filesystem access and `io_uring`; the parent-side boundary remains defense in depth.
 - Added regression assertions for socket creation, socket-pair creation, `io_uring_setup` and child-process creation. The fork regression exits immediately if the deny policy unexpectedly permits a child, avoiding a persistent test subprocess.
 - Exact-head hosted CI, Android compatibility, SBOM, CodeQL and installer-size workflows were queued or in progress at the last check; security-sensitive change watch passed. Unsigned preview installer generation was skipped by policy. No exact-head all-green result is claimed.
