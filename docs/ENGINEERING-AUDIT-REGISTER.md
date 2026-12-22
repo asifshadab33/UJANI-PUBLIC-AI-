@@ -1816,3 +1816,37 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 
 - Extended `scripts/check_native_command_security_map.py` and its tests to require the local-search picker waiter to be cancellation-aware and to require the PDF decoder to run through the registered task token plus the 30-second bounded cancellation/deadline wrapper.
 - These checks guard existing source behavior; they do not prove cancellation of an OS-level picker/decoder operation on installed devices.
+
+## Cross-product engineering update — 22 December 2026
+
+This entry records the latest live implementation heads checked during the current cycle. It does not change release status or imply that pending checks passed.
+
+### Live main baselines
+- Public `main`: `b299ddd8c08b212b24a3b77c582835aecf2560eb`.
+- Enterprise `main`: `dc0e919310f84d51b5052e6b95c2ef6a5a8c2ddd`.
+- Both repositories' latest main-branch CI, CodeQL and SBOM workflows were reported successful in the current GitHub check. Enterprise's customer-hosted HTTP adapter and Rust dependency audit were also successful on its recorded main baseline. These are hosted checks, not end-to-end deployment or device evidence.
+
+### Public PDF worker confinement — PR #647
+- Current draft branch: `hardening/pdf-worker-self-contained-network-deny-20261222`.
+- Exact head: `f19b32da8d728c41d75f941faafdcf20ff6cfea3`.
+- The Linux worker installs a self-contained seccomp deny boundary for network socket operations, process creation/namespace changes, path-based filesystem access and `io_uring`; the parent-side boundary remains defense in depth.
+- Added regression assertions for socket creation, socket-pair creation, `io_uring_setup` and child-process creation. The fork regression exits immediately if the deny policy unexpectedly permits a child, avoiding a persistent test subprocess.
+- Exact-head hosted CI, Android compatibility, SBOM, CodeQL and installer-size workflows were queued or in progress at the last check; security-sensitive change watch passed. Unsigned preview installer generation was skipped by policy. No exact-head all-green result is claimed.
+- Scope is Linux worker confinement only. It does not establish Windows/macOS isolation or installed-device PDF behavior. Keep PR #647 draft and unmerged pending exact-head checks and review.
+
+### Enterprise telemetry HTTP envelope — PR #508
+- Current draft branch: `hardening/telemetry-header-reject-missing-signature-20261220`.
+- Exact head: `a087a9511e183be4f775ba093d09d8d4544a7bcb`.
+- The transport boundary allows only the device key-ID and signature headers, rejects unknown, duplicate, incomplete, empty, whitespace-only, non-ASCII and oversized authentication envelopes before trusted-service dispatch, and strips caller-supplied tenant/role/user hints.
+- Added an oversized-header negative regression requiring HTTP 400 and zero trusted-service calls. The prior tests cover missing and duplicate key-ID/signature values and unknown device-prefixed headers.
+- Exact-head workflows had started and were in progress at the last check; no passing result is claimed yet. The header checks are not cryptographic signature verification and do not establish device identity, tenant membership, replay protection, dual consent or durable audit.
+- Keep PR #508 draft and unmerged pending exact-head CI and review.
+
+### Other reconciled work and outstanding gates
+- Public PR #646 remains the selected-folder receipt-shape hardening candidate; it binds operational metadata without filenames, paths or document contents. Its branch and exact-head evidence must be assessed separately; do not duplicate its receipt changes.
+- Enterprise PR #512 remains the consent-checkpoint timeout hardening candidate. Its exact head `8d9e675e1d0de9d61e65ca089fd452aa4c96e4b7` had all six recorded workflows successful. This proves bounded coordinator behavior with test adapters, not production PostgreSQL pool rollback/reset semantics.
+- Public issue #120 remains open for complete command-level capability/consent enforcement, alternate invocation paths, filesystem scope and durable receipt coverage. Public's Linux PDF worker boundary does not close cross-platform isolation or installed-package reliability.
+- Enterprise issue #353 remains open: the production authenticated OIDC/HTTP service and tenant-bound PostgreSQL transaction composition are not established. Header syntax checks are not a substitute for cryptographic verification and authoritative tenant resolution.
+- The dependency-alert enumeration endpoint could not be retrieved through the current GitHub connection. Do not claim zero Dependabot alerts based on that limitation.
+- No local Rust build or test, customer OIDC/PostgreSQL deployment, production key-custody test, or physical-device test was performed in this cycle. No PR was merged and no remote execution/dispatch was enabled.
+- Public and Enterprise remain below the 7/10 human-testing gate and are not release-ready. Continue with exact-head CI review, remaining Public command/receipt workflow gaps, and Enterprise production identity/database composition when the required customer-hosted environment is available.
