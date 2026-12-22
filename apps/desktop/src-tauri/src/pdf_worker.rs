@@ -51,6 +51,15 @@ fn install_linux_filesystem_deny_filter() -> Result<(), ()> {
         _ => return Err(()),
     };
     let mut denied: Vec<libc::c_long> = vec![
+        // Keep the sidecar's network/process boundary self-contained as defense in depth.
+        // The parent installs the same restrictions before exec, but the worker must not
+        // become network-capable if it is ever launched through another supported path.
+        libc::SYS_socket, libc::SYS_socketpair, libc::SYS_connect, libc::SYS_bind,
+        libc::SYS_listen, libc::SYS_accept, libc::SYS_accept4,
+        libc::SYS_sendto, libc::SYS_recvfrom, libc::SYS_sendmsg, libc::SYS_recvmsg,
+        libc::SYS_sendmmsg, libc::SYS_recvmmsg, libc::SYS_getsockopt,
+        libc::SYS_setsockopt, libc::SYS_shutdown,
+        libc::SYS_clone, libc::SYS_clone3, libc::SYS_unshare, libc::SYS_setns,
         libc::SYS_openat, libc::SYS_openat2,
         libc::SYS_open_by_handle_at, libc::SYS_name_to_handle_at,
         libc::SYS_newfstatat, libc::SYS_statx, libc::SYS_readlinkat,
@@ -68,6 +77,7 @@ fn install_linux_filesystem_deny_filter() -> Result<(), ()> {
     ];
     #[cfg(target_arch = "x86_64")]
     denied.extend([
+        libc::SYS_fork, libc::SYS_vfork,
         libc::SYS_open, libc::SYS_creat, libc::SYS_stat,
         libc::SYS_lstat, libc::SYS_access, libc::SYS_readlink,
         libc::SYS_getdents,
@@ -304,6 +314,10 @@ mod tests {
             let error = std::fs::File::open("/etc/passwd")
                 .expect_err("path-based reads must be denied");
             assert_eq!(error.raw_os_error(), Some(libc::EPERM));
+
+            let socket_result = unsafe { libc::socket(libc::AF_INET, libc::SOCK_STREAM, 0) };
+            assert_eq!(socket_result, -1, "worker network sockets must be denied");
+            assert_eq!(std::io::Error::last_os_error().raw_os_error(), Some(libc::EPERM));
 
             #[cfg(target_arch = "x86_64")]
             {
