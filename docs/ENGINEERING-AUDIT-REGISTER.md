@@ -1834,13 +1834,13 @@ This entry records the latest live implementation heads checked during the curre
 - Exact-head hosted CI, Android compatibility, SBOM, CodeQL and installer-size workflows were queued or in progress at the last check; security-sensitive change watch passed. Unsigned preview installer generation was skipped by policy. No exact-head all-green result is claimed.
 - Scope is Linux worker confinement only. It does not establish Windows/macOS isolation or installed-device PDF behavior. Keep PR #647 draft and unmerged pending exact-head checks and review.
 
-### Enterprise telemetry HTTP envelope — PR #508
-- Current draft branch: `hardening/telemetry-header-reject-missing-signature-20261220`.
-- Exact head: `a087a9511e183be4f775ba093d09d8d4544a7bcb`.
-- The transport boundary allows only the device key-ID and signature headers, rejects unknown, duplicate, incomplete, empty, whitespace-only, non-ASCII and oversized authentication envelopes before trusted-service dispatch, and strips caller-supplied tenant/role/user hints.
-- Added an oversized-header negative regression requiring HTTP 400 and zero trusted-service calls. The prior tests cover missing and duplicate key-ID/signature values and unknown device-prefixed headers.
-- Exact-head workflows had started and were in progress at the last check; no passing result is claimed yet. The header checks are not cryptographic signature verification and do not establish device identity, tenant membership, replay protection, dual consent or durable audit.
-- Keep PR #508 draft and unmerged pending exact-head CI and review.
+### Enterprise telemetry HTTP envelope — PR #513
+- Current-main successor branch: `hardening/telemetry-auth-envelope-current-main-20261222`.
+- Exact PR head: `ce92351ea1189c9ad408c8fb65ed48a046ddd7a2`, based on Enterprise main `dc0e919310f84d51b5052e6b95c2ef6a5a8c2ddd`.
+- The transport boundary allows only the device key-ID and signature headers, rejects unknown, duplicate, incomplete, empty, whitespace-only, non-ASCII and oversized authentication envelopes before trusted-service dispatch/body buffering, and strips caller-supplied tenant/role/user hints.
+- Added an oversized-header regression requiring HTTP 400 and zero trusted-service calls. Existing regressions cover missing/duplicate/unknown/malformed fields.
+- No exact-head workflow run was visible at the last check; do not claim CI or tests passed. The predecessor PR #508 was closed unmerged as superseded after the current-main successor was created. Its branch is preserved.
+- Header validation is not cryptographic signature verification and does not establish device identity, tenant membership, replay protection, dual consent or durable audit. Keep PR #513 draft and unmerged pending exact-head CI and review.
 
 ### Other reconciled work and outstanding gates
 - Public PR #646 remains the selected-folder receipt-shape hardening candidate; it binds operational metadata without filenames, paths or document contents. Its branch and exact-head evidence must be assessed separately; do not duplicate its receipt changes.
