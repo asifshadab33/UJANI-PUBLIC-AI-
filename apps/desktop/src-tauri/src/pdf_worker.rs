@@ -319,6 +319,39 @@ mod tests {
             assert_eq!(socket_result, -1, "worker network sockets must be denied");
             assert_eq!(std::io::Error::last_os_error().raw_os_error(), Some(libc::EPERM));
 
+            let mut socket_pair = [-1; 2];
+            let socket_pair_result = unsafe {
+                libc::socketpair(
+                    libc::AF_UNIX,
+                    libc::SOCK_STREAM,
+                    0,
+                    socket_pair.as_mut_ptr(),
+                )
+            };
+            assert_eq!(
+                socket_pair_result,
+                -1,
+                "worker socket-pair creation must be denied",
+            );
+            assert_eq!(std::io::Error::last_os_error().raw_os_error(), Some(libc::EPERM));
+
+            // io_uring operations are submitted through io_uring_enter rather
+            // than re-entering seccomp for each operation. Deny setup itself so
+            // the worker cannot use io_uring as an alternate network syscall path.
+            let io_uring_result = unsafe {
+                libc::syscall(
+                    libc::SYS_io_uring_setup,
+                    1u32,
+                    std::ptr::null_mut::<libc::c_void>(),
+                )
+            };
+            assert_eq!(
+                io_uring_result,
+                -1,
+                "worker io_uring setup must be denied",
+            );
+            assert_eq!(std::io::Error::last_os_error().raw_os_error(), Some(libc::EPERM));
+
             #[cfg(target_arch = "x86_64")]
             {
                 let target = CString::new(
