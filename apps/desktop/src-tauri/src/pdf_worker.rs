@@ -352,6 +352,16 @@ mod tests {
             );
             assert_eq!(std::io::Error::last_os_error().raw_os_error(), Some(libc::EPERM));
 
+            // The worker must not create child processes after confinement.
+            // If the policy regresses, the child exits immediately so the
+            // regression test cannot leave a parser subprocess running.
+            let fork_result = unsafe { libc::fork() };
+            if fork_result == 0 {
+                unsafe { libc::_exit(0) };
+            }
+            assert_eq!(fork_result, -1, "worker process creation must be denied");
+            assert_eq!(std::io::Error::last_os_error().raw_os_error(), Some(libc::EPERM));
+
             #[cfg(target_arch = "x86_64")]
             {
                 let target = CString::new(
