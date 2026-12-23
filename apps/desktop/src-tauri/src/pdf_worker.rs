@@ -379,6 +379,25 @@ mod tests {
 
             #[cfg(target_arch = "x86_64")]
             {
+                // Deny the legacy clone syscall as well as fork/clone3. Invalid
+                // arguments ensure a missing filter returns a kernel argument
+                // error rather than creating a child process.
+                let clone_result = unsafe {
+                    libc::syscall(
+                        libc::SYS_clone,
+                        0usize,
+                        std::ptr::null::<libc::c_void>(),
+                        std::ptr::null_mut::<libc::c_int>(),
+                        std::ptr::null_mut::<libc::c_int>(),
+                        0usize,
+                    )
+                };
+                assert_eq!(clone_result, -1, "worker clone must be denied");
+                assert_eq!(
+                    std::io::Error::last_os_error().raw_os_error(),
+                    Some(libc::EPERM)
+                );
+
                 let target = CString::new(
                     std::env::var(MUTATION_TARGET).expect("disposable target path"),
                 ).expect("target path contains no NUL");
