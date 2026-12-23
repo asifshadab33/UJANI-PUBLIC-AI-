@@ -362,6 +362,21 @@ mod tests {
             assert_eq!(fork_result, -1, "worker process creation must be denied");
             assert_eq!(std::io::Error::last_os_error().raw_os_error(), Some(libc::EPERM));
 
+            // Namespace-changing syscalls must remain denied independently of
+            // privilege checks. Invalid arguments distinguish seccomp EPERM
+            // from the EBADF/EFAULT results the kernel would otherwise return.
+            let setns_result = unsafe { libc::syscall(libc::SYS_setns, -1i32, 0u32) };
+            assert_eq!(setns_result, -1, "worker setns must be denied");
+            assert_eq!(std::io::Error::last_os_error().raw_os_error(), Some(libc::EPERM));
+
+            // clone3 must not provide a process-creation path around clone/fork.
+            // A null argument would produce EFAULT if the syscall reached the kernel.
+            let clone3_result = unsafe {
+                libc::syscall(libc::SYS_clone3, std::ptr::null::<libc::c_void>(), 0usize)
+            };
+            assert_eq!(clone3_result, -1, "worker clone3 must be denied");
+            assert_eq!(std::io::Error::last_os_error().raw_os_error(), Some(libc::EPERM));
+
             #[cfg(target_arch = "x86_64")]
             {
                 let target = CString::new(
