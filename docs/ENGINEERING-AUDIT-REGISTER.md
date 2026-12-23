@@ -1852,3 +1852,32 @@ This entry records the latest live implementation heads checked during the curre
 - Public and Enterprise remain below the 7/10 human-testing gate and are not release-ready. Continue with exact-head CI review, remaining Public command/receipt workflow gaps, and Enterprise production identity/database composition when the required customer-hosted environment is available.
 
 - Follow-up regression commit `b8b38d88e381223f8fe0fe943b4b04e6428d12d9` adds explicit Linux worker-filter assertions for `setns` and `clone3`. Invalid syscall arguments distinguish seccomp `EPERM` from the normal kernel argument errors. This extends coverage of namespace and process-creation restrictions; exact-head CI must re-run before any merge decision.
+
+
+## Cross-product reconciliation — 23 December 2026 (follow-up)
+
+This entry supersedes earlier pending-check notes for the Public PDF worker PR and records the Enterprise successor work. It does not change either product's release status.
+
+### Public AI — PDF worker self-contained Linux deny boundary
+- PR [#647](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/647) is open and ready for review; exact head `d17545af26e42c5819e12b7c60dce1262080a1a4`, base `b299ddd8c08b212b24a3b77c582835aecf2560eb`.
+- Exact-head hosted checks passed: UJANI CI, installer-size audit, security-change watch, SBOM, Android native compatibility and CodeQL. Unsigned preview installers were skipped by workflow policy.
+- The CodeRabbit integration does not automatically review this repository (fewer than 10 stars); a manual review was requested. No independent review result is yet recorded.
+- The change remains Linux-only. Windows/macOS PDF worker isolation and installed-package/device verification remain open. This PR is not merged.
+
+### Enterprise AI — current-main telemetry envelope successor
+- Enterprise main at inspection: `a3ebb1b12829f3f0229bf5201ecfbcfb175764f1`.
+- PR [#521](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/pull/521) ports the bounded device-auth header allowlist and denial-before-dispatch tests from stale-base PR #513 onto current main.
+- Exact head: `ce1efced92bf2fe523b77fddb52bb406bc2d45c2`; base: `a3ebb1b12829f3f0229bf5201ecfbcfb175764f1`.
+- The boundary permits only device key-ID and signature headers, rejects malformed/unknown/duplicate/incomplete envelopes, and strips caller-provided tenant/role/user hints. This is transport envelope validation only; cryptographic device authentication and authoritative tenant resolution remain service responsibilities.
+- Six exact-head workflows are running; security-change watch passed. No merge or production-service claim is made.
+- Stale-base PR #513 was closed unmerged; its branch was retained.
+
+### Enterprise AI — lease revocation regression
+- PR #520 remains open/draft at `ad1d4927b59f301cc083b7997dd69072df16daa8`, based on current main `a3ebb1b12829f3f0229bf5201ecfbcfb175764f1`.
+- It proves a revoked device cannot renew and that active jobs, reserved CPU/memory and reservation revision remain unchanged.
+- Exact-head CI is still running; SBOM and security-change watch passed at last inspection.
+
+### Release and dependency evidence
+- Neither product is release-ready. No physical-device tests or customer-hosted production identity/database deployment were performed.
+- Dependency alert enumeration remains unavailable through the current GitHub connector; do not infer zero alerts.
+- Remote execution and worker dispatch remain disabled.
