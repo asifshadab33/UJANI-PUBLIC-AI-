@@ -1562,6 +1562,31 @@ mod selected_root_open_boundary_tests {
 
     #[cfg(windows)]
     #[test]
+    fn opened_file_handle_denies_rename_until_closed() {
+        let parent = temp_root("file-rename-share");
+        let selected = parent.join("selected");
+        fs::create_dir_all(&selected).unwrap();
+        let path = selected.join("data.txt");
+        let renamed = selected.join("renamed.txt");
+        fs::write(&path, b"handle-pinned data").unwrap();
+
+        let root = fs::canonicalize(&selected).unwrap();
+        let opened = open_regular_file_under_root(&root, &path)
+            .expect("selected regular file should open beneath its pinned root");
+
+        assert!(
+            fs::rename(&path, &renamed).is_err(),
+            "an open read handle must deny delete/rename sharing while its identity is in use"
+        );
+
+        drop(opened);
+        fs::rename(&path, &renamed)
+            .expect("rename should succeed after the no-delete-share handle is closed");
+        fs::remove_dir_all(parent).unwrap();
+    }
+
+    #[cfg(windows)]
+    #[test]
     fn rejects_unc_device_and_drive_relative_roots_before_opening() {
         use super::windows_handle::open_directory_path_no_reparse;
 
