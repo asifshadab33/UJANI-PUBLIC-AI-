@@ -133,6 +133,11 @@ fn scan_large_files(
             format!("Cannot scan selected folder: {error}")
         }
     })?;
+    // Do not materialize a successful metadata preview if cancellation arrives
+    // immediately after the shared walker's final cancellation checkpoint.
+    if token.is_cancelled() {
+        return Err("Large-file scan cancelled by user.".into());
+    }
 
     let root_name = walked.root.file_name()
         .map(|name| name.to_string_lossy().into_owned())
@@ -169,6 +174,19 @@ mod tests {
     fn temp_dir(label: &str) -> PathBuf {
         let unique = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
         std::env::temp_dir().join(format!("ujani-{label}-{unique}"))
+    }
+
+    #[test]
+    fn cancelled_large_file_scan_returns_no_preview() {
+        let root = temp_dir("large-files-cancelled");
+        fs::create_dir_all(&root).unwrap();
+        fs::write(root.join("visible.bin"), vec![1u8; 64]).unwrap();
+        let cancellation = CancellationToken::new();
+        cancellation.cancel();
+
+        let result = scan_large_files(&root, 1, &cancellation);
+        assert_eq!(result.unwrap_err(), "Large-file scan cancelled by user.");
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
