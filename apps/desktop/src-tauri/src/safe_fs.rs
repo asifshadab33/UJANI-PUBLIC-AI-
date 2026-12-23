@@ -1571,7 +1571,7 @@ mod selected_root_open_boundary_tests {
         fs::write(&path, b"handle-pinned data").unwrap();
 
         let root = fs::canonicalize(&selected).unwrap();
-        let opened = open_regular_file_under_root(&root, &path)
+        let opened = open_regular_file_under_root(&root, &root.join("data.txt"))
             .expect("selected regular file should open beneath its pinned root");
 
         assert!(
