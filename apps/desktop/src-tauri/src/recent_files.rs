@@ -132,6 +132,12 @@ fn scan_recent_files(folder: &Path, cutoff_unix_ms: u64, token: &CancellationTok
             format!("Cannot scan selected folder: {error}")
         }
     })?;
+    // Cancellation may arrive after the shared walker performs its final check
+    // but before this scanner materializes and returns the result. Do not publish
+    // a completed preview when the user has already cancelled the operation.
+    if token.is_cancelled() {
+        return Err("Recent-file scan cancelled by user.".into());
+    }
     let root_name = walked.root.file_name().map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_else(|| "Selected folder".into());
     let mut recent_files = walked.files.into_iter()
@@ -246,6 +252,19 @@ mod tests {
                 && post_selection_cancel_check < scan,
             "recent-file IPC must validate input, register and observe cancellation, authorize its exact selected-folder operation, obtain native selection, and only then scan",
         );
+    }
+
+    #[test]
+    fn cancelled_recent_file_scan_returns_no_preview() {
+        let root = temp_dir("recent-files-cancelled");
+        fs::create_dir_all(&root).unwrap();
+        fs::write(root.join("visible.txt"), b"metadata-only").unwrap();
+        let cancellation = CancellationToken::new();
+        cancellation.cancel();
+
+        let result = scan_recent_files(&root, 0, &cancellation);
+        assert_eq!(result.unwrap_err(), "Recent-file scan cancelled by user.");
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
