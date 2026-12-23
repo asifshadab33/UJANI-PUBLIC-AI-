@@ -79,3 +79,13 @@ This register is an execution aid, not a release claim. It records the next inde
 
 - Subsequent exact-head CI on the consolidated document-workflow branch identified one additional stale guard in `scripts/check_sensitive_command_receipts.py`: it still required the removed direct `document.summarize` call. Updated the policy marker and ordered-marker sequence to require `require_document_workflow_operations` and the conditional `document_workflow_task_graph` before planning. Checker correction commit: `a0473d42a94503c86fd7756552077474ebaff117`.
 - The correction commit has no associated workflow runs or combined status yet through the connected GitHub interface; prior failing CI belongs to the preceding exact SHA and cannot be reused. The branch is not verified until the corrected exact-head CI executes and passes.
+
+
+## Cross-product engineering update — 23 December 2026
+
+- Current Public `main` baseline for this successor: `b299ddd8c08b212b24a3b77c582835aecf2560eb`.
+- Earlier draft PR #641 was based on `e8aaa76ba2d7bdf355ff208ce5c5c29a22c0d4c0`, four commits behind and diverged from current `main`; its exact-head checks are not transferable to this successor.
+- This current-main change expands the untrusted-window/origin denial-before-dispatch regression to every command registered in the current default and peer-preview invoke handlers.
+- CI now checks that the explicit denial matrix has no missing, duplicate, unregistered or misclassified commands, and runs parser regression tests.
+- This remains an origin-denial regression, not proof of command-specific capability freshness, consent, filesystem scope, durable receipt integrity or alternate native invocation paths. Issue #120 remains open.
+- No local Rust/Python test execution or device verification is claimed; exact-head hosted checks and independent review are required.
