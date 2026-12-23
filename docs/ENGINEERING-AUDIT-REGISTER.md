@@ -1850,3 +1850,5 @@ This entry records the latest live implementation heads checked during the curre
 - The dependency-alert enumeration endpoint could not be retrieved through the current GitHub connection. Do not claim zero Dependabot alerts based on that limitation.
 - No local Rust build or test, customer OIDC/PostgreSQL deployment, production key-custody test, or physical-device test was performed in this cycle. No PR was merged and no remote execution/dispatch was enabled.
 - Public and Enterprise remain below the 7/10 human-testing gate and are not release-ready. Continue with exact-head CI review, remaining Public command/receipt workflow gaps, and Enterprise production identity/database composition when the required customer-hosted environment is available.
+
+- Follow-up regression commit `b8b38d88e381223f8fe0fe943b4b04e6428d12d9` adds explicit Linux worker-filter assertions for `setns` and `clone3`. Invalid syscall arguments distinguish seccomp `EPERM` from the normal kernel argument errors. This extends coverage of namespace and process-creation restrictions; exact-head CI must re-run before any merge decision.
