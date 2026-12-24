@@ -1996,3 +1996,12 @@ The scores are conservative because code presence and CI do not establish deploy
 - Public register PR #654 exact head `1a094e36d2168b606b29d6b7ad8e112e8cf15ec5`: security-change watch passed; CI, CodeQL, SBOM and installer audit remained queued/in progress.
 - Enterprise backlog PR #523 exact head `89ae96a0ce64ec52c4d56517bb1d9243c6896640`: CI queued; Rust dependency audit, SBOM, CodeQL and security-change watch were in progress.
 - No PR in this group was merged by this refresh. Keep both failed Public code PRs out of merge until their failing workflows are understood and resolved.
+
+
+### Retry and evidence correction — 24 December 2026, latest refresh
+- Re-inspected the actual failed job logs for Public PR #653. The Android arm64 native Rust compile completed successfully; APK assembly then failed while Maven Central returned HTTP 429 (Too Many Requests) for Kotlin Gradle plugin artifacts. This is an external dependency rate-limit failure, not evidence of an Android Rust source compile defect. The exact workflow retry is now attempt 2 and was in progress at the latest check; do not claim it passed until completion.
+- Re-inspected Public PR #655 installer-size workflow jobs. Linux and Windows installer builds and size-report steps passed. The macOS installer job was cancelled, causing the workflow conclusion to be non-success; the available job log was not retrievable. The failed-job retry is queued as attempt 2. Do not describe this as a confirmed installer-size threshold failure.
+- PR #653's installer-size audit passed on its exact head. The Android retry is the remaining check for #653.
+- Documentation PR #654 exact head `699f020213f967d87b1f4872da4fff1c81c93886` now has Public CI, CodeQL, SBOM, installer-size audit and security-change watch passed; unsigned preview installers were skipped by policy. #654 remains open/draft and unmerged.
+- Enterprise PR #522 exact head `344827325b868fa72dba6615237db704ed2ca66a` has all six recorded checks passed. Enterprise documentation PR #523 exact head `fc37774b017efc5e069e4fcbf48048a3e0de833c` has CI, CodeQL, SBOM, Rust dependency audit and security-change watch passed. Both documentation and code PRs remain open/draft; no merge is implied.
+- No Public or Enterprise code PR was merged in this refresh. The bounded IPC matrix, Linux-only PDF worker boundary and device-auth header envelope remain partial controls, not complete runtime authorization, cross-platform isolation or cryptographic identity verification.
