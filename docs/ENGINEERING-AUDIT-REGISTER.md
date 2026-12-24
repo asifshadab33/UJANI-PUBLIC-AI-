@@ -2005,3 +2005,33 @@ The scores are conservative because code presence and CI do not establish deploy
 - Documentation PR #654 exact head `699f020213f967d87b1f4872da4fff1c81c93886` now has Public CI, CodeQL, SBOM, installer-size audit and security-change watch passed; unsigned preview installers were skipped by policy. #654 remains open/draft and unmerged.
 - Enterprise PR #522 exact head `344827325b868fa72dba6615237db704ed2ca66a` has all six recorded checks passed. Enterprise documentation PR #523 exact head `fc37774b017efc5e069e4fcbf48048a3e0de833c` has CI, CodeQL, SBOM, Rust dependency audit and security-change watch passed. Both documentation and code PRs remain open/draft; no merge is implied.
 - No Public or Enterprise code PR was merged in this refresh. The bounded IPC matrix, Linux-only PDF worker boundary and device-auth header envelope remain partial controls, not complete runtime authorization, cross-platform isolation or cryptographic identity verification.
+
+
+## 24 December 2026 — follow-up verification and model-metadata hardening
+
+This entry supplements (and does not replace) the earlier 24 December snapshot.
+
+### Live repository baselines
+- Public `main`: `570947cca2a11ad346d7697d774e9a4b4ecd5bb3`.
+- Enterprise `main`: `2f30cebc51e92e0b89c4fb90479bcecdc096e95f`.
+- Both repositories remain separate; no cross-repository runtime dependency was introduced.
+
+### Public AI
+- PR #656 remains open and draft. Its current implementation head is `be86e75e666463491abc8c9e613dcf53cb663ee2` on `fix/ollama-context-metadata-ambiguity-20261224`.
+- The change accepts a single valid Ollama context-length value or multiple agreeing values, and reports unknown if matching entries conflict or any matching entry is malformed, zero, negative, non-integer or out of range.
+- The branch file was read back from GitHub after the final commit. Exact-head workflows were queued/pending at the last refresh; no green result from the earlier head is carried forward.
+- Public main push workflows on `570947cca2a11ad346d7697d774e9a4b4ecd5bb3`: CI, CodeQL and SBOM passed.
+- PR #653 (IPC origin denial), #655 (Linux PDF worker boundary) and #654 (register refresh) remain open; none establishes complete command-level authorization or cross-platform OS isolation.
+- Issue #120 remains open. Its command-by-command consent/capability/scope/receipt acceptance criteria are not complete.
+
+### Enterprise AI
+- Enterprise `main` remains `2f30cebc51e92e0b89c4fb90479bcecdc096e95f`.
+- PR #522 remains open and draft at `344827325b868fa72dba6615237db704ed2ca66a`. Enterprise CI, CodeQL, SBOM, Rust dependency audit, customer-hosted HTTP adapter and security-change watch passed on that exact head. No submitted PR review is recorded.
+- Enterprise main's scheduled CI and CodeQL passed on the current main SHA. An earlier push-triggered CI run had its macOS policy job cancelled; the later scheduled run completed successfully on Ubuntu, Windows and macOS and both PostgreSQL 16/17 isolation jobs.
+- Issues #90 and #353 remain blocked on a real customer-hosted authenticated service/tenant-bound transaction composition and provider deployment evidence. Issue #356 remains blocked on an independently administered monotonic checkpoint provider and rollback/recovery evidence. These are not satisfied by in-memory adapters, SQL schemas or passing migration tests.
+- Remote execution, worker dispatch and Collective Defence remain disabled.
+
+### Verification boundaries
+- No local Cargo formatting, build or unit-test command was available in this run.
+- No production OIDC provider, external checkpoint service, customer deployment, installed-package test or physical-device test was performed.
+- No PR was merged and no release was published.
