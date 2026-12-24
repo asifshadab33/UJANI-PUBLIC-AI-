@@ -344,27 +344,67 @@ mod ipc_origin_gate_tests {
     }
 
     #[test]
-    fn sensitive_command_classes_deny_untrusted_origins_before_handler_side_effects() {
+    fn every_registered_command_denies_untrusted_origins_before_handler_side_effects() {
         let cases = [
             ("execute_cloud_ai_task", IpcCommandPolicy::ExternalTransfer),
+            ("get_device_info", IpcCommandPolicy::ReadOnly),
+            ("get_capability_snapshot", IpcCommandPolicy::ReadOnly),
+            ("get_tool_catalogue", IpcCommandPolicy::ReadOnly),
+            ("get_security_provider_status", IpcCommandPolicy::NativeConsent),
+            ("get_defender_status", IpcCommandPolicy::NativeConsent),
+            ("plan_local_operation", IpcCommandPolicy::ReadOnly),
+            ("plan_task_workflow", IpcCommandPolicy::ReadOnly),
+            ("list_local_models", IpcCommandPolicy::ReadOnly),
+            ("run_local_model_task", IpcCommandPolicy::LocalMutation),
+            ("run_local_task", IpcCommandPolicy::LocalMutation),
+            ("evaluate_task_route", IpcCommandPolicy::ReadOnly),
+            ("get_ollama_status", IpcCommandPolicy::ReadOnly),
             ("pull_ollama_model", IpcCommandPolicy::ExternalTransfer),
-            ("find_local_files", IpcCommandPolicy::ScopedLocalRead),
-            ("find_duplicate_files", IpcCommandPolicy::ScopedLocalRead),
+            ("get_model_recommendation", IpcCommandPolicy::ReadOnly),
+            ("execute_document_workflow", IpcCommandPolicy::LocalMutation),
+            ("execute_local_ai_task", IpcCommandPolicy::LocalMutation),
+            ("cancel_active_task", IpcCommandPolicy::LocalMutation),
+            ("analyze_text_file", IpcCommandPolicy::LocalMutation),
+            ("summarize_selected_text", IpcCommandPolicy::LocalMutation),
+            ("process_selected_document", IpcCommandPolicy::LocalMutation),
             ("process_selected_pdf", IpcCommandPolicy::LocalMutation),
+            ("translate_text_local", IpcCommandPolicy::LocalMutation),
+            ("inspect_image_file", IpcCommandPolicy::LocalMutation),
+            ("process_selected_folder", IpcCommandPolicy::LocalMutation),
+            ("find_local_files", IpcCommandPolicy::ScopedLocalRead),
+            ("get_local_search_cache_settings", IpcCommandPolicy::ReadOnly),
+            ("list_recent_local_searches", IpcCommandPolicy::ScopedLocalRead),
+            ("set_local_search_cache_settings", IpcCommandPolicy::LocalMutation),
+            ("clear_local_search_cache", IpcCommandPolicy::LocalMutation),
+            ("get_local_clock", IpcCommandPolicy::ReadOnly),
+            ("find_duplicate_files", IpcCommandPolicy::ScopedLocalRead),
+            ("find_large_files", IpcCommandPolicy::ScopedLocalRead),
+            ("find_recent_files", IpcCommandPolicy::ScopedLocalRead),
+            ("get_task_history_settings", IpcCommandPolicy::ReadOnly),
             ("set_task_history_enabled", IpcCommandPolicy::LocalMutation),
+            ("save_task_history", IpcCommandPolicy::LocalMutation),
+            ("list_task_history", IpcCommandPolicy::LocalMutation),
             ("delete_task_history", IpcCommandPolicy::LocalMutation),
             ("clear_task_history", IpcCommandPolicy::LocalMutation),
             ("manage_local_reminders", IpcCommandPolicy::LocalMutation),
+            ("verify_execution_receipt_ledger", IpcCommandPolicy::ReadOnly),
+            ("list_execution_receipts", IpcCommandPolicy::ScopedLocalRead),
+            ("get_cloud_budget_status", IpcCommandPolicy::ReadOnly),
             ("set_cloud_budget_limit", IpcCommandPolicy::LocalMutation),
-            ("get_security_provider_status", IpcCommandPolicy::NativeConsent),
-            ("get_defender_status", IpcCommandPolicy::NativeConsent),
+            ("enroll_trusted_peer", IpcCommandPolicy::PeerPreview),
+            ("revoke_trusted_peer", IpcCommandPolicy::PeerPreview),
+            ("list_trusted_peers", IpcCommandPolicy::PeerPreview),
+            ("verify_and_claim_peer_envelope", IpcCommandPolicy::PeerPreview),
+            ("get_or_create_device_identity", IpcCommandPolicy::PeerPreview),
+            ("rotate_device_identity", IpcCommandPolicy::PeerPreview),
+            ("sign_peer_task_envelope", IpcCommandPolicy::PeerPreview),
         ];
 
         for (command, expected_policy) in cases {
             assert_eq!(
                 ipc_command_policy(command),
                 Some(expected_policy),
-                "sensitive command policy changed unexpectedly: {command}"
+                "command policy changed unexpectedly: {command}"
             );
 
             for (trusted_window, trusted_origin) in [(false, true), (true, false), (false, false)] {
