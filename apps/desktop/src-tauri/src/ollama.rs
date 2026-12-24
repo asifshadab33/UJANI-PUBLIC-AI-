@@ -255,11 +255,19 @@ pub async fn runtime_version() -> Result<String, String> {
 }
 
 fn context_length_tokens(model_info: &HashMap<String, Value>) -> Option<u64> {
-    model_info
+    // Ollama metadata may contain more than one context-length key (for example,
+    // architecture-specific and generic entries). HashMap iteration order is not
+    // stable, so never select an arbitrary value when valid entries disagree.
+    let mut lengths = model_info
         .iter()
         .filter(|(key, _)| key.ends_with(".context_length"))
         .filter_map(|(_, value)| value.as_u64())
-        .find(|value| *value > 0 && *value <= 1_000_000)
+        .filter(|value| *value > 0 && *value <= 1_000_000);
+    let first = lengths.next()?;
+    if lengths.any(|candidate| candidate != first) {
+        return None;
+    }
+    Some(first)
 }
 
 fn canonical_model_capabilities(reported: &[String]) -> Vec<String> {
@@ -889,6 +897,24 @@ mod tests {
         assert!(parse_chat_stream_line(b"not-json").is_err());
     }
 
+
+    #[test]
+    fn model_context_length_rejects_ambiguous_metadata_instead_of_using_hashmap_order() {
+        let matching = serde_json::from_str::<HashMap<String, Value>>(
+            r#"{"llama.context_length":4096,"qwen.context_length":4096}"#,
+        ).unwrap();
+        assert_eq!(context_length_tokens(&matching), Some(4096));
+
+        let conflicting = serde_json::from_str::<HashMap<String, Value>>(
+            r#"{"llama.context_length":4096,"qwen.context_length":8192}"#,
+        ).unwrap();
+        assert_eq!(context_length_tokens(&conflicting), None);
+
+        let invalid = serde_json::from_str::<HashMap<String, Value>>(
+            r#"{"llama.context_length":0,"qwen.context_length":1000001}"#,
+        ).unwrap();
+        assert_eq!(context_length_tokens(&invalid), None);
+    }
 
     #[test]
     fn model_list_deserializes_optional_runtime_digest() {
