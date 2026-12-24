@@ -1874,3 +1874,116 @@ This update supersedes stale exact-head and pending-check notes below where the 
 - Public main post-merge CI on `570947cca2a11ad346d7697d774e9a4b4ecd5bb3` completed successfully; CodeQL and SBOM also passed.
 - Register PR #654 is open/draft, current-main based, and documentation-only. It is not merged.
 - PR #652 is closed unmerged and superseded by #654. No branch deletion was performed.
+
+
+---
+
+## Product-purpose, feature-completion and duplication audit — 24 December 2026
+
+This section supersedes older status snapshots where they conflict with the live main SHAs below. It is an evidence register, not a claim of release readiness.
+
+### Live baselines and exact scope
+
+- Public main: `570947cca2a11ad346d7697d774e9a4b4ecd5bb3`.
+- Enterprise main: `2f30cebc51e92e0b89c4fb90479bcecdc096e95f`.
+- Public #650 and #651 and Enterprise #520 are merged at those baselines.
+- Public #653, #655 and this register PR #654 are open/draft. Enterprise #522 and backlog PR #523 are open/draft. None is counted as merged functionality.
+- Public #653 exact-head SBOM, IPC manifest parity and security-change watch passed; Android native compatibility failed; CodeQL and main CI were in progress and installer-size audit queued at the latest check. The failure detail endpoint was unavailable, so its cause is not classified.
+- Public #655 exact-head SBOM passed; other CI/security/platform checks were queued or running. Enterprise #522 security watch, SBOM, Rust dependency audit and customer-hosted adapter workflow passed; CodeQL and combined Enterprise CI were still running. Enterprise #523 documentation checks were queued/running.
+- Public current-main post-merge CI, CodeQL and SBOM passed. Enterprise current-main CodeQL, Rust dependency audit, SBOM and customer-hosted HTTP adapter passed; combined CI and a macOS retry were not yet confirmed green. PR-head evidence is not post-merge evidence.
+
+### Purpose and intended product boundaries
+
+**UJANI Public AI** is a free-to-distribute, lightweight, local-first personal desktop assistant. Intended users include ordinary individuals, students, writers, professionals and small users. It should use the user's own computer and locally installed models by default, reduce unnecessary centralised AI dependence, and offer external AI only through explicit task-scoped consent. It should be easy to install, understand and use; it is not an endpoint-security suite or a hosted AI service.
+
+**UJANI Enterprise AI** is a customer-managed organisation control and resource-coordination platform. It is intended to govern trusted devices, users, consent, telemetry, resource capacity, reservations, scheduling, audit evidence and eventually distributed workloads across an organisation's own devices. It is not yet a deployed fleet agent, production scheduler or remote-execution service.
+
+The products remain separate. Public is not required to implement Enterprise fleet administration. Enterprise is not considered functional merely because its policy and persistence libraries compile or its operator UI displays synthetic data.
+
+### Feature status — Public
+
+| Capability | Evidence-backed status on current main | Remaining acceptance |
+|---|---|---|
+| Tauri 2 / Rust / React desktop foundation | Implemented; automated CI exists | Installed-package startup, upgrade/uninstall, crash recovery, accessibility and supported-OS validation |
+| Local inference | Ollama loopback integration implemented; Ollama is separately installed | Hardware/model compatibility matrix, timeout/cancellation and user-friendly setup/recovery |
+| Local-first routing and mode policies | Partial policy and routing foundations | Accurate user-visible mode semantics; Fortress must not imply OS isolation; Worker/Partner remote execution remains unavailable |
+| Model recommendation / selection | Partial catalogue, RAM guidance and saved preference validation | Verified model inventory/licence/size/RAM fit and reliable automatic task selection; no unsafe automatic download |
+| File search and selected-folder tools | Bounded local search, recent/large/duplicate previews and selected-folder import exist | Complete command-level permission/consent/scope/receipt tests; large-tree and platform responsiveness |
+| Document workflows | Local summarisation, text processing, PDF extraction and staged workflow foundations exist | End-to-end installed-app reliability, error/recovery UX, supported format matrix and PDF isolation on every supported OS |
+| PDF worker | Linux self-contained seccomp deny boundary is proposed in #655, not merged; other platform isolation is not established | Merge only after exact-head checks/review; Windows/macOS equivalent threat model and installed-package tests remain |
+| OCR / image understanding / screenshot-to-chat | Not implemented; image inspector is metadata-only | OCR pipeline, image privacy controls, bounded processing and regression tests |
+| Email | Writing/composition assistance only | No Gmail/Outlook read/send integration; provider permissions, safe send confirmation and end-to-end tests required |
+| Reminders | Encrypted local reminder CRUD exists | Scheduler, notifications, recurrence/calendar integration and delivery tests |
+| History | Encrypted content storage and receipt ordering/hardening exist; some metadata remains plaintext and history is off by default | Vault-failure/migration/privacy tests, metadata minimisation and recovery evidence |
+| Cloud assistance | Consent and transfer-policy foundations exist | Full per-operation enforcement, clear recipient/data disclosure, revocation and no silent fallback |
+| Updater / release | Native/manual updater trust checks exist | Signed release artifacts, key custody, publishing and installed upgrade/rollback tests |
+| OS protection | Reuse OS firewall/AV/search capabilities by design | Detection/warnings only; no bundled AV, quarantine or claimed OS sandbox |
+
+### Feature status — Enterprise
+
+| Capability | Evidence-backed status on current main | Remaining acceptance |
+|---|---|---|
+| Policy and trust primitives | Enrollment, device identity, signed evidence, rotation/revocation and trust lifecycle foundations exist | Production agent integration, device recovery and real key-provider validation |
+| Authenticated device ingress | Bounded HTTP envelope validation is proposed in #522; it is not merged at this snapshot | Exact-head CI/review, then cryptographic device authentication and current enrollment/revocation checks |
+| Identity and tenant boundary | Verified-principal/tenant transaction ports and router-composition regressions exist | Deployable HTTPS/OIDC/JWKS host, authoritative membership/role source, concrete PostgreSQL pool/transaction/repository and customer deployment (#90/#353) |
+| PostgreSQL tenant isolation | SQL migrations and PostgreSQL 16/17 integration tests exist | Production Rust adapter, principal-bound transactions, connection reset/rollback/reuse and customer operations evidence |
+| Telemetry and admission | Signed telemetry/admission and capacity-policy foundations exist | Live authenticated device agent, freshness/provenance and real resource enforcement |
+| Reservation/lease control | Reservation ledger, lease-control and revoked-device renewal regression exist | Single authoritative host transaction/replay/audit path, recovery and end-to-end agent lifecycle |
+| Consent authority | Consent policy/store/anchor interfaces and bounded coordinator tests exist | Separately administered monotonic anti-rollback service (#356), durable dual consent, revocation and outage/rollback drills |
+| Key custody | OS credential-manager and cross-process locking foundations/tests exist | Real Windows Credential Manager/macOS Keychain/Linux Secret Service provider validation, ACL/headless operation, rotation/recovery; no TPM/HSM claim |
+| Operator console | Read-only console and service/router foundations exist; demo/synthetic data in parts | Authenticated live data, operational controls, audit/recovery and usability validation |
+| Scheduling and execution | Advisory placement/capacity planning only | Live scheduler, trusted agent, OS-enforced isolation, lease/heartbeat/cancellation/result verification; remote execution remains disabled |
+| Security connectors / Collective Defence | Read-only connector and policy/event foundations | Authenticated durable event pipeline, privacy, dual opt-in and independent rollback anchor; automated actions remain disabled |
+
+### Duplication and supersession audit
+
+The following are verified overlaps or successor relationships. They must not be reimplemented as parallel branches:
+
+**Public**
+- #615 is merged and already contains selected-folder authorization/cancellation work, history receipt ordering/off-thread work, updater guard and native IPC security-map/source-order hardening. Do not recreate these as a new generic IPC or folder-import implementation.
+- #620, #631, #634, #635, #643 and #644 are already on current main: bounded cancellation-aware reads, history receipt ordering, local policy before document dispatch, model preference validation, Ollama loopback-only model-pull transport and per-stage document-workflow authorization respectively.
+- #650/#651 are merged Windows rename and post-walk cancellation regressions.
+- #642 and #645 are closed duplicate predecessors for selected-folder receipt-shape binding. #646 is the one remaining open candidate with unique late-bound operational-shape receipt metadata (file count, skipped count, byte lengths without private names/content). It is based on an older main SHA and is not merged. Rebase/review this one candidate only after comparing it with current main; do not recreate #642/#645 or merge both.
+- #649 was closed and superseded by #653. #647 was closed and superseded by #655. #652 was closed and superseded by #654. Preserve branches as history; no branch deletion is authorised by this audit.
+- #653 is a test/harness policy-parity and origin-denial matrix, not the implementation of complete runtime capability/consent/receipt gates. Keep issue #120 open.
+- #655 is Linux PDF-worker hardening only; it does not close cross-platform PDF isolation or installed-package issue #70.
+
+**Enterprise**
+- #503/#504/#505 are merged. Do not recreate bounded inventory ingress, tenant-transaction-begin timeout/cancellation regression, or operator-console stale-request race.
+- #476 and #478 are merged: HTTP-router to verified-principal/tenant-transaction composition tests and strict typed model-inventory-v2 projection. They do not supply production OIDC/PostgreSQL deployment or atomic inventory persistence.
+- #520 is merged and contains the revoked-device lease-renewal reservation-invariance regression. #521 is closed and superseded by #522; #522 is a current-main successor for bounded device-auth header envelope validation.
+- #509/#511 are closed predecessors for consent checkpoint timeout handling. #512 is the sole remaining candidate with bounded pending-checkpoint store operations and explicit unknown-outcome handling; its base is stale. Rebase/review #512 only after checking the current consent authority code; do not duplicate timeout/cancellation logic.
+- #523 is the current documentation/backlog update branch. No branch deletion was performed; stale branches remain historical until unique changes are reconciled.
+
+### Why architecture and core-workflow scores differ
+
+Scores are evidence-based engineering readiness estimates, not a measure of developer effort or the elegance of the code. Architecture scores assess whether boundaries, modules, policy contracts and data models are coherent. Core-workflow scores assess whether a user/admin can complete the intended real workflow end to end in a supported environment.
+
+| Dimension | Public | Enterprise | Main reason |
+|---|---:|---:|---|
+| Architecture | 7.5/10 | 7.0/10 | Sound modular foundations, but important runtime/service boundaries are not fully composed or independently validated |
+| Core workflows | 6.5/10 | 5.3/10 | Public has several useful but incomplete personal workflows; Enterprise has policy/service primitives without a live deployed organisation workflow |
+| Security boundaries | 6.7/10 | 6.1/10 | Strong individual controls/tests, but complete runtime enforcement and production trust integrations remain incomplete |
+| Integration | 6.5/10 | 5.5/10 | Public platform/provider integration is incomplete; Enterprise adapters/ports are not yet a live customer-hosted stack |
+| Usability | 6.0/10 | 4.9/10 | Public setup and recovery need validation; Enterprise operator experience still relies on demo data and lacks live workflows |
+| Operational maturity | 5.7/10 | 4.6/10 | Signed releases, installed-device tests and recovery evidence are missing; Enterprise additionally lacks deployed host/agent/scheduler |
+
+Public's architecture is not rated poorly: 7.5/10 reflects a reasonably coherent local-first desktop design. Its core-workflow score is lower because individual tools do not yet add up to a fully validated assistant experience: model choice/setup, OCR/images, integrated email/calendar/reminders, PDF recovery, cross-platform permissions and installed-package reliability remain partial or absent.
+
+Enterprise's architecture score reflects good separation of policy, identity, transaction, consent, telemetry and operator concerns. It is not higher because the most important production boundaries remain interfaces or test compositions rather than a deployed service. Its core-workflow score is lower because no organisation can yet complete the full operational sequence—authenticate an administrator, enroll and verify a real device, obtain dual consent, ingest trusted telemetry, reserve resources, schedule a job, isolate/dispatch it, verify its result and audit/recover the transaction—in a production customer-hosted environment.
+
+The scores are conservative because code presence and CI do not establish deployment, physical-device operation, production key custody, usability or safe end-to-end behavior. They should rise only when those acceptance tests pass. Current overall estimates remain Public 6.5/10 and Enterprise 5.6/10; neither meets the agreed 7/10 threshold for human testing.
+
+### Ordered release-completion work
+
+1. Public P0: complete the command-to-capability/consent/scope/receipt matrix under #120, including denial-before-side-effect tests and alternate invocation paths.
+2. Public P0: rebase and review the unique #646 receipt-shape change; resolve #653 Android failure and all exact-head checks; validate #655 on its exact head and obtain independent security review.
+3. Public P1: complete installed PDF workflow/recovery and supported-platform isolation; model setup/selection; OCR/image assistance; reminder delivery; provider integrations only with explicit consent.
+4. Enterprise P0: complete customer-hosted OIDC/JWKS + authoritative membership + HTTPS host and principal-bound PostgreSQL transaction/repository/audit composition (#90/#353).
+5. Enterprise P0: deploy and verify separately administered consent rollback anchor (#356); validate production OS key-store providers (#352).
+6. Enterprise P1: connect authenticated device agent, live telemetry and operator console to one durable transactional host; then implement scheduler, OS isolation and result-verifiable execution.
+7. Both: release signing, upgrade/rollback, backup/recovery, supported OS hardware matrix, accessibility/usability and independent security review.
+
+**Release gate:** no human testing until both products independently reach at least 7/10 and all applicable P0 security, integration and recovery acceptance tests are evidenced. Enterprise remote execution, worker dispatch, model distribution and Collective Defence remain disabled. Public Worker/Partner execution remains unavailable until its own end-to-end enforcement and safety gates pass.
+
+**Evidence limitations:** no local Rust build was run in this register update; no physical device, installed package, customer OIDC/PostgreSQL deployment, real external anchor, production key store or independent penetration review was performed. Dependency alert enumeration was not available through the connected GitHub interface. Do not infer that no alerts exist.
