@@ -928,6 +928,7 @@ mod tests {
             r#"{"llama.context_length":4096,"qwen.context_length":0}"#,
             r#"{"llama.context_length":4096,"qwen.context_length":1000001}"#,
             r#"{"llama.context_length":4096,"qwen.context_length":"8192"}"#,
+            r#"{"llama.context_length":4096,"qwen.context_length":4096.5}"#,
             r#"{"llama.context_length":4096,"qwen.context_length":-1}"#,
         ] {
             let metadata = serde_json::from_str::<HashMap<String, Value>>(malformed).unwrap();
