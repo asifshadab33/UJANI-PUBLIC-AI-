@@ -1,7 +1,7 @@
 # UJANI Engineering Audit & Implementation Register
 
 **Canonical cross-project register**  
-**Last reconciled:** 5 December 2026  
+**Last reconciled:** 24 December 2026  
 **Canonical location:** `UJANI-PUBLIC-AI-/docs/ENGINEERING-AUDIT-REGISTER.md`  
 **Companion:** UJANI Enterprise AI `docs/ENGINEERING-AUDIT-REGISTER.md` points here and records Enterprise-specific evidence locally.
 
@@ -1816,3 +1816,35 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 
 - Extended `scripts/check_native_command_security_map.py` and its tests to require the local-search picker waiter to be cancellation-aware and to require the PDF decoder to run through the registered task token plus the 30-second bounded cancellation/deadline wrapper.
 - These checks guard existing source behavior; they do not prove cancellation of an OS-level picker/decoder operation on installed devices.
+
+
+
+## Live reconciliation — 24 December 2026
+
+This update supersedes stale exact-head and pending-check notes below where the same PR or workflow is named. It records repository and hosted-CI evidence only; it does not assert device verification, customer deployment, or release readiness.
+
+### Live main baselines
+- Public `main`: `b299ddd8c08b212b24a3b77c582835aecf2560eb` (latest main commit message: per-stage document workflow authorization).
+- Enterprise `main`: `a3ebb1b12829f3f0229bf5201ecfbcfb175764f1` (latest main commit message: ambiguous membership is rejected before session minting).
+- Public main CI, parser-fuzz smoke and CodeQL have successful runs on the current main SHA. The latest full CI run on that SHA is successful.
+- Enterprise CodeQL is successful on current main. The scheduled Enterprise CI run on current main had Ubuntu, Windows and PostgreSQL 16/17 jobs pass, while the macOS job was cancelled. A retry of the cancelled macOS job was requested on 24 December and remained queued at the time of this update. Do not report the full current-main matrix as green until that job completes successfully.
+
+### Public AI — current PR evidence
+- PR #647 (`fix(security): make PDF worker network denial self-contained`) is open, non-draft, exact head `b6b7d93396ae6f1cbdd688015a2c5c8f974c778e`, based on current main `b299ddd8c08b212b24a3b77c582835aecf2560eb`. Exact-head UJANI CI, installer-size audit, security-change watch, SBOM, Android native compatibility and CodeQL passed; unsigned preview installers were skipped by policy. The Linux seccomp worker deny boundary is a hardening layer, not complete cross-platform application isolation. Manual review is still required; this PR is not merged.
+- PR #650 (Windows opened-file rename race regression) is open/draft at exact head `73d1949104bf4499453ffa3f303615e7fa015bd7`, based on current main. Exact-head CI, filesystem handle-race tests, Android compatibility, CodeQL, SBOM, installer-size and security-change watch passed. The preview installer job was skipped by policy. It adds a regression test only; no production behavior changed.
+- PR #651 (suppress folder previews after cancellation) is open/draft at exact head `6a503c0697f89426fd7c7653f535bde92bda87e2`, based on current main. Exact-head CI, Android compatibility, CodeQL, SBOM, installer-size and security-change watch passed; preview installers were skipped. It adds a final cancellation check before returning metadata previews.
+- PRs #647, #650 and #651 remain separate scoped changes; do not merge duplicate or stale branches. PR #647 needs manual security review before merge.
+- Issue #120 remains open for complete command-level capability/consent/receipt enforcement and alternate IPC paths. Issue #70 and issue #419 remain relevant to PDF installed-package isolation/recovery and OCR/image understanding respectively. Linux worker hardening does not close Windows/macOS isolation or installed-device verification.
+
+### Enterprise AI — current PR evidence
+- PR #521 (bounded device-auth envelope on current main) is open/draft at exact head `4dba2788f766ad5ab8fe43fb3bc53cebe4e798fb`, based on `a3ebb1b12829f3f0229bf5201ecfbcfb175764f1`. All six exact-head workflows passed: Enterprise CI, CodeQL, SBOM, customer-hosted HTTP adapter tests, Rust dependency audit and security-change watch. It rejects unknown, duplicate, incomplete, empty, whitespace/control-bearing, non-ASCII and oversized device-auth headers and forwards only the two allowed device-auth headers. It strips caller-supplied tenant/role/user hints. This is HTTP envelope validation, not cryptographic signature verification or authoritative tenant membership.
+- PR #520 (revoked-device lease renewal regression) is open/draft at exact head `ad1d4927b59f301cc083b7997dd69072df16daa8`, based on current main. All six exact-head workflows passed, including Enterprise CI, CodeQL, SBOM, customer-hosted HTTP adapter tests, dependency audit and security-change watch. The test asserts rejected renewal leaves active jobs, CPU/memory reservations and reservation revision unchanged. It does not implement new runtime behavior.
+- PR #513 is the stale-base predecessor of #521 and was closed unmerged; preserve its branch as historical evidence, not as a merge candidate.
+- Main commit #516 rejects inventory HTTP body-length mismatch and #518 rejects ambiguous membership before session minting; both are present in current main history. Their presence does not prove production OIDC or membership-provider deployment.
+
+### Outstanding blockers and evidence limitations
+- Enterprise issues #90 and #353 remain open for a deployable customer-hosted authenticated service, verified OIDC/JWKS identity and tenant-bound PostgreSQL transaction composition. Issue #356 remains open for an independently administered monotonic consent anti-rollback anchor; #352 remains relevant to cross-process OS-key lifecycle serialization. Remote execution, dispatch and Collective Defence actions remain disabled.
+- Public and Enterprise dependency-alert enumeration could not be retrieved through the connected GitHub interface. Do not claim zero Dependabot alerts; use exact-head dependency-audit workflow evidence where available.
+- The Enterprise current-main scheduled CI run had a cancelled macOS matrix job; its retry was queued, not yet passed. PR #521 and #520 exact-head CI success must not be substituted for current-main macOS evidence.
+- No local Rust build/test was run in this cycle. No physical-device or installed-package tests, customer OIDC/PostgreSQL deployment, production key-custody test, or independent security review was performed.
+- No PR was merged in this reconciliation. Neither product is release-ready or cleared for human testing; both remain below the 7/10 gate. Remote execution and Public Worker/Partner execution remain disabled.
