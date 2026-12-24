@@ -51,6 +51,15 @@ fn install_linux_filesystem_deny_filter() -> Result<(), ()> {
         _ => return Err(()),
     };
     let mut denied: Vec<libc::c_long> = vec![
+        // Keep the sidecar's network/process boundary self-contained as defense in depth.
+        // The parent installs the same restrictions before exec, but the worker must not
+        // become network-capable if it is ever launched through another supported path.
+        libc::SYS_socket, libc::SYS_socketpair, libc::SYS_connect, libc::SYS_bind,
+        libc::SYS_listen, libc::SYS_accept, libc::SYS_accept4,
+        libc::SYS_sendto, libc::SYS_recvfrom, libc::SYS_sendmsg, libc::SYS_recvmsg,
+        libc::SYS_sendmmsg, libc::SYS_recvmmsg, libc::SYS_getsockopt,
+        libc::SYS_setsockopt, libc::SYS_shutdown,
+        libc::SYS_clone, libc::SYS_clone3, libc::SYS_unshare, libc::SYS_setns,
         libc::SYS_openat, libc::SYS_openat2,
         libc::SYS_open_by_handle_at, libc::SYS_name_to_handle_at,
         libc::SYS_newfstatat, libc::SYS_statx, libc::SYS_readlinkat,
@@ -68,6 +77,7 @@ fn install_linux_filesystem_deny_filter() -> Result<(), ()> {
     ];
     #[cfg(target_arch = "x86_64")]
     denied.extend([
+        libc::SYS_fork, libc::SYS_vfork,
         libc::SYS_open, libc::SYS_creat, libc::SYS_stat,
         libc::SYS_lstat, libc::SYS_access, libc::SYS_readlink,
         libc::SYS_getdents,
@@ -305,8 +315,89 @@ mod tests {
                 .expect_err("path-based reads must be denied");
             assert_eq!(error.raw_os_error(), Some(libc::EPERM));
 
+            let socket_result = unsafe { libc::socket(libc::AF_INET, libc::SOCK_STREAM, 0) };
+            assert_eq!(socket_result, -1, "worker network sockets must be denied");
+            assert_eq!(std::io::Error::last_os_error().raw_os_error(), Some(libc::EPERM));
+
+            let mut socket_pair = [-1; 2];
+            let socket_pair_result = unsafe {
+                libc::socketpair(
+                    libc::AF_UNIX,
+                    libc::SOCK_STREAM,
+                    0,
+                    socket_pair.as_mut_ptr(),
+                )
+            };
+            assert_eq!(
+                socket_pair_result,
+                -1,
+                "worker socket-pair creation must be denied",
+            );
+            assert_eq!(std::io::Error::last_os_error().raw_os_error(), Some(libc::EPERM));
+
+            // io_uring operations are submitted through io_uring_enter rather
+            // than re-entering seccomp for each operation. Deny setup itself so
+            // the worker cannot use io_uring as an alternate network syscall path.
+            let io_uring_result = unsafe {
+                libc::syscall(
+                    libc::SYS_io_uring_setup,
+                    1u32,
+                    std::ptr::null_mut::<libc::c_void>(),
+                )
+            };
+            assert_eq!(
+                io_uring_result,
+                -1,
+                "worker io_uring setup must be denied",
+            );
+            assert_eq!(std::io::Error::last_os_error().raw_os_error(), Some(libc::EPERM));
+
+            // The worker must not create child processes after confinement.
+            // If the policy regresses, the child exits immediately so the
+            // regression test cannot leave a parser subprocess running.
+            let fork_result = unsafe { libc::fork() };
+            if fork_result == 0 {
+                unsafe { libc::_exit(0) };
+            }
+            assert_eq!(fork_result, -1, "worker process creation must be denied");
+            assert_eq!(std::io::Error::last_os_error().raw_os_error(), Some(libc::EPERM));
+
+            // Namespace-changing syscalls must remain denied independently of
+            // privilege checks. Invalid arguments distinguish seccomp EPERM
+            // from the EBADF/EFAULT results the kernel would otherwise return.
+            let setns_result = unsafe { libc::syscall(libc::SYS_setns, -1i32, 0u32) };
+            assert_eq!(setns_result, -1, "worker setns must be denied");
+            assert_eq!(std::io::Error::last_os_error().raw_os_error(), Some(libc::EPERM));
+
+            // clone3 must not provide a process-creation path around clone/fork.
+            // A null argument would produce EFAULT if the syscall reached the kernel.
+            let clone3_result = unsafe {
+                libc::syscall(libc::SYS_clone3, std::ptr::null::<libc::c_void>(), 0usize)
+            };
+            assert_eq!(clone3_result, -1, "worker clone3 must be denied");
+            assert_eq!(std::io::Error::last_os_error().raw_os_error(), Some(libc::EPERM));
+
             #[cfg(target_arch = "x86_64")]
             {
+                // Deny the legacy clone syscall as well as fork/clone3. Invalid
+                // arguments ensure a missing filter returns a kernel argument
+                // error rather than creating a child process.
+                let clone_result = unsafe {
+                    libc::syscall(
+                        libc::SYS_clone,
+                        0usize,
+                        std::ptr::null::<libc::c_void>(),
+                        std::ptr::null_mut::<libc::c_int>(),
+                        std::ptr::null_mut::<libc::c_int>(),
+                        0usize,
+                    )
+                };
+                assert_eq!(clone_result, -1, "worker clone must be denied");
+                assert_eq!(
+                    std::io::Error::last_os_error().raw_os_error(),
+                    Some(libc::EPERM)
+                );
+
                 let target = CString::new(
                     std::env::var(MUTATION_TARGET).expect("disposable target path"),
                 ).expect("target path contains no NUL");
