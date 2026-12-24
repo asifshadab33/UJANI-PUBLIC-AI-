@@ -1857,3 +1857,12 @@ This update supersedes stale exact-head and pending-check notes below where the 
 - Enterprise merged work already on current main includes #518 (ambiguous membership rejected before session minting), #516 (inventory body-length mismatch rejection), #510 (ambiguous inventory HTTP framing), #505 (stale task-match request race), #504 (tenant transaction-begin timeout fail-closed regression) and #503 (bounded model inventory v2 ingress).
 - Enterprise closed-unmerged predecessors include #519/#515 (revoked-device lease renewal regression predecessors) and #513 (stale-base telemetry auth-envelope predecessor); current-main successors are #520 and #521 respectively. Consent checkpoint timeout predecessors #509/#511 are closed unmerged; compare current #512 before any further implementation. Retain branches as historical evidence until unique diffs are accounted for.
 - Branch deletion and mass cleanup are deferred. Acceptance for cleanup: branch is not the head of an open PR; all commits are either reachable from main or uniquely superseded; no unmerged unique fix/tests/docs remain; deletion is explicitly reviewed. No deletion action was taken.
+
+
+### Post-merge refresh — 24 December 2026
+- Public PR #651 merged by squash as `f1f62385ba2f10e577ec118fffc35c640b92ee38`. It adds the post-walk cancellation recheck before returning recent/large-file metadata previews.
+- Public PR #650 merged by squash as `570947cca2a11ad346d7697d774e9a4b4ecd5bb3`. It adds the Windows opened-file rename regression; no runtime policy changed.
+- Enterprise PR #520 merged by squash as `2f30cebc51e92e0b89c4fb90479bcecdc096e95f`. It adds the revoked-device lease-renewal regression and asserts reservation state is unchanged after rejection.
+- New current main baselines after these merges: Public `570947cca2a11ad346d7697d774e9a4b4ecd5bb3`; Enterprise `2f30cebc51e92e0b89c4fb90479bcecdc096e95f`.
+- Post-merge Public CI is pending, with CodeQL queued and SBOM in progress. Post-merge Enterprise CI, CodeQL, SBOM, dependency audit and customer-hosted HTTP adapter checks are queued. The passing PR-head checks remain valid evidence for the exact pre-merge heads; they are not post-merge verification.
+- PR #647 remains open and unmerged pending an independent security review and subsequent rebase/current-main exact-head checks. PR #521 remains draft/open; its bounded header validation is not device cryptographic authentication. Register PR #652 is itself an open draft and must not be treated as merged.
