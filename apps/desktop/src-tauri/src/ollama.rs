@@ -925,10 +925,10 @@ mod tests {
 
         // A valid value must not mask another malformed matching entry.
         for malformed in [
-            r#"{\"llama.context_length\":4096,\"qwen.context_length\":0}"#,
-            r#"{\"llama.context_length\":4096,\"qwen.context_length\":1000001}"#,
-            r#"{\"llama.context_length\":4096,\"qwen.context_length\":\"8192\"}"#,
-            r#"{\"llama.context_length\":4096,\"qwen.context_length\":-1}"#,
+            r#"{"llama.context_length":4096,"qwen.context_length":0}"#,
+            r#"{"llama.context_length":4096,"qwen.context_length":1000001}"#,
+            r#"{"llama.context_length":4096,"qwen.context_length":"8192"}"#,
+            r#"{"llama.context_length":4096,"qwen.context_length":-1}"#,
         ] {
             let metadata = serde_json::from_str::<HashMap<String, Value>>(malformed).unwrap();
             assert_eq!(context_length_tokens(&metadata), None, "accepted {malformed}");
