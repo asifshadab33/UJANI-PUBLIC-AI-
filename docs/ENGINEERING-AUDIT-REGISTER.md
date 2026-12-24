@@ -2017,8 +2017,8 @@ This entry supplements (and does not replace) the earlier 24 December snapshot.
 - Both repositories remain separate; no cross-repository runtime dependency was introduced.
 
 ### Public AI
-- PR #656 remains open and draft. Its current implementation head is `be86e75e666463491abc8c9e613dcf53cb663ee2` on `fix/ollama-context-metadata-ambiguity-20261224`.
-- The change accepts a single valid Ollama context-length value or multiple agreeing values, and reports unknown if matching entries conflict or any matching entry is malformed, zero, negative, non-integer or out of range.
+- PR #656 remains open and draft. Its current implementation head is `d7a0250270f181aeedb625a035e8f9484674cf97` on `fix/ollama-context-metadata-ambiguity-20261224`.
+- The change accepts a single valid Ollama context-length value or multiple agreeing values, and reports unknown if matching entries conflict or any matching entry is malformed, zero, negative, fractional/non-integer or out of range.
 - The branch file was read back from GitHub after the final commit. Exact-head workflows were queued/pending at the last refresh; no green result from the earlier head is carried forward.
 - Public main push workflows on `570947cca2a11ad346d7697d774e9a4b4ecd5bb3`: CI, CodeQL and SBOM passed.
 - PR #653 (IPC origin denial), #655 (Linux PDF worker boundary) and #654 (register refresh) remain open; none establishes complete command-level authorization or cross-platform OS isolation.
