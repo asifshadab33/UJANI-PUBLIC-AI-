@@ -257,15 +257,23 @@ pub async fn runtime_version() -> Result<String, String> {
 fn context_length_tokens(model_info: &HashMap<String, Value>) -> Option<u64> {
     // Ollama metadata may contain more than one context-length key (for example,
     // architecture-specific and generic entries). HashMap iteration order is not
-    // stable, so never select an arbitrary value when valid entries disagree.
-    let mut lengths = model_info
+    // stable, so never select an arbitrary value when entries disagree. A malformed
+    // matching entry also makes the observation unknown; ignoring it could turn a
+    // partially corrupted metadata object into an apparently authoritative limit.
+    let mut entries = model_info
         .iter()
-        .filter(|(key, _)| key.ends_with(".context_length"))
-        .filter_map(|(_, value)| value.as_u64())
-        .filter(|value| *value > 0 && *value <= 1_000_000);
-    let first = lengths.next()?;
-    if lengths.any(|candidate| candidate != first) {
-        return None;
+        .filter(|(key, _)| key.ends_with(".context_length"));
+    let (_, first_value) = entries.next()?;
+    let first = first_value
+        .as_u64()
+        .filter(|value| *value > 0 && *value <= 1_000_000)?;
+    for (_, value) in entries {
+        let candidate = value
+            .as_u64()
+            .filter(|value| *value > 0 && *value <= 1_000_000)?;
+        if candidate != first {
+            return None;
+        }
     }
     Some(first)
 }
@@ -914,6 +922,17 @@ mod tests {
             r#"{"llama.context_length":0,"qwen.context_length":1000001}"#,
         ).unwrap();
         assert_eq!(context_length_tokens(&invalid), None);
+
+        // A valid value must not mask another malformed matching entry.
+        for malformed in [
+            r#"{\"llama.context_length\":4096,\"qwen.context_length\":0}"#,
+            r#"{\"llama.context_length\":4096,\"qwen.context_length\":1000001}"#,
+            r#"{\"llama.context_length\":4096,\"qwen.context_length\":\"8192\"}"#,
+            r#"{\"llama.context_length\":4096,\"qwen.context_length\":-1}"#,
+        ] {
+            let metadata = serde_json::from_str::<HashMap<String, Value>>(malformed).unwrap();
+            assert_eq!(context_length_tokens(&metadata), None, "accepted {malformed}");
+        }
     }
 
     #[test]
