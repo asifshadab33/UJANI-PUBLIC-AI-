@@ -1866,3 +1866,11 @@ This update supersedes stale exact-head and pending-check notes below where the 
 - New current main baselines after these merges: Public `570947cca2a11ad346d7697d774e9a4b4ecd5bb3`; Enterprise `2f30cebc51e92e0b89c4fb90479bcecdc096e95f`.
 - Post-merge Public CI is pending, with CodeQL queued and SBOM in progress. Post-merge Enterprise CI, CodeQL, SBOM, dependency audit and customer-hosted HTTP adapter checks are queued. The passing PR-head checks remain valid evidence for the exact pre-merge heads; they are not post-merge verification.
 - PR #647 remains open and unmerged pending an independent security review and subsequent rebase/current-main exact-head checks. PR #521 remains draft/open; its bounded header validation is not device cryptographic authentication. Register PR #652 is itself an open draft and must not be treated as merged.
+
+
+### Post-merge successor reconciliation — 24 December 2026
+- PR #649 is closed unmerged and superseded by PR #653. PR #653 head `4c8dc4bee3884177b5ff9f1aa26e8e8e81ffd65d` is one commit directly on current Public main `570947cca2a11ad346d7697d774e9a4b4ecd5bb3`. It carries the all-registered-command untrusted-origin denial matrix, policy-map parser/parity checks and workflow trigger; exact-head CI/CodeQL/SBOM/Android/installer workflows are pending or in progress. Security-change watch and native IPC policy manifest parity passed. No merge is claimed.
+- PR #647 is closed unmerged and superseded by PR #655. PR #655 head `19b72dbea9c4046ef80ba0ca38e60ec113cc87ce` is one commit directly on current Public main. It carries the Linux PDF worker self-contained seccomp deny boundary and syscall regressions in `pdf_worker.rs` only. Exact-head checks are queued; no merge or cross-platform isolation claim is made.
+- Public main post-merge CI on `570947cca2a11ad346d7697d774e9a4b4ecd5bb3` completed successfully; CodeQL and SBOM also passed.
+- Register PR #654 is open/draft, current-main based, and documentation-only. It is not merged.
+- PR #652 is closed unmerged and superseded by #654. No branch deletion was performed.
