@@ -1987,3 +1987,12 @@ The scores are conservative because code presence and CI do not establish deploy
 **Release gate:** no human testing until both products independently reach at least 7/10 and all applicable P0 security, integration and recovery acceptance tests are evidenced. Enterprise remote execution, worker dispatch, model distribution and Collective Defence remain disabled. Public Worker/Partner execution remains unavailable until its own end-to-end enforcement and safety gates pass.
 
 **Evidence limitations:** no local Rust build was run in this register update; no physical device, installed package, customer OIDC/PostgreSQL deployment, real external anchor, production key store or independent penetration review was performed. Dependency alert enumeration was not available through the connected GitHub interface. Do not infer that no alerts exist.
+
+
+### Exact-head CI correction — 24 December 2026, later refresh
+- Public PR #653 exact head `4c8dc4bee3884177b5ff9f1aa26e8e8e81ffd65d`: UJANI CI, installer-size audit, SBOM, CodeQL, IPC manifest parity and security-change watch passed; Android native compatibility failed. Unsigned preview installers were skipped by workflow policy. The connected interface did not expose the failed job's detailed log, so its cause is unknown and must be diagnosed before merge.
+- Public PR #655 exact head `19b72dbea9c4046ef80ba0ca38e60ec113cc87ce`: UJANI CI, Android compatibility, SBOM, CodeQL and security-change watch passed; installer-size audit failed; unsigned preview installers were skipped by policy. The failed audit detail was not retrievable, so do not assume it is unrelated to the change. Resolve or document the exact failure before merge.
+- Enterprise PR #522 exact head `344827325b868fa72dba6615237db704ed2ca66a`: Enterprise CI, CodeQL, SBOM, Rust dependency audit, customer-hosted HTTP adapter and security-change watch all passed. It remains draft/unmerged pending independent review; passing CI does not make the header allowlist equivalent to cryptographic device authentication or production identity.
+- Public register PR #654 exact head `1a094e36d2168b606b29d6b7ad8e112e8cf15ec5`: security-change watch passed; CI, CodeQL, SBOM and installer audit remained queued/in progress.
+- Enterprise backlog PR #523 exact head `89ae96a0ce64ec52c4d56517bb1d9243c6896640`: CI queued; Rust dependency audit, SBOM, CodeQL and security-change watch were in progress.
+- No PR in this group was merged by this refresh. Keep both failed Public code PRs out of merge until their failing workflows are understood and resolved.
