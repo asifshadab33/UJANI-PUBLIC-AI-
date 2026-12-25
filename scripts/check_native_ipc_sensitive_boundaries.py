@@ -21,6 +21,9 @@ SOURCE = ROOT / "apps/desktop/src-tauri/src/lib.rs"
 FOLDER_SOURCE = ROOT / "apps/desktop/src-tauri/src/folder_import.rs"
 HISTORY_SOURCE = ROOT / "apps/desktop/src-tauri/src/history.rs"
 LOCAL_SEARCH_SOURCE = ROOT / "apps/desktop/src-tauri/src/local_search.rs"
+EVERYDAY_TOOLS_SOURCE = ROOT / "apps/desktop/src-tauri/src/everyday_tools.rs"
+FILE_INSIGHTS_SOURCE = ROOT / "apps/desktop/src-tauri/src/file_insights.rs"
+RECENT_FILES_SOURCE = ROOT / "apps/desktop/src-tauri/src/recent_files.rs"
 
 
 def function_signature(source: str, name: str) -> str:
@@ -124,8 +127,47 @@ def check_document_workflow_policy(source: str) -> None:
     
     
 
-def check_source(source: str, folder_source: str, history_source: str, local_search_source: str) -> None:
+def check_selected_folder_preview_boundary(
+    source: str, command: str, capability: str, picker_wait: str, scanner: str,
+    validation: str | None = None,
+) -> None:
+    """Require fresh selected-folder authorization before and after the native picker."""
+    signature = function_signature(source, command)
+    if re.search(r"\b(?:path|folder_path|root_path)\s*:", signature):
+        raise ValueError(f"{command}: webview-supplied filesystem paths are forbidden")
+    body = module_command_body(source, command)
+    markers = []
+    if validation is not None:
+        markers.append(validation)
+    markers.extend((
+        "register_active_task(",
+        "ensure_task_not_cancelled(&token)?",
+        "get_selected_folder_capability_snapshot_for_task(&token).await",
+        "run_selected_folder_preflight(",
+        capability,
+        "blocking_pick_folder()",
+        picker_wait,
+        "require_selected_folder(",
+        "if token.is_cancelled()",
+        "get_selected_folder_capability_snapshot_for_task(&token).await",
+        "run_selected_folder_preflight(",
+        f"{scanner}(&folder",
+    ))
+    require_order(command, body, tuple(markers))
+
+def check_source(source: str, folder_source: str, history_source: str, local_search_source: str, everyday_tools_source: str, file_insights_source: str, recent_files_source: str) -> None:
     check_document_workflow_policy(source)
+
+    # Read-only previews still disclose selected-folder metadata. Revalidate the
+    # operation-specific capability after the picker returns and before traversal.
+    check_selected_folder_preview_boundary(everyday_tools_source, "find_duplicate_files",
+        '"file.duplicates.preview"', "await_selected_folder_picker(", "scan_duplicates")
+    check_selected_folder_preview_boundary(file_insights_source, "find_large_files",
+        '"file.large_files.preview"', "await_selected_folder_picker(", "scan_large_files",
+        "if !(MIN_THRESHOLD_BYTES..=MAX_THRESHOLD_BYTES).contains(&min_size_bytes)")
+    check_selected_folder_preview_boundary(recent_files_source, "find_recent_files",
+        '"file.recent.preview"', "_ = token.cancelled() => return Err", "scan_recent_files",
+        "validate_recent_file_window(days)?")
 
     picker = async_function_body(source, "await_selected_folder_picker")
     require_order(
@@ -490,6 +532,9 @@ def main() -> int:
             FOLDER_SOURCE.read_text(encoding="utf-8"),
             HISTORY_SOURCE.read_text(encoding="utf-8"),
             LOCAL_SEARCH_SOURCE.read_text(encoding="utf-8"),
+            EVERYDAY_TOOLS_SOURCE.read_text(encoding="utf-8"),
+            FILE_INSIGHTS_SOURCE.read_text(encoding="utf-8"),
+            RECENT_FILES_SOURCE.read_text(encoding="utf-8"),
         )
     except (OSError, ValueError) as error:
         print(f"Native IPC sensitive-boundary guard failed: {error}")
@@ -497,7 +542,7 @@ def main() -> int:
     print(
         "Native IPC sensitive-boundary ordering passed for cloud transfer, "
         "managed model pull, metadata-only document workflows, local summaries, translation, "
-        "local chat, PDF processing and history operations. This is a source-order guard "
+        "local chat, PDF processing, history operations and all three selected-folder preview workflows. This is a source-order guard "
         "only; runtime denial-before-side-effect tests and OS/device evidence "
         "remain separate requirements."
     )

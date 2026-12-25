@@ -11,6 +11,9 @@ on:
       - "scripts/test_native_ipc_policy_map.py"
       - "scripts/check_native_ipc_sensitive_boundaries.py"
       - ".github/workflows/native-ipc-policy-map.yml"
+      - "apps/desktop/src-tauri/src/everyday_tools.rs"
+      - "apps/desktop/src-tauri/src/file_insights.rs"
+      - "apps/desktop/src-tauri/src/recent_files.rs"
   push:
     branches: [main]
     paths:
@@ -22,6 +25,9 @@ on:
       - "scripts/test_native_ipc_policy_map.py"
       - "scripts/check_native_ipc_sensitive_boundaries.py"
       - ".github/workflows/native-ipc-policy-map.yml"
+      - "apps/desktop/src-tauri/src/everyday_tools.rs"
+      - "apps/desktop/src-tauri/src/file_insights.rs"
+      - "apps/desktop/src-tauri/src/recent_files.rs"
   workflow_dispatch:
 
 permissions:
