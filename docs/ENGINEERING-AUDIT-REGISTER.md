@@ -2058,3 +2058,11 @@ This entry supplements (and does not replace) the earlier 24 December snapshot.
 - PR #655 exact head `19b72dbea9c4046ef80ba0ca38e60ec113cc87ce`: CI, CodeQL, SBOM, Android compatibility and security-change watch passed; Windows/Linux installer jobs passed. The macOS installer job was cancelled, so it was specifically rerun; at this update the retry remains in progress. No installer gate is green until that job finishes successfully.
 - Issue #120 remains P0: command-by-command authorization, consent freshness, denial-before-side-effect tests, complete side-effect receipts and CI mapping enforcement are not yet proven across all sensitive native commands. Preserve the existing shared policy gate and command map; do not duplicate the global origin-denial matrix.
 - No local Cargo build/test, installed-package test, real Ollama device inference, cross-platform PDF isolation proof or physical-device verification was performed. No release or signing claim is made.
+
+
+## Follow-up hardening evidence — 25 December 2026
+
+- Public PR #657 (head `e55a674f0a68f809532063cef1487c2fb114eeee`, base `570947cca2a11ad346d7697d774e9a4b4ecd5bb3`) extends the existing sensitive-boundary checker to duplicate-file, large-file and recent-file previews. It requires operation-specific capability checks before the picker and again after picker completion, cancellation handling, and scan only after fresh authorization; webview-supplied filesystem paths are rejected. This is a static source-order guard, not proof of runtime denial-before-side-effect behavior. Exact-head CodeQL, SBOM, installer-size audit, security-change watch and IPC manifest parity passed. Linux and Windows native tests, Rust tests/lint, TypeScript build and dependency audits passed. macOS native tests were cancelled and a targeted retry is queued. PR remains draft/unmerged.
+- Existing PR #655 macOS installer retry remains a separate pending package gate; do not conflate it with PR #657 native macOS tests.
+- Issue #120 remains broader than the preview-specific PR #657: all sensitive native commands still need command-specific runtime authorization and side-effect receipt proof.
+- No local device test, installed-package verification, macOS native result, or production release validation is claimed.
