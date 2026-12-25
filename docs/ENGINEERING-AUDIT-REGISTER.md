@@ -1816,3 +1816,95 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 
 - Extended `scripts/check_native_command_security_map.py` and its tests to require the local-search picker waiter to be cancellation-aware and to require the PDF decoder to run through the registered task token plus the 30-second bounded cancellation/deadline wrapper.
 - These checks guard existing source behavior; they do not prove cancellation of an OS-level picker/decoder operation on installed devices.
+
+
+## Live engineering reconciliation — 20 December 2026
+
+This entry supersedes earlier Public main/PR snapshots where they conflict. It records verified GitHub state, not physical-device or release evidence.
+
+### Current baseline and completed integration
+- Public `main`: `e8aaa76ba2d7bdf355ff208ce5c5c29a22c0d4c0` (squash merge of PR #634).
+- PR #634 (`e59a4a06dacbcf2d790e84dc637eb748fc1c0688`) merged as `e8aaa76ba2d7bdf355ff208ce5c5c29a22c0d4c0`. It adds separate local capability decisions for document analysis, summarization and explicitly requested translation before receipt reservation/managed execution; strengthens source-order guards and receipt-classification validation; and adds cancellation acknowledgement wiring regressions.
+- PR #634 exact-head CI, CodeQL, SBOM, Android compatibility, IPC policy parity, installer-size audit and security-sensitive change watch passed. Unsigned preview installer workflow was skipped by policy. No local build or physical-device test is claimed.
+- Post-merge workflows on the new main SHA were started: CI run 50570830873 (queued), IPC parity 50570830950 (in progress), CodeQL 50570830893 (in progress), SBOM 50570830872 (in progress). These results are pending and must be checked on this exact main SHA.
+
+### Open PR reconciliation
+- #635 head `107468be790f20fef1c6d2233294572d97dc9552`: persisted model-selection preference validation; exact-head CI, CodeQL, SBOM and installer audit passed before the main update. Its base SHA is now behind current main; refresh/revalidate before merge.
+- #636 head `0e3214c639bab2b336fb62ffe4f6f9b47135e04d`: 38-command denial-before-dispatch matrix; exact-head CI, CodeQL, SBOM, Android, IPC parity and installer-size audit passed before the main update. Its base SHA is now behind current main; refresh/revalidate before merge.
+- #628, #627, #629 and #630 remain separate open work. Check overlap and exact current heads before selecting any next change; do not duplicate the cancellation, receipt-classification or contract-status work already covered by merged/current PRs.
+- Closed-unmerged #632 and #633 are not implementation evidence on main. Their unique guards/tests were selectively represented in #634; verify any residual diff before closing the related requirement.
+
+### P0 register
+- Issue #120 remains open. Global origin/window denial and the 38-command negative matrix are not equivalent to command-by-command capability/consent freshness, filesystem scope, alternate invocation coverage or complete durable receipts.
+- Next: refresh #636 onto current main and re-run exact-head checks; then continue the remaining command-specific authorization/receipt matrix and filesystem identity/TOCTOU work. Keep PDF isolation and model-download receipt gaps open.
+- Model selection preference validation is implemented on #635 but is not merged or release-verified. Local model selection must remain explicit; no catalogue claim may silently start or switch a model.
+- Public dependency migration issue #173 remains open. Its AES-GCM/rand/sysinfo major-version work must remain coordinated and locked; do not force incompatible dependency upgrades.
+
+### Verification boundary
+- Main workflows listed above are post-merge pending, not green.
+- Hosted PR checks do not establish real Ollama inference, installed Tauri IPC behavior, PDF OS isolation, Windows/macOS/Linux device installation, updater rollback, production signing or user acceptance.
+- Public remains not release-candidate ready; issue #120 and the filesystem/PDF/inference and platform release gates remain open.
+
+
+## Follow-up evidence — 20 December 2026, evening
+
+This delta supersedes the earlier 20 December snapshot above where it conflicts.
+
+### Current Public implementation
+- Public main remains `e8aaa76ba2d7bdf355ff208ce5c5c29a22c0d4c0`, including PR #634's per-stage local policy gates for document analysis, summarisation and explicitly requested translation before receipt reservation/managed execution.
+- PR #640 is the current-main successor for the sensitive-command denial-before-dispatch matrix. Head `7702de96943432c7a1f1c597ec1fccef4e9172c9`; it expands the negative matrix from 12 to 38 registered non-read-only commands. At last inspection Rust core tests, TypeScript build, frontend dependency audit, workflow lint, SBOM, IPC policy parity and security change watch passed. Native Windows/macOS/Linux tests, Rust lint/audit, Android compatibility, CodeQL and installer-size audit were still in progress. Unsigned preview installers were skipped by policy. No complete exact-head pass is claimed.
+- Older PR #636 is based on the previous main and overlaps the same 38-command test matrix. Keep its branch; reconcile it as superseded only after #640's exact-head checks finish.
+- PR #635 persisted model-selection preference validation remains open and unmerged; inspect current head and revalidate before integration.
+
+### Enterprise integration status
+- Enterprise PR #503 was merged as `d2c663a194e3843cc6f2f2c4d2a88ca0158dab98`, adding bounded, opt-in model/runtime inventory v2 HTTP ingress. It remains a transport adapter, not a production authenticated ingestion service.
+- Enterprise PR #507 is the current-main successor for telemetry authentication-header allowlisting; head `a7ac12de3a7080ae1404ee56cd757d11469b2d0e`. Its exact-head workflows were queued/in progress at last inspection; no pass is claimed.
+
+### Remaining P0/release blockers
+- Issue #120 remains open: global origin/window dispatch denial plus the expanded matrix does not establish command-specific consent, capability freshness, filesystem scope, alternate-path authorization or complete durable receipts.
+- Issue #542 remains open for RustSec/yanked dependency remediation. The dependency-alert endpoint was unavailable; do not describe the dependency graph as clean merely because permitted-warning audit workflows pass.
+- Issue #70 still requires installed-package PDF/navigation/freeze tests and physical-device/platform isolation evidence. PDF operations remain fail-closed on unverified platforms.
+- Public and Enterprise remain independently usable/buildable; no breaking shared-contract change was made. No physical-device tests or local builds were performed in this cycle. Neither product is release-ready or above the human-testing gate.
+
+
+## Verification update — 20 December 2026, 16:05 UTC
+
+This is the latest exact-head reconciliation and supersedes the earlier pending workflow statements above.
+
+### Live refs and completed work
+- Public `main`: `e8aaa76ba2d7bdf355ff208ce5c5c29a22c0d4c0`.
+- Enterprise `main`: `d2c663a194e3843cc6f2f2c4d2a88ca0158dab98`.
+- Earlier today, Public #634 merged as `e8aaa76ba2d7bdf355ff208ce5c5c29a22c0d4c0`; Enterprise #505 merged as `004a4f32cc2881174fd9d24d1f414f2fa428dc8a`; Enterprise #503 subsequently merged as `d2c663a194e3843cc6f2f2c4d2a88ca0158dab98`. #634 adds stage-specific local document policy checks before receipt reservation/managed execution and cancellation acknowledgement regressions. #505 fixes the operator-console stale-request race. #503 adds bounded, opt-in model-inventory v2 HTTP ingress; it is not a complete production inventory service.
+
+### Exact-head PR evidence
+- Public #640 head `7702de96943432c7a1f1c597ec1fccef4e9172c9`, based on current Public main, expands the trusted-window/origin denial-before-handler matrix to 38 registered non-read-only commands. Exact-head runs all completed successfully: CI `50642691666` (Windows, macOS and Ubuntu native tests, Rust core tests, lint, dependency audits, TypeScript build and workflow lint); CodeQL `50642691716`; SBOM `50642691710`; IPC policy parity `50642691690`; Android compatibility `50642691665`; security change watch `50642691650`; installer-size audit `50642691653`. Unsigned preview installers `50642691677` were skipped by policy, not passed. The PR remains draft and has no substantive review; CodeRabbit explicitly reports draft review was skipped. Do not merge until review is completed and the unchanged head remains green.
+- Enterprise #507 head `a7ac12de3a7080ae1404ee56cd757d11469b2d0e`, based on current Enterprise main, restricts device-prefixed telemetry headers to the two authentication fields and rejects unknown, duplicate or incomplete envelopes before service dispatch. Exact-head CI `50642802342`, HTTP adapter `50642802308`, CodeQL `50642802312`, Rust dependency audit `50642802370`, SBOM `50642802384`, and security change watch `50642802301` all passed. The PR remains draft and has no substantive review; CodeRabbit explicitly reports draft review was skipped. Do not merge until review is completed and the unchanged head remains green.
+- Current register PR #639 head is `4900886fe429a900c504757c3416d29ac50fc828`; its exact-head CI, CodeQL, SBOM, security watch and installer-size audit passed (runs `50642974767`, `50642974768`, `50642974836`, `50642974787`, `50642974769`). Installer generation was policy-skipped.
+- Older Public #636 overlaps the 38-command matrix and is not the current-main implementation branch. Preserve its branch; do not merge duplicate coverage. PR #635 remains open/unmerged; persisted model-selection preference validation must be rechecked on its current head before any merge.
+
+### Shared contract and model intelligence boundary
+- The task-contract v1 schema is byte-identical in both repositories (blob SHA `566a0d72babd58636a3ef40e55b5c44168776522`). The model/runtime inventory v2 schema is also byte-identical (blob SHA `6f1d5a6dd3b70a4b5e78203a20a67b71ed35a489`), as is the Public-local v2 conformance vector (blob SHA `4847287cc164b052f9be05cc0106ecbde5743846`). No wire-schema incompatibility was found; no protocol bump or third repository is justified.
+- Public remains a local-only producer using bounded OS and loopback Ollama observations. Its model capabilities, context and compatibility remain unknown unless evidence exists; inventory is not sent to Enterprise and does not select or install a model.
+- Enterprise has typed v2 parsing/preflight and the newly merged authenticated, bounded ingress adapter. That adapter verifies enrolled-device request authentication and owner opt-in, but explicitly leaves full schema validation, current organisation/admin authorisation, tenant/key/consent-generation rechecks, durable replay claim, atomic persistence and audit receipt to the hosting service. The operator inventory projection is therefore not proof of live durable fleet inventory. Prompts, files and private content must remain excluded.
+
+### Remaining gates
+- Public #120 remains open: command-specific consent/capability freshness, alternate invocation paths, filesystem scope/TOCTOU, complete durable receipts, PDF isolation and real Ollama cancellation/inference remain unproven. Issue #70 installed-package PDF/navigation/freeze evidence and issue #542 dependency remediation remain open. Public is not release-candidate ready.
+- Main push workflows on Public `e8aaa76...` passed: CI `50570830873`, CodeQL `50570830893`, IPC parity `50570830950`, SBOM `50570830872`. Exact PR checks do not establish installed-device or physical platform behaviour.
+- No local build, manual physical-device test, production signing, updater rollback, or release publication was performed. Keep external/manual validation distinct from hosted CI.
+
+- Documentation drift note: Public and Enterprise `docs/INTEGRATION_CONTRACT_DRAFT.md` are not byte-identical (Public blob `998d162c60e2762ab3f4975ecfc6b8582eb9a578`; Enterprise blob `973811d4298d678b06b938d4c791032d9e6443f7`). They contain different historical/implementation-status prose and should not be treated as the normative wire definition. The shared v1 JSON schema and parser/vector checks remain the compatibility authority; align the prose in a dedicated documentation pass without overwriting product-specific status.
+
+
+
+## Regression evidence update — 21 December 2026
+- Public PR #644 fixes the document workflow so every requested stage (`file.analyze_text`, `document.summarize`, optional `translate.text`) is authorized before planning, receipt reservation and dispatch; denial short-circuits subsequent stages. Translation is included in the task graph only when explicitly requested.
+- Exact-head CI initially exposed a stale source-wiring checker expecting the removed direct summary-stage call. Updated `scripts/check_sensitive_command_receipts.py` to require the shared per-stage wrapper and conditional graph construction before planning; no runtime guard was removed.
+- Current PR #644 head: `9d1769ab42728015b16b8dad1d2b94e6c9b76bc5`, based on main `e8aaa76ba2d7bdf355ff208ce5c5c29a22c0d4c0`. The corrected exact-head workflows are running; the previous CI failure applies only to the prior head. No final pass is claimed.
+- PR #644 remains draft and unmerged. Issue #120 remains open for the complete command-specific authorization, capability freshness, consent, scope and receipt audit. No production or physical-device verification is claimed.
+
+
+
+## Dependency security update — 21 December 2026
+- Dependabot PR #638 updated the pinned GitHub CodeQL Action init/analyze references from `915412ff23e8b7659517e607487dbeae018f2934` (4.39.5) to `536ab0cf61cdc964bbc218ac93b5274e7c297b2c` (4.39.7), addressing the upstream GHSA described in the PR.
+- Exact PR head `5a9e2647e669ec0341b301a785b56aaef63194d5` passed Public CI, CodeQL, SBOM, installer-size audit and security-sensitive change watch; unsigned preview installer job was skipped by design. PR #638 was squash-merged with expected-head protection as `0d72567457c9bb86f7dc7485574ae75b049fd631`.
+- Post-merge push workflows were not yet returned for the merge SHA at the time of this update. PR-head results are not substituted for post-merge evidence.
