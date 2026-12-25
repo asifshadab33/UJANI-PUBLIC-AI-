@@ -1075,4 +1075,44 @@ mod history_command_boundary_tests {
             assert!(command.contains("No data was changed"));
         }
     }
+    #[test]
+    fn encrypted_history_v3_rejects_tampered_row_identity_and_plaintext_metadata() {
+        let key = crate::os_random_bytes::<32>().expect("OS CSPRNG should be available in tests");
+        let metadata = super::HistoryMetadata {
+            mode: "smart",
+            model: "llama3.2",
+            kind: "chat",
+            created_at: 1_765_000_000,
+        };
+        let encrypted = super::encrypt_text(&key, "private history", 42, "prompt", &metadata)
+            .expect("history value should encrypt");
+
+        assert_eq!(
+            super::decrypt_text(&key, &encrypted, 42, "prompt", &metadata).unwrap(),
+            "private history"
+        );
+
+        let tampered_metadata = [
+            super::HistoryMetadata { mode: "fortress", ..metadata },
+            super::HistoryMetadata { model: "different-model", ..metadata },
+            super::HistoryMetadata { kind: "translation", ..metadata },
+            super::HistoryMetadata { created_at: metadata.created_at + 1, ..metadata },
+        ];
+        for changed in tampered_metadata {
+            assert!(
+                super::decrypt_text(&key, &encrypted, 42, "prompt", &changed).is_err(),
+                "changing authenticated row metadata must invalidate the ciphertext"
+            );
+        }
+
+        assert!(
+            super::decrypt_text(&key, &encrypted, 43, "prompt", &metadata).is_err(),
+            "moving ciphertext to another row must fail authentication"
+        );
+        assert!(
+            super::decrypt_text(&key, &encrypted, 42, "output", &metadata).is_err(),
+            "moving ciphertext between prompt/output columns must fail authentication"
+        );
+    }
+
 }
