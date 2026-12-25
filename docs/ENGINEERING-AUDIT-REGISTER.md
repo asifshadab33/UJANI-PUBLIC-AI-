@@ -1,7 +1,7 @@
 # UJANI Engineering Audit & Implementation Register
 
 **Canonical cross-project register**  
-**Last reconciled:** 5 December 2026  
+**Last reconciled:** 24 December 2026  
 **Canonical location:** `UJANI-PUBLIC-AI-/docs/ENGINEERING-AUDIT-REGISTER.md`  
 **Companion:** UJANI Enterprise AI `docs/ENGINEERING-AUDIT-REGISTER.md` points here and records Enterprise-specific evidence locally.
 
@@ -1816,3 +1816,253 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 
 - Extended `scripts/check_native_command_security_map.py` and its tests to require the local-search picker waiter to be cancellation-aware and to require the PDF decoder to run through the registered task token plus the 30-second bounded cancellation/deadline wrapper.
 - These checks guard existing source behavior; they do not prove cancellation of an OS-level picker/decoder operation on installed devices.
+
+
+
+## Live reconciliation — 24 December 2026
+
+This update supersedes stale exact-head and pending-check notes below where the same PR or workflow is named. It records repository and hosted-CI evidence only; it does not assert device verification, customer deployment, or release readiness.
+
+### Live main baselines
+- Public `main`: `b299ddd8c08b212b24a3b77c582835aecf2560eb` (latest main commit message: per-stage document workflow authorization).
+- Enterprise `main`: `a3ebb1b12829f3f0229bf5201ecfbcfb175764f1` (latest main commit message: ambiguous membership is rejected before session minting).
+- Public main CI, parser-fuzz smoke and CodeQL have successful runs on the current main SHA. The latest full CI run on that SHA is successful.
+- Enterprise CodeQL is successful on current main. The scheduled Enterprise CI run on current main had Ubuntu, Windows and PostgreSQL 16/17 jobs pass, while the macOS job was cancelled. A retry of the cancelled macOS job was requested on 24 December and remained queued at the time of this update. Do not report the full current-main matrix as green until that job completes successfully.
+
+### Public AI — current PR evidence
+- PR #647 (`fix(security): make PDF worker network denial self-contained`) is open, non-draft, exact head `b6b7d93396ae6f1cbdd688015a2c5c8f974c778e`, based on current main `b299ddd8c08b212b24a3b77c582835aecf2560eb`. Exact-head UJANI CI, installer-size audit, security-change watch, SBOM, Android native compatibility and CodeQL passed; unsigned preview installers were skipped by policy. The Linux seccomp worker deny boundary is a hardening layer, not complete cross-platform application isolation. Manual review is still required; this PR is not merged.
+- PR #650 (Windows opened-file rename race regression) is open/draft at exact head `73d1949104bf4499453ffa3f303615e7fa015bd7`, based on current main. Exact-head CI, filesystem handle-race tests, Android compatibility, CodeQL, SBOM, installer-size and security-change watch passed. The preview installer job was skipped by policy. It adds a regression test only; no production behavior changed.
+- PR #651 (suppress folder previews after cancellation) is open/draft at exact head `6a503c0697f89426fd7c7653f535bde92bda87e2`, based on current main. Exact-head CI, Android compatibility, CodeQL, SBOM, installer-size and security-change watch passed; preview installers were skipped. It adds a final cancellation check before returning metadata previews.
+- PRs #647, #650 and #651 remain separate scoped changes; do not merge duplicate or stale branches. PR #647 needs manual security review before merge.
+- Issue #120 remains open for complete command-level capability/consent/receipt enforcement and alternate IPC paths. Issue #70 and issue #419 remain relevant to PDF installed-package isolation/recovery and OCR/image understanding respectively. Linux worker hardening does not close Windows/macOS isolation or installed-device verification.
+
+### Enterprise AI — current PR evidence
+- PR #521 (bounded device-auth envelope on current main) is open/draft at exact head `4dba2788f766ad5ab8fe43fb3bc53cebe4e798fb`, based on `a3ebb1b12829f3f0229bf5201ecfbcfb175764f1`. All six exact-head workflows passed: Enterprise CI, CodeQL, SBOM, customer-hosted HTTP adapter tests, Rust dependency audit and security-change watch. It rejects unknown, duplicate, incomplete, empty, whitespace/control-bearing, non-ASCII and oversized device-auth headers and forwards only the two allowed device-auth headers. It strips caller-supplied tenant/role/user hints. This is HTTP envelope validation, not cryptographic signature verification or authoritative tenant membership.
+- PR #520 (revoked-device lease renewal regression) is open/draft at exact head `ad1d4927b59f301cc083b7997dd69072df16daa8`, based on current main. All six exact-head workflows passed, including Enterprise CI, CodeQL, SBOM, customer-hosted HTTP adapter tests, dependency audit and security-change watch. The test asserts rejected renewal leaves active jobs, CPU/memory reservations and reservation revision unchanged. It does not implement new runtime behavior.
+- PR #513 is the stale-base predecessor of #521 and was closed unmerged; preserve its branch as historical evidence, not as a merge candidate.
+- Main commit #516 rejects inventory HTTP body-length mismatch and #518 rejects ambiguous membership before session minting; both are present in current main history. Their presence does not prove production OIDC or membership-provider deployment.
+
+### Outstanding blockers and evidence limitations
+- Enterprise issues #90 and #353 remain open for a deployable customer-hosted authenticated service, verified OIDC/JWKS identity and tenant-bound PostgreSQL transaction composition. Issue #356 remains open for an independently administered monotonic consent anti-rollback anchor; #352 remains relevant to cross-process OS-key lifecycle serialization. Remote execution, dispatch and Collective Defence actions remain disabled.
+- Public and Enterprise dependency-alert enumeration could not be retrieved through the connected GitHub interface. Do not claim zero Dependabot alerts; use exact-head dependency-audit workflow evidence where available.
+- The Enterprise current-main scheduled CI run had a cancelled macOS matrix job; its retry was queued, not yet passed. PR #521 and #520 exact-head CI success must not be substituted for current-main macOS evidence.
+- No local Rust build/test was run in this cycle. No physical-device or installed-package tests, customer OIDC/PostgreSQL deployment, production key-custody test, or independent security review was performed.
+- No PR was merged in this reconciliation. Neither product is release-ready or cleared for human testing; both remain below the 7/10 gate. Remote execution and Public Worker/Partner execution remain disabled.
+
+
+### Branch and closed-PR reconciliation
+- Branch enumeration returned 396 Public branches and 308 Enterprise branches across all API pages. This is a large historical branch inventory, not a count of active work. No branch was deleted: deletion is deferred until every branch is matched to open/closed PRs, unique commits and current-main ancestry.
+- Public merged work already on current main includes #644 (per-stage document workflow authorization), #643 (Ollama loopback-only model-pull transport), #635 (persisted model-selection preference validation), #634 (local policy before document dispatch), #631 (history listing receipt ordering) and #620 (cancellation-aware bounded reads). Do not recreate these changes.
+- Public closed-unmerged historical candidates include duplicate selected-folder receipt branches/PRs #642 and #645, older IPC denial matrix attempts #640 and #641, and earlier IPC/receipt experiments #632/#633/#636. Current candidates #646 and #649 are separate current-main successors and require exact-head review; do not merge an older predecessor in parallel.
+- Enterprise merged work already on current main includes #518 (ambiguous membership rejected before session minting), #516 (inventory body-length mismatch rejection), #510 (ambiguous inventory HTTP framing), #505 (stale task-match request race), #504 (tenant transaction-begin timeout fail-closed regression) and #503 (bounded model inventory v2 ingress).
+- Enterprise closed-unmerged predecessors include #519/#515 (revoked-device lease renewal regression predecessors) and #513 (stale-base telemetry auth-envelope predecessor); current-main successors are #520 and #521 respectively. Consent checkpoint timeout predecessors #509/#511 are closed unmerged; compare current #512 before any further implementation. Retain branches as historical evidence until unique diffs are accounted for.
+- Branch deletion and mass cleanup are deferred. Acceptance for cleanup: branch is not the head of an open PR; all commits are either reachable from main or uniquely superseded; no unmerged unique fix/tests/docs remain; deletion is explicitly reviewed. No deletion action was taken.
+
+
+### Post-merge refresh — 24 December 2026
+- Public PR #651 merged by squash as `f1f62385ba2f10e577ec118fffc35c640b92ee38`. It adds the post-walk cancellation recheck before returning recent/large-file metadata previews.
+- Public PR #650 merged by squash as `570947cca2a11ad346d7697d774e9a4b4ecd5bb3`. It adds the Windows opened-file rename regression; no runtime policy changed.
+- Enterprise PR #520 merged by squash as `2f30cebc51e92e0b89c4fb90479bcecdc096e95f`. It adds the revoked-device lease-renewal regression and asserts reservation state is unchanged after rejection.
+- New current main baselines after these merges: Public `570947cca2a11ad346d7697d774e9a4b4ecd5bb3`; Enterprise `2f30cebc51e92e0b89c4fb90479bcecdc096e95f`.
+- Post-merge Public CI is pending, with CodeQL queued and SBOM in progress. Post-merge Enterprise CI, CodeQL, SBOM, dependency audit and customer-hosted HTTP adapter checks are queued. The passing PR-head checks remain valid evidence for the exact pre-merge heads; they are not post-merge verification.
+- PR #647 remains open and unmerged pending an independent security review and subsequent rebase/current-main exact-head checks. PR #521 remains draft/open; its bounded header validation is not device cryptographic authentication. Register PR #652 is itself an open draft and must not be treated as merged.
+
+
+### Post-merge successor reconciliation — 24 December 2026
+- PR #649 is closed unmerged and superseded by PR #653. PR #653 head `4c8dc4bee3884177b5ff9f1aa26e8e8e81ffd65d` is one commit directly on current Public main `570947cca2a11ad346d7697d774e9a4b4ecd5bb3`. It carries the all-registered-command untrusted-origin denial matrix, policy-map parser/parity checks and workflow trigger; exact-head CI/CodeQL/SBOM/Android/installer workflows are pending or in progress. Security-change watch and native IPC policy manifest parity passed. No merge is claimed.
+- PR #647 is closed unmerged and superseded by PR #655. PR #655 head `19b72dbea9c4046ef80ba0ca38e60ec113cc87ce` is one commit directly on current Public main. It carries the Linux PDF worker self-contained seccomp deny boundary and syscall regressions in `pdf_worker.rs` only. Exact-head checks are queued; no merge or cross-platform isolation claim is made.
+- Public main post-merge CI on `570947cca2a11ad346d7697d774e9a4b4ecd5bb3` completed successfully; CodeQL and SBOM also passed.
+- Register PR #654 is open/draft, current-main based, and documentation-only. It is not merged.
+- PR #652 is closed unmerged and superseded by #654. No branch deletion was performed.
+
+
+---
+
+## Product-purpose, feature-completion and duplication audit — 24 December 2026
+
+This section supersedes older status snapshots where they conflict with the live main SHAs below. It is an evidence register, not a claim of release readiness.
+
+### Live baselines and exact scope
+
+- Public main: `570947cca2a11ad346d7697d774e9a4b4ecd5bb3`.
+- Enterprise main: `2f30cebc51e92e0b89c4fb90479bcecdc096e95f`.
+- Public #650 and #651 and Enterprise #520 are merged at those baselines.
+- Public #653, #655 and this register PR #654 are open/draft. Enterprise #522 and backlog PR #523 are open/draft. None is counted as merged functionality.
+- Public #653 exact-head SBOM, IPC manifest parity and security-change watch passed; Android native compatibility failed; CodeQL and main CI were in progress and installer-size audit queued at the latest check. The failure detail endpoint was unavailable, so its cause is not classified.
+- Public #655 exact-head SBOM passed; other CI/security/platform checks were queued or running. Enterprise #522 security watch, SBOM, Rust dependency audit and customer-hosted adapter workflow passed; CodeQL and combined Enterprise CI were still running. Enterprise #523 documentation checks were queued/running.
+- Public current-main post-merge CI, CodeQL and SBOM passed. Enterprise current-main CodeQL, Rust dependency audit, SBOM and customer-hosted HTTP adapter passed; combined CI and a macOS retry were not yet confirmed green. PR-head evidence is not post-merge evidence.
+
+### Purpose and intended product boundaries
+
+**UJANI Public AI** is a free-to-distribute, lightweight, local-first personal desktop assistant. Intended users include ordinary individuals, students, writers, professionals and small users. It should use the user's own computer and locally installed models by default, reduce unnecessary centralised AI dependence, and offer external AI only through explicit task-scoped consent. It should be easy to install, understand and use; it is not an endpoint-security suite or a hosted AI service.
+
+**UJANI Enterprise AI** is a customer-managed organisation control and resource-coordination platform. It is intended to govern trusted devices, users, consent, telemetry, resource capacity, reservations, scheduling, audit evidence and eventually distributed workloads across an organisation's own devices. It is not yet a deployed fleet agent, production scheduler or remote-execution service.
+
+The products remain separate. Public is not required to implement Enterprise fleet administration. Enterprise is not considered functional merely because its policy and persistence libraries compile or its operator UI displays synthetic data.
+
+### Feature status — Public
+
+| Capability | Evidence-backed status on current main | Remaining acceptance |
+|---|---|---|
+| Tauri 2 / Rust / React desktop foundation | Implemented; automated CI exists | Installed-package startup, upgrade/uninstall, crash recovery, accessibility and supported-OS validation |
+| Local inference | Ollama loopback integration implemented; Ollama is separately installed | Hardware/model compatibility matrix, timeout/cancellation and user-friendly setup/recovery |
+| Local-first routing and mode policies | Partial policy and routing foundations | Accurate user-visible mode semantics; Fortress must not imply OS isolation; Worker/Partner remote execution remains unavailable |
+| Model recommendation / selection | Partial catalogue, RAM guidance and saved preference validation | Verified model inventory/licence/size/RAM fit and reliable automatic task selection; no unsafe automatic download |
+| File search and selected-folder tools | Bounded local search, recent/large/duplicate previews and selected-folder import exist | Complete command-level permission/consent/scope/receipt tests; large-tree and platform responsiveness |
+| Document workflows | Local summarisation, text processing, PDF extraction and staged workflow foundations exist | End-to-end installed-app reliability, error/recovery UX, supported format matrix and PDF isolation on every supported OS |
+| PDF worker | Linux self-contained seccomp deny boundary is proposed in #655, not merged; other platform isolation is not established | Merge only after exact-head checks/review; Windows/macOS equivalent threat model and installed-package tests remain |
+| OCR / image understanding / screenshot-to-chat | Not implemented; image inspector is metadata-only | OCR pipeline, image privacy controls, bounded processing and regression tests |
+| Email | Writing/composition assistance only | No Gmail/Outlook read/send integration; provider permissions, safe send confirmation and end-to-end tests required |
+| Reminders | Encrypted local reminder CRUD exists | Scheduler, notifications, recurrence/calendar integration and delivery tests |
+| History | Encrypted content storage and receipt ordering/hardening exist; some metadata remains plaintext and history is off by default | Vault-failure/migration/privacy tests, metadata minimisation and recovery evidence |
+| Cloud assistance | Consent and transfer-policy foundations exist | Full per-operation enforcement, clear recipient/data disclosure, revocation and no silent fallback |
+| Updater / release | Native/manual updater trust checks exist | Signed release artifacts, key custody, publishing and installed upgrade/rollback tests |
+| OS protection | Reuse OS firewall/AV/search capabilities by design | Detection/warnings only; no bundled AV, quarantine or claimed OS sandbox |
+
+### Feature status — Enterprise
+
+| Capability | Evidence-backed status on current main | Remaining acceptance |
+|---|---|---|
+| Policy and trust primitives | Enrollment, device identity, signed evidence, rotation/revocation and trust lifecycle foundations exist | Production agent integration, device recovery and real key-provider validation |
+| Authenticated device ingress | Bounded HTTP envelope validation is proposed in #522; it is not merged at this snapshot | Exact-head CI/review, then cryptographic device authentication and current enrollment/revocation checks |
+| Identity and tenant boundary | Verified-principal/tenant transaction ports and router-composition regressions exist | Deployable HTTPS/OIDC/JWKS host, authoritative membership/role source, concrete PostgreSQL pool/transaction/repository and customer deployment (#90/#353) |
+| PostgreSQL tenant isolation | SQL migrations and PostgreSQL 16/17 integration tests exist | Production Rust adapter, principal-bound transactions, connection reset/rollback/reuse and customer operations evidence |
+| Telemetry and admission | Signed telemetry/admission and capacity-policy foundations exist | Live authenticated device agent, freshness/provenance and real resource enforcement |
+| Reservation/lease control | Reservation ledger, lease-control and revoked-device renewal regression exist | Single authoritative host transaction/replay/audit path, recovery and end-to-end agent lifecycle |
+| Consent authority | Consent policy/store/anchor interfaces and bounded coordinator tests exist | Separately administered monotonic anti-rollback service (#356), durable dual consent, revocation and outage/rollback drills |
+| Key custody | OS credential-manager and cross-process locking foundations/tests exist | Real Windows Credential Manager/macOS Keychain/Linux Secret Service provider validation, ACL/headless operation, rotation/recovery; no TPM/HSM claim |
+| Operator console | Read-only console and service/router foundations exist; demo/synthetic data in parts | Authenticated live data, operational controls, audit/recovery and usability validation |
+| Scheduling and execution | Advisory placement/capacity planning only | Live scheduler, trusted agent, OS-enforced isolation, lease/heartbeat/cancellation/result verification; remote execution remains disabled |
+| Security connectors / Collective Defence | Read-only connector and policy/event foundations | Authenticated durable event pipeline, privacy, dual opt-in and independent rollback anchor; automated actions remain disabled |
+
+### Duplication and supersession audit
+
+The following are verified overlaps or successor relationships. They must not be reimplemented as parallel branches:
+
+**Public**
+- #615 is merged and already contains selected-folder authorization/cancellation work, history receipt ordering/off-thread work, updater guard and native IPC security-map/source-order hardening. Do not recreate these as a new generic IPC or folder-import implementation.
+- #620, #631, #634, #635, #643 and #644 are already on current main: bounded cancellation-aware reads, history receipt ordering, local policy before document dispatch, model preference validation, Ollama loopback-only model-pull transport and per-stage document-workflow authorization respectively.
+- #650/#651 are merged Windows rename and post-walk cancellation regressions.
+- #642 and #645 are closed duplicate predecessors for selected-folder receipt-shape binding. #646 is the one remaining open candidate with unique late-bound operational-shape receipt metadata (file count, skipped count, byte lengths without private names/content). It is based on an older main SHA and is not merged. Rebase/review this one candidate only after comparing it with current main; do not recreate #642/#645 or merge both.
+- #649 was closed and superseded by #653. #647 was closed and superseded by #655. #652 was closed and superseded by #654. Preserve branches as history; no branch deletion is authorised by this audit.
+- #653 is a test/harness policy-parity and origin-denial matrix, not the implementation of complete runtime capability/consent/receipt gates. Keep issue #120 open.
+- #655 is Linux PDF-worker hardening only; it does not close cross-platform PDF isolation or installed-package issue #70.
+
+**Enterprise**
+- #503/#504/#505 are merged. Do not recreate bounded inventory ingress, tenant-transaction-begin timeout/cancellation regression, or operator-console stale-request race.
+- #476 and #478 are merged: HTTP-router to verified-principal/tenant-transaction composition tests and strict typed model-inventory-v2 projection. They do not supply production OIDC/PostgreSQL deployment or atomic inventory persistence.
+- #520 is merged and contains the revoked-device lease-renewal reservation-invariance regression. #521 is closed and superseded by #522; #522 is a current-main successor for bounded device-auth header envelope validation.
+- #509/#511 are closed predecessors for consent checkpoint timeout handling. #512 is the sole remaining candidate with bounded pending-checkpoint store operations and explicit unknown-outcome handling; its base is stale. Rebase/review #512 only after checking the current consent authority code; do not duplicate timeout/cancellation logic.
+- #523 is the current documentation/backlog update branch. No branch deletion was performed; stale branches remain historical until unique changes are reconciled.
+
+### Why architecture and core-workflow scores differ
+
+Scores are evidence-based engineering readiness estimates, not a measure of developer effort or the elegance of the code. Architecture scores assess whether boundaries, modules, policy contracts and data models are coherent. Core-workflow scores assess whether a user/admin can complete the intended real workflow end to end in a supported environment.
+
+| Dimension | Public | Enterprise | Main reason |
+|---|---:|---:|---|
+| Architecture | 7.5/10 | 7.0/10 | Sound modular foundations, but important runtime/service boundaries are not fully composed or independently validated |
+| Core workflows | 6.5/10 | 5.3/10 | Public has several useful but incomplete personal workflows; Enterprise has policy/service primitives without a live deployed organisation workflow |
+| Security boundaries | 6.7/10 | 6.1/10 | Strong individual controls/tests, but complete runtime enforcement and production trust integrations remain incomplete |
+| Integration | 6.5/10 | 5.5/10 | Public platform/provider integration is incomplete; Enterprise adapters/ports are not yet a live customer-hosted stack |
+| Usability | 6.0/10 | 4.9/10 | Public setup and recovery need validation; Enterprise operator experience still relies on demo data and lacks live workflows |
+| Operational maturity | 5.7/10 | 4.6/10 | Signed releases, installed-device tests and recovery evidence are missing; Enterprise additionally lacks deployed host/agent/scheduler |
+
+Public's architecture is not rated poorly: 7.5/10 reflects a reasonably coherent local-first desktop design. Its core-workflow score is lower because individual tools do not yet add up to a fully validated assistant experience: model choice/setup, OCR/images, integrated email/calendar/reminders, PDF recovery, cross-platform permissions and installed-package reliability remain partial or absent.
+
+Enterprise's architecture score reflects good separation of policy, identity, transaction, consent, telemetry and operator concerns. It is not higher because the most important production boundaries remain interfaces or test compositions rather than a deployed service. Its core-workflow score is lower because no organisation can yet complete the full operational sequence—authenticate an administrator, enroll and verify a real device, obtain dual consent, ingest trusted telemetry, reserve resources, schedule a job, isolate/dispatch it, verify its result and audit/recover the transaction—in a production customer-hosted environment.
+
+The scores are conservative because code presence and CI do not establish deployment, physical-device operation, production key custody, usability or safe end-to-end behavior. They should rise only when those acceptance tests pass. Current overall estimates remain Public 6.5/10 and Enterprise 5.6/10; neither meets the agreed 7/10 threshold for human testing.
+
+### Ordered release-completion work
+
+1. Public P0: complete the command-to-capability/consent/scope/receipt matrix under #120, including denial-before-side-effect tests and alternate invocation paths.
+2. Public P0: rebase and review the unique #646 receipt-shape change; resolve #653 Android failure and all exact-head checks; validate #655 on its exact head and obtain independent security review.
+3. Public P1: complete installed PDF workflow/recovery and supported-platform isolation; model setup/selection; OCR/image assistance; reminder delivery; provider integrations only with explicit consent.
+4. Enterprise P0: complete customer-hosted OIDC/JWKS + authoritative membership + HTTPS host and principal-bound PostgreSQL transaction/repository/audit composition (#90/#353).
+5. Enterprise P0: deploy and verify separately administered consent rollback anchor (#356); validate production OS key-store providers (#352).
+6. Enterprise P1: connect authenticated device agent, live telemetry and operator console to one durable transactional host; then implement scheduler, OS isolation and result-verifiable execution.
+7. Both: release signing, upgrade/rollback, backup/recovery, supported OS hardware matrix, accessibility/usability and independent security review.
+
+**Release gate:** no human testing until both products independently reach at least 7/10 and all applicable P0 security, integration and recovery acceptance tests are evidenced. Enterprise remote execution, worker dispatch, model distribution and Collective Defence remain disabled. Public Worker/Partner execution remains unavailable until its own end-to-end enforcement and safety gates pass.
+
+**Evidence limitations:** no local Rust build was run in this register update; no physical device, installed package, customer OIDC/PostgreSQL deployment, real external anchor, production key store or independent penetration review was performed. Dependency alert enumeration was not available through the connected GitHub interface. Do not infer that no alerts exist.
+
+
+### Exact-head CI correction — 24 December 2026, later refresh
+- Public PR #653 exact head `4c8dc4bee3884177b5ff9f1aa26e8e8e81ffd65d`: UJANI CI, installer-size audit, SBOM, CodeQL, IPC manifest parity and security-change watch passed; Android native compatibility failed. Unsigned preview installers were skipped by workflow policy. The connected interface did not expose the failed job's detailed log, so its cause is unknown and must be diagnosed before merge.
+- Public PR #655 exact head `19b72dbea9c4046ef80ba0ca38e60ec113cc87ce`: UJANI CI, Android compatibility, SBOM, CodeQL and security-change watch passed; installer-size audit failed; unsigned preview installers were skipped by policy. The failed audit detail was not retrievable, so do not assume it is unrelated to the change. Resolve or document the exact failure before merge.
+- Enterprise PR #522 exact head `344827325b868fa72dba6615237db704ed2ca66a`: Enterprise CI, CodeQL, SBOM, Rust dependency audit, customer-hosted HTTP adapter and security-change watch all passed. It remains draft/unmerged pending independent review; passing CI does not make the header allowlist equivalent to cryptographic device authentication or production identity.
+- Public register PR #654 exact head `1a094e36d2168b606b29d6b7ad8e112e8cf15ec5`: security-change watch passed; CI, CodeQL, SBOM and installer audit remained queued/in progress.
+- Enterprise backlog PR #523 exact head `89ae96a0ce64ec52c4d56517bb1d9243c6896640`: CI queued; Rust dependency audit, SBOM, CodeQL and security-change watch were in progress.
+- No PR in this group was merged by this refresh. Keep both failed Public code PRs out of merge until their failing workflows are understood and resolved.
+
+
+### Retry and evidence correction — 24 December 2026, latest refresh
+- Re-inspected the actual failed job logs for Public PR #653. The Android arm64 native Rust compile completed successfully; APK assembly then failed while Maven Central returned HTTP 429 (Too Many Requests) for Kotlin Gradle plugin artifacts. This is an external dependency rate-limit failure, not evidence of an Android Rust source compile defect. The exact workflow retry is now attempt 2 and was in progress at the latest check; do not claim it passed until completion.
+- Re-inspected Public PR #655 installer-size workflow jobs. Linux and Windows installer builds and size-report steps passed. The macOS installer job was cancelled, causing the workflow conclusion to be non-success; the available job log was not retrievable. The failed-job retry is queued as attempt 2. Do not describe this as a confirmed installer-size threshold failure.
+- PR #653's installer-size audit passed on its exact head. The Android retry is the remaining check for #653.
+- Documentation PR #654 exact head `699f020213f967d87b1f4872da4fff1c81c93886` now has Public CI, CodeQL, SBOM, installer-size audit and security-change watch passed; unsigned preview installers were skipped by policy. #654 remains open/draft and unmerged.
+- Enterprise PR #522 exact head `344827325b868fa72dba6615237db704ed2ca66a` has all six recorded checks passed. Enterprise documentation PR #523 exact head `fc37774b017efc5e069e4fcbf48048a3e0de833c` has CI, CodeQL, SBOM, Rust dependency audit and security-change watch passed. Both documentation and code PRs remain open/draft; no merge is implied.
+- No Public or Enterprise code PR was merged in this refresh. The bounded IPC matrix, Linux-only PDF worker boundary and device-auth header envelope remain partial controls, not complete runtime authorization, cross-platform isolation or cryptographic identity verification.
+
+
+## 24 December 2026 — follow-up verification and model-metadata hardening
+
+This entry supplements (and does not replace) the earlier 24 December snapshot.
+
+### Live repository baselines
+- Public `main`: `570947cca2a11ad346d7697d774e9a4b4ecd5bb3`.
+- Enterprise `main`: `2f30cebc51e92e0b89c4fb90479bcecdc096e95f`.
+- Both repositories remain separate; no cross-repository runtime dependency was introduced.
+
+### Public AI
+- PR #656 remains open and draft. Its current implementation head is `d7a0250270f181aeedb625a035e8f9484674cf97` on `fix/ollama-context-metadata-ambiguity-20261224`.
+- The change accepts a single valid Ollama context-length value or multiple agreeing values, and reports unknown if matching entries conflict or any matching entry is malformed, zero, negative, fractional/non-integer or out of range.
+- The branch file was read back from GitHub after the final commit. Exact-head workflows were queued/pending at the last refresh; no green result from the earlier head is carried forward.
+- Public main push workflows on `570947cca2a11ad346d7697d774e9a4b4ecd5bb3`: CI, CodeQL and SBOM passed.
+- PR #653 (IPC origin denial), #655 (Linux PDF worker boundary) and #654 (register refresh) remain open; none establishes complete command-level authorization or cross-platform OS isolation.
+- Issue #120 remains open. Its command-by-command consent/capability/scope/receipt acceptance criteria are not complete.
+
+### Enterprise AI
+- Enterprise `main` remains `2f30cebc51e92e0b89c4fb90479bcecdc096e95f`.
+- PR #522 remains open and draft at `344827325b868fa72dba6615237db704ed2ca66a`. Enterprise CI, CodeQL, SBOM, Rust dependency audit, customer-hosted HTTP adapter and security-change watch passed on that exact head. No submitted PR review is recorded.
+- Enterprise main's scheduled CI and CodeQL passed on the current main SHA. An earlier push-triggered CI run had its macOS policy job cancelled; the later scheduled run completed successfully on Ubuntu, Windows and macOS and both PostgreSQL 16/17 isolation jobs.
+- Issues #90 and #353 remain blocked on a real customer-hosted authenticated service/tenant-bound transaction composition and provider deployment evidence. Issue #356 remains blocked on an independently administered monotonic checkpoint provider and rollback/recovery evidence. These are not satisfied by in-memory adapters, SQL schemas or passing migration tests.
+- Remote execution, worker dispatch and Collective Defence remain disabled.
+
+### Verification boundaries
+- No local Cargo formatting, build or unit-test command was available in this run.
+- No production OIDC provider, external checkpoint service, customer deployment, installed-package test or physical-device test was performed.
+- No PR was merged and no release was published.
+
+
+### Cross-repository integration pass — 24 December 2026, 19:25 Qatar time
+
+- Current default branches: Public `main` `570947cca2a11ad346d7697d774e9a4b4ecd5bb3`; Enterprise `main` `2f30cebc51e92e0b89c4fb90479bcecdc096e95f`.
+- Compatibility evidence: `schemas/personal-enterprise-task-contract-v1.schema.json` is byte-identical in both repositories (Git blob `566a0d72babd58636a3ef40e55b5c44168776522`). The shared-contract manifest is byte-identical. Model/runtime inventory v2 schema (blob `6f1d5a6dd3b70a4b5e78203a20a67b71ed35a489`) and shared v2 test vector (blob `7d3bc7b6990d0572547e2312a97032f5486539a8`) are also identical. The v1 envelope defines identity/audience, operation/version, payload digest/size, data/privacy classes, scopes/capabilities, CPU/memory/runtime/output bounds, expiry/nonce, consent and approvals, enrolled-device trust, signature and network destinations; status/receipt messages carry monotonic sequence, state/outcome, digests, consent references and signatures.
+- Runtime validators remain independently implemented. Their crypto-tamper regression coverage is not yet aligned on main: Public PR #648 adds the negative Ed25519 mutation/signature-byte tests; Enterprise PR #514 corrects the canonical NUL-separated signed preimage in the corresponding tests. Keep both unmerged until exact-head checks and independent review complete. Do not unify validators or add a shared runtime dependency.
+- Public PR #656 head `d7a0250270f181aeedb625a035e8f9484674cf97`: CI, CodeQL, SBOM, Android compatibility, security watch and installer-size audit passed; unsigned preview installer skipped by policy. PR #653 head `4c8dc4bee3884177b5ff9f1aa26e8e8e81ffd65d`: CI, CodeQL, SBOM, IPC manifest parity, security watch, Android compatibility and installer-size audit passed. PR #655 head `19b72dbea9c4046ef80ba0ca38e60ec113cc87ce`: CI, CodeQL, SBOM, security watch and Android compatibility passed; installer audit's macOS job was cancelled and retry is queued. Linux-only worker restrictions are not cross-platform OS isolation.
+- Enterprise PR #522 head `344827325b868fa72dba6615237db704ed2ca66a`: all six applicable workflows passed. PR #524 had an exact-head Clippy failure at `86b9375e38a9b5ea4d2fa57bd3c43c26a1aa6334` in pre-existing test helper pinning (`clippy::unnecessary_box_pin`); fixed in the same branch by commit `b4520dcc2c86d7c455b6b93975ee5f9a585531fa` using stack pinning. Its fresh CI, HTTP adapter, CodeQL, SBOM and dependency-audit workflows are running; no pass is claimed yet.
+- Enterprise current-main CI had a cancelled macOS policy job; retry accepted. PostgreSQL 16/17, Ubuntu/Windows, CodeQL, SBOM, dependency audit and HTTP adapter checks have successful exact-main evidence. No service deployment is implied.
+- Highest shared priority remains: align the pending signature-tamper validators; then connect Enterprise's existing v2 inventory preflight, typed projection, consent/key-generation/replay checks, tenant persistence and audit receipt in one rollback-safe authenticated transaction. Public issue #120 per-command capability/consent/receipt enforcement remains P0. No remote execution or dispatch.
+- No local Cargo/test execution, installed-package/manual device test, production OIDC/KMS deployment, or cross-repo runtime invocation was performed in this pass. No merge or release.
+
+
+
+## Daily hardening evidence — 25 December 2026
+
+- Current default-branch baseline remains `main` at `570947cca2a11ad346d7697d774e9a4b4ecd5bb3`. Its push-triggered Public CI, CodeQL and SBOM workflows completed successfully on that exact SHA.
+- PR #656 exact head `d7a0250270f181aeedb625a035e8f9484674cf97`: CI, CodeQL, SBOM, Android compatibility, security-change watch and installer-size audit passed; unsigned preview installers were skipped by policy. PR remains draft/unmerged.
+- PR #653 exact head `4c8dc4bee3884177b5ff9f1aa26e8e8e81ffd65d`: CI, CodeQL, SBOM, IPC policy-manifest parity, Android compatibility, security-change watch and installer-size audit passed; unsigned preview installers were skipped. This remains origin-denial regression coverage, not completion of issue #120 command-specific capability/consent/receipt enforcement.
+- PR #655 exact head `19b72dbea9c4046ef80ba0ca38e60ec113cc87ce`: CI, CodeQL, SBOM, Android compatibility and security-change watch passed; Windows/Linux installer jobs passed. The macOS installer job was cancelled, so it was specifically rerun; at this update the retry remains in progress. No installer gate is green until that job finishes successfully.
+- Issue #120 remains P0: command-by-command authorization, consent freshness, denial-before-side-effect tests, complete side-effect receipts and CI mapping enforcement are not yet proven across all sensitive native commands. Preserve the existing shared policy gate and command map; do not duplicate the global origin-denial matrix.
+- No local Cargo build/test, installed-package test, real Ollama device inference, cross-platform PDF isolation proof or physical-device verification was performed. No release or signing claim is made.
+
+
+## Follow-up hardening evidence — 25 December 2026
+
+- Public PR #657 (head `e55a674f0a68f809532063cef1487c2fb114eeee`, base `570947cca2a11ad346d7697d774e9a4b4ecd5bb3`) extends the existing sensitive-boundary checker to duplicate-file, large-file and recent-file previews. It requires operation-specific capability checks before the picker and again after picker completion, cancellation handling, and scan only after fresh authorization; webview-supplied filesystem paths are rejected. This is a static source-order guard, not proof of runtime denial-before-side-effect behavior. Exact-head CodeQL, SBOM, installer-size audit, security-change watch and IPC manifest parity passed. Linux and Windows native tests, Rust tests/lint, TypeScript build and dependency audits passed. macOS native tests were cancelled and a targeted retry is queued. PR remains draft/unmerged.
+- Existing PR #655 macOS installer retry remains a separate pending package gate; do not conflate it with PR #657 native macOS tests.
+- Issue #120 remains broader than the preview-specific PR #657: all sensitive native commands still need command-specific runtime authorization and side-effect receipt proof.
+- No local device test, installed-package verification, macOS native result, or production release validation is claimed.
