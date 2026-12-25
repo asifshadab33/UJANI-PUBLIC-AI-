@@ -1426,6 +1426,7 @@ mod tests {
 
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
+        let (closed_tx, closed_rx) = tokio::sync::oneshot::channel();
         let server = tokio::spawn(async move {
             let (mut stream, _) = listener.accept().await.unwrap();
             let mut request = [0_u8; 2048];
@@ -1439,7 +1440,14 @@ mod tests {
             stream.write_all(event).await.unwrap();
             stream.write_all(b"\r\n").await.unwrap();
             stream.flush().await.unwrap();
-            tokio::time::sleep(Duration::from_secs(5)).await;
+            // The progress stream remains incomplete; cancellation must close the
+            // active response body rather than merely return from the task.
+            let mut probe = [0_u8; 1];
+            let closed = matches!(
+                tokio::time::timeout(Duration::from_secs(3), stream.read(&mut probe)).await,
+                Ok(Ok(0)) | Ok(Err(_))
+            );
+            let _ = closed_tx.send(closed);
         });
 
         let client = build_client(Some(Duration::from_secs(30))).unwrap();
@@ -1465,7 +1473,12 @@ mod tests {
         cancellation.cancel();
         let result = tokio::time::timeout(Duration::from_secs(3), pull).await.unwrap().unwrap();
         assert!(result.unwrap_err().contains("cancelled"));
-        server.abort();
+        assert!(
+            tokio::time::timeout(Duration::from_secs(3), closed_rx)
+                .await.unwrap().unwrap(),
+            "cancellation must close the active Ollama model-pull response stream"
+        );
+        server.await.unwrap();
     }
 
 
