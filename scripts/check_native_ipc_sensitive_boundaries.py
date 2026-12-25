@@ -132,6 +132,9 @@ def check_selected_folder_preview_boundary(
     validation: str | None = None,
 ) -> None:
     """Require fresh selected-folder authorization before and after the native picker."""
+    signature = function_signature(source, command)
+    if re.search(r"\b(?:path|folder_path|root_path)\s*:", signature):
+        raise ValueError(f"{command}: webview-supplied filesystem paths are forbidden")
     body = module_command_body(source, command)
     markers = []
     if validation is not None:
@@ -160,7 +163,8 @@ def check_source(source: str, folder_source: str, history_source: str, local_sea
     check_selected_folder_preview_boundary(everyday_tools_source, "find_duplicate_files",
         '"file.duplicates.preview"', "await_selected_folder_picker(", "scan_duplicates")
     check_selected_folder_preview_boundary(file_insights_source, "find_large_files",
-        '"file.large_files.preview"', "await_selected_folder_picker(", "scan_large_files")
+        '"file.large_files.preview"', "await_selected_folder_picker(", "scan_large_files",
+        "if !(MIN_THRESHOLD_BYTES..=MAX_THRESHOLD_BYTES).contains(&min_size_bytes)")
     check_selected_folder_preview_boundary(recent_files_source, "find_recent_files",
         '"file.recent.preview"', "_ = token.cancelled() => return Err", "scan_recent_files",
         "validate_recent_file_window(days)?")
