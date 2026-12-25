@@ -255,11 +255,27 @@ pub async fn runtime_version() -> Result<String, String> {
 }
 
 fn context_length_tokens(model_info: &HashMap<String, Value>) -> Option<u64> {
-    model_info
+    // Ollama metadata may contain more than one context-length key (for example,
+    // architecture-specific and generic entries). HashMap iteration order is not
+    // stable, so never select an arbitrary value when entries disagree. A malformed
+    // matching entry also makes the observation unknown; ignoring it could turn a
+    // partially corrupted metadata object into an apparently authoritative limit.
+    let mut entries = model_info
         .iter()
-        .filter(|(key, _)| key.ends_with(".context_length"))
-        .filter_map(|(_, value)| value.as_u64())
-        .find(|value| *value > 0 && *value <= 1_000_000)
+        .filter(|(key, _)| key.ends_with(".context_length"));
+    let (_, first_value) = entries.next()?;
+    let first = first_value
+        .as_u64()
+        .filter(|value| *value > 0 && *value <= 1_000_000)?;
+    for (_, value) in entries {
+        let candidate = value
+            .as_u64()
+            .filter(|value| *value > 0 && *value <= 1_000_000)?;
+        if candidate != first {
+            return None;
+        }
+    }
+    Some(first)
 }
 
 fn canonical_model_capabilities(reported: &[String]) -> Vec<String> {
@@ -889,6 +905,36 @@ mod tests {
         assert!(parse_chat_stream_line(b"not-json").is_err());
     }
 
+
+    #[test]
+    fn model_context_length_rejects_ambiguous_metadata_instead_of_using_hashmap_order() {
+        let matching = serde_json::from_str::<HashMap<String, Value>>(
+            r#"{"llama.context_length":4096,"qwen.context_length":4096}"#,
+        ).unwrap();
+        assert_eq!(context_length_tokens(&matching), Some(4096));
+
+        let conflicting = serde_json::from_str::<HashMap<String, Value>>(
+            r#"{"llama.context_length":4096,"qwen.context_length":8192}"#,
+        ).unwrap();
+        assert_eq!(context_length_tokens(&conflicting), None);
+
+        let invalid = serde_json::from_str::<HashMap<String, Value>>(
+            r#"{"llama.context_length":0,"qwen.context_length":1000001}"#,
+        ).unwrap();
+        assert_eq!(context_length_tokens(&invalid), None);
+
+        // A valid value must not mask another malformed matching entry.
+        for malformed in [
+            r#"{"llama.context_length":4096,"qwen.context_length":0}"#,
+            r#"{"llama.context_length":4096,"qwen.context_length":1000001}"#,
+            r#"{"llama.context_length":4096,"qwen.context_length":"8192"}"#,
+            r#"{"llama.context_length":4096,"qwen.context_length":4096.5}"#,
+            r#"{"llama.context_length":4096,"qwen.context_length":-1}"#,
+        ] {
+            let metadata = serde_json::from_str::<HashMap<String, Value>>(malformed).unwrap();
+            assert_eq!(context_length_tokens(&metadata), None, "accepted {malformed}");
+        }
+    }
 
     #[test]
     fn model_list_deserializes_optional_runtime_digest() {
