@@ -1827,3 +1827,13 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 - PR [#655] remains open for independent review of the Linux PDF worker confinement change; no production cross-platform isolation claim is made.
 - Main-commit CI, SBOM, CodeQL and native IPC manifest parity were still running when this register update was prepared; verify the exact main-head runs before calling the merge post-merge verified.
 - P0/P1 priorities remain issue [#120](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/issues/120) (runtime command-specific authorization and complete receipts), issue [#70](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/issues/70) (PDF worker/platform recovery), and issue [#542](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/issues/542) (RustSec/yanked dependency remediation).
+
+
+## Integration pass — 25 December 2026 evening refresh
+
+- Rechecked exact Public main head `2da3e45bd7f7475b59fa113fff996e63030af3ea`: UJANI CI, CodeQL, SBOM and native IPC policy-manifest parity all completed successfully (workflow run IDs 51795790325, 51795790312, 51795790303 and 51795790351).
+- PR #657 head `e55a674f0a68f809532063cef1487c2fb114eeee` has successful CI, CodeQL, SBOM, security-watch, installer-size and policy-parity checks. It is still a draft, based on older main `570947cca2a11ad346d7697d774e9a4b4ecd5bb3`, and has no independent review; GitHub currently reports it mergeable. Rebase/refresh against current main and obtain review before merge.
+- PR #655 head `19b72dbea9c4046ef80ba0ca38e60ec113cc87ce` has successful Linux CI, CodeQL, Android compatibility, SBOM, security-watch and installer-size checks; unsigned preview installer workflow was skipped. It remains a draft with no review and must be reviewed on its exact head before merge.
+- PR #658 dependency update head `17e64be6af5222544b2645cc7d424905c5635590` passed CI, CodeQL, SBOM, security-watch and installer-size checks; its base is also older than current main. Do not treat this as a release/signing test.
+- PR #660 is the current documentation-only RFC reconciliation; its exact-head CI/CodeQL/SBOM checks were still running at this refresh.
+- Issue #120 remains open. The all-command origin-denial matrix and source-order checks are regression evidence, not proof that every sensitive handler has command-specific authorization and complete operation receipts. Physical-device, OS picker/worker and signed-installer verification remain separate.
