@@ -22,9 +22,10 @@ def policy_commands(source: str) -> tuple[set[str], set[str]]:
     start = source.find("fn ipc_command_policy(command: &str)")
     if start < 0:
         raise ValueError("ipc_command_policy function is missing")
-    end = source.find("\nfn ipc_policy_allowed", start)
-    if end < 0:
+    boundary = re.search(r"\n\s*fn ipc_policy_allowed", source[start:])
+    if boundary is None:
         raise ValueError("ipc_command_policy function boundary is missing")
+    end = start + boundary.start()
     body = source[start:end]
     arm_pattern = re.compile(
         r'((?:"[A-Za-z0-9_]+"\s*\|\s*)*"[A-Za-z0-9_]+")'
@@ -104,6 +105,61 @@ def manifest_commands(manifest: dict, section: str) -> set[str]:
     return set(names)
 
 
+
+def denial_matrix_entries(source: str) -> dict[str, str]:
+    """Parse the explicit origin-denial regression matrix from the Rust test."""
+    marker = "fn every_registered_command_denies_untrusted_origins_before_handler_side_effects()"
+    start = source.find(marker)
+    if start < 0:
+        raise ValueError("all-command origin-denial regression matrix is missing")
+    cases_start = source.find("let cases = [", start)
+    if cases_start < 0:
+        raise ValueError("origin-denial regression matrix cases are missing")
+    cases_end = source.find("];", cases_start)
+    if cases_end < 0:
+        raise ValueError("origin-denial regression matrix is unterminated")
+    block = source[cases_start:cases_end]
+    entries = re.findall(
+        r'\("([A-Za-z0-9_]+)"\s*,\s*IpcCommandPolicy::([A-Za-z]+)\)',
+        block,
+    )
+    if not entries:
+        raise ValueError("origin-denial regression matrix contains no command cases")
+    result: dict[str, str] = {}
+    for command, policy in entries:
+        if command in result:
+            raise ValueError(f"duplicate origin-denial regression case: {command}")
+        result[command] = policy
+    return result
+
+
+def policy_assignments(source: str) -> dict[str, str]:
+    """Return the command-to-policy mapping used by the native IPC gate."""
+    start = source.find("fn ipc_command_policy(command: &str)")
+    if start < 0:
+        raise ValueError("ipc_command_policy function is missing")
+    boundary = re.search(r"\n\s*fn ipc_policy_allowed", source[start:])
+    if boundary is None:
+        raise ValueError("ipc_command_policy function boundary is missing")
+    end = start + boundary.start()
+    body = source[start:end]
+    arm_pattern = re.compile(
+        r'((?:"[A-Za-z0-9_]+"(?:\s*\|\s*"[A-Za-z0-9_]+")*))'
+        r"\s*=>\s*(ReadOnly|ScopedLocalRead|LocalMutation|NativeConsent|ExternalTransfer|PeerPreview)",
+        re.MULTILINE,
+    )
+    result: dict[str, str] = {}
+    for match in arm_pattern.finditer(body):
+        arm, policy = match.groups()
+        for command in re.findall(r'"([A-Za-z0-9_]+)"', arm):
+            if command in result:
+                raise ValueError(f"duplicate policy command: {command}")
+            result[command] = policy
+    if not result:
+        raise ValueError("no command policy assignments were parsed")
+    return result
+
+
 def main() -> int:
     source = SOURCE.read_text(encoding="utf-8")
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
@@ -112,6 +168,9 @@ def main() -> int:
     registered_peer = registered_peer_preview_commands(source)
     documented = manifest_commands(manifest, "default_commands")
     documented_peer = manifest_commands(manifest, "peer_preview_commands")
+    denial_matrix = denial_matrix_entries(source)
+    all_registered = registered | registered_peer
+    policies = policy_assignments(source)
 
     failures = (
         ("Registered default native handlers missing a default policy", sorted(registered - policy)),
@@ -122,6 +181,12 @@ def main() -> int:
         ("PeerPreview policy commands not registered", sorted(peer_preview - registered_peer)),
         ("Peer-preview commands missing from security manifest", sorted(peer_preview - documented_peer)),
         ("Security manifest peer-preview commands missing from policy", sorted(documented_peer - peer_preview)),
+        ("Registered commands missing an untrusted-origin denial regression", sorted(all_registered - set(denial_matrix))),
+        ("Denial matrix includes commands not registered", sorted(set(denial_matrix) - all_registered)),
+        ("Denial matrix policy differs from command policy", sorted(
+            command for command, policy in denial_matrix.items()
+            if policies.get(command) != policy
+        )),
     )
     failed = False
     for label, names in failures:

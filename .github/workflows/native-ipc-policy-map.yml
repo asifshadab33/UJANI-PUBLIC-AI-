@@ -8,6 +8,7 @@ on:
       - "apps/desktop/src-tauri/src/history.rs"
       - "docs/native-command-security-map.json"
       - "scripts/check_native_ipc_policy_map.py"
+      - "scripts/test_native_ipc_policy_map.py"
       - "scripts/check_native_ipc_sensitive_boundaries.py"
       - ".github/workflows/native-ipc-policy-map.yml"
   push:
@@ -18,6 +19,7 @@ on:
       - "apps/desktop/src-tauri/src/history.rs"
       - "docs/native-command-security-map.json"
       - "scripts/check_native_ipc_policy_map.py"
+      - "scripts/test_native_ipc_policy_map.py"
       - "scripts/check_native_ipc_sensitive_boundaries.py"
       - ".github/workflows/native-ipc-policy-map.yml"
   workflow_dispatch:
@@ -39,5 +41,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Verify command inventory parity
         run: python3 scripts/check_native_ipc_policy_map.py
+      - name: Test policy and denial-matrix parser regressions
+        run: python3 -m unittest discover -s scripts -p "test_native_ipc_policy_map.py"
       - name: Verify sensitive handler preflight ordering
         run: python3 scripts/check_native_ipc_sensitive_boundaries.py

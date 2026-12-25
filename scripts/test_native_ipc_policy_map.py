@@ -58,5 +58,65 @@ class PeerPreviewRegistrationParityTests(unittest.TestCase):
             manifest_commands({}, "peer_preview_commands")
 
 
+class OriginDenialMatrixParityTests(unittest.TestCase):
+    SOURCE = """
+        fn ipc_command_policy(command: &str) -> Option<IpcCommandPolicy> {
+            match command {
+                "read_a" | "read_b" => ReadOnly,
+                "write_a" => LocalMutation,
+                "peer_a" => PeerPreview,
+                _ => return None,
+            }
+        }
+
+        fn ipc_policy_allowed() {}
+        #[cfg(test)]
+        mod ipc_origin_gate_tests {
+            #[test]
+            fn every_registered_command_denies_untrusted_origins_before_handler_side_effects() {
+                let cases = [
+                    ("read_a", IpcCommandPolicy::ReadOnly),
+                    ("read_b", IpcCommandPolicy::ReadOnly),
+                    ("write_a", IpcCommandPolicy::LocalMutation),
+                    ("peer_a", IpcCommandPolicy::PeerPreview),
+                ];
+            }
+        }
+    """
+
+    def test_denial_matrix_captures_each_command_and_policy(self):
+        from check_native_ipc_policy_map import denial_matrix_entries, policy_assignments
+
+        self.assertEqual(
+            denial_matrix_entries(self.SOURCE),
+            {
+                "read_a": "ReadOnly",
+                "read_b": "ReadOnly",
+                "write_a": "LocalMutation",
+                "peer_a": "PeerPreview",
+            },
+        )
+        self.assertEqual(
+            denial_matrix_entries(self.SOURCE),
+            policy_assignments(self.SOURCE),
+        )
+
+    def test_missing_denial_matrix_fails_closed(self):
+        from check_native_ipc_policy_map import denial_matrix_entries
+
+        with self.assertRaisesRegex(ValueError, "matrix is missing"):
+            denial_matrix_entries("fn main() {}")
+
+    def test_duplicate_denial_case_fails_closed(self):
+        from check_native_ipc_policy_map import denial_matrix_entries
+
+        duplicate = self.SOURCE.replace(
+            '("peer_a", IpcCommandPolicy::PeerPreview),',
+            '("peer_a", IpcCommandPolicy::PeerPreview),\\n                    ("peer_a", IpcCommandPolicy::PeerPreview),',
+        )
+        with self.assertRaisesRegex(ValueError, "duplicate origin-denial"):
+            denial_matrix_entries(duplicate)
+
+
 if __name__ == "__main__":
     unittest.main()
