@@ -2048,3 +2048,13 @@ This entry supplements (and does not replace) the earlier 24 December snapshot.
 - Highest shared priority remains: align the pending signature-tamper validators; then connect Enterprise's existing v2 inventory preflight, typed projection, consent/key-generation/replay checks, tenant persistence and audit receipt in one rollback-safe authenticated transaction. Public issue #120 per-command capability/consent/receipt enforcement remains P0. No remote execution or dispatch.
 - No local Cargo/test execution, installed-package/manual device test, production OIDC/KMS deployment, or cross-repo runtime invocation was performed in this pass. No merge or release.
 
+
+
+## Daily hardening evidence — 25 December 2026
+
+- Current default-branch baseline remains `main` at `570947cca2a11ad346d7697d774e9a4b4ecd5bb3`. Its push-triggered Public CI, CodeQL and SBOM workflows completed successfully on that exact SHA.
+- PR #656 exact head `d7a0250270f181aeedb625a035e8f9484674cf97`: CI, CodeQL, SBOM, Android compatibility, security-change watch and installer-size audit passed; unsigned preview installers were skipped by policy. PR remains draft/unmerged.
+- PR #653 exact head `4c8dc4bee3884177b5ff9f1aa26e8e8e81ffd65d`: CI, CodeQL, SBOM, IPC policy-manifest parity, Android compatibility, security-change watch and installer-size audit passed; unsigned preview installers were skipped. This remains origin-denial regression coverage, not completion of issue #120 command-specific capability/consent/receipt enforcement.
+- PR #655 exact head `19b72dbea9c4046ef80ba0ca38e60ec113cc87ce`: CI, CodeQL, SBOM, Android compatibility and security-change watch passed; Windows/Linux installer jobs passed. The macOS installer job was cancelled, so it was specifically rerun; at this update the retry remains in progress. No installer gate is green until that job finishes successfully.
+- Issue #120 remains P0: command-by-command authorization, consent freshness, denial-before-side-effect tests, complete side-effect receipts and CI mapping enforcement are not yet proven across all sensitive native commands. Preserve the existing shared policy gate and command map; do not duplicate the global origin-denial matrix.
+- No local Cargo build/test, installed-package test, real Ollama device inference, cross-platform PDF isolation proof or physical-device verification was performed. No release or signing claim is made.
