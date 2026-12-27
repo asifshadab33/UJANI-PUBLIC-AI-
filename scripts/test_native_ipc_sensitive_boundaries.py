@@ -8,6 +8,7 @@ from check_native_ipc_sensitive_boundaries import (
     generic_function_body,
     require_order,
     check_document_workflow_policy,
+    check_updater_plugin_user_control,
 )
 
 
@@ -129,6 +130,60 @@ class DocumentWorkflowPolicyTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "missing or out of order"):
             check_document_workflow_policy(source)
+
+
+class UpdaterPluginUserControlTests(unittest.TestCase):
+    SOURCE = '''
+        async function checkWithTimeout(): Promise<Update | null> { return check({ timeout: 8_000 }); }
+        async function checkForUpdates() { if (!isTauri() || isDevBuild || installingRef.current || checkingRef.current) return; const update = await checkWithTimeout(); }
+        useEffect(() => {
+            const onManualCheck = () => { void checkForUpdates(); };
+            window.addEventListener("ujani-check-updates", onManualCheck);
+            return () => { window.removeEventListener("ujani-check-updates", onManualCheck); };
+        }, []);
+        async function installUpdate() {
+            if (!available || installingRef.current || checkingRef.current) return;
+            await available.downloadAndInstall(() => {}, { timeout: 300_000 });
+            setMessage("Update installed. Restarting UJANI…");
+            await relaunch();
+        }
+        return <button onClick={installUpdate}>Install and restart</button>;
+        <button onClick={() => { void checkForUpdates(); }}>Check again</button>
+    '''
+
+    def test_manual_check_and_separate_install_are_preserved(self):
+        check_updater_plugin_user_control(self.SOURCE)
+
+    def test_startup_auto_check_is_rejected(self):
+        source = self.SOURCE.replace(
+            'const onManualCheck = () => { void checkForUpdates(); };',
+            'void checkForUpdates(); const onManualCheck = () => { void checkForUpdates(); };',
+        )
+        with self.assertRaisesRegex(ValueError, "manual event and explicit button"):
+            check_updater_plugin_user_control(source)
+
+    def test_unbounded_metadata_check_is_rejected(self):
+        source = self.SOURCE.replace("check({ timeout: 8_000 })", "check()")
+        with self.assertRaisesRegex(ValueError, "one bounded"):
+            check_updater_plugin_user_control(source)
+
+    def test_install_timeout_is_required(self):
+        source = self.SOURCE.replace("{ timeout: 300_000 }", "{}")
+        with self.assertRaisesRegex(ValueError, "missing or out of order"):
+            check_updater_plugin_user_control(source)
+
+    def test_relaunch_must_follow_successful_install(self):
+        source = self.SOURCE.replace(
+            'setMessage("Update installed. Restarting UJANI…");\n            await relaunch();',
+            'await relaunch();\n            setMessage("Update installed. Restarting UJANI…");',
+        )
+        with self.assertRaisesRegex(ValueError, "missing or out of order"):
+            check_updater_plugin_user_control(source)
+
+    def test_install_must_remain_user_clicked(self):
+        source = self.SOURCE.replace("onClick={installUpdate}", "onClick={checkForUpdates}")
+        with self.assertRaisesRegex(ValueError, "explicit user button"):
+            check_updater_plugin_user_control(source)
 
 
 class RequireOrderTests(unittest.TestCase):
