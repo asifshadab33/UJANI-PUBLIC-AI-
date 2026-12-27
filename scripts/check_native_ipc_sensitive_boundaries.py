@@ -21,6 +21,7 @@ SOURCE = ROOT / "apps/desktop/src-tauri/src/lib.rs"
 FOLDER_SOURCE = ROOT / "apps/desktop/src-tauri/src/folder_import.rs"
 HISTORY_SOURCE = ROOT / "apps/desktop/src-tauri/src/history.rs"
 LOCAL_SEARCH_SOURCE = ROOT / "apps/desktop/src-tauri/src/local_search.rs"
+UPDATE_NOTICE_SOURCE = ROOT / "apps/desktop/src/UpdateNotice.tsx"
 
 
 def function_signature(source: str, name: str) -> str:
@@ -124,8 +125,38 @@ def check_document_workflow_policy(source: str) -> None:
     
     
 
+def check_updater_plugin_user_control(source: str) -> None:
+    """Guard the updater plugin surface outside the registered native command map."""
+    if source.count("check({ timeout: 8_000 })") != 1 or len(re.findall(r"\bcheck\s*\(", source)) != 1:
+        raise ValueError("updater: metadata checks must use one bounded checkWithTimeout call")
+    if source.count("void checkForUpdates()") != 2:
+        raise ValueError("updater: checks must remain limited to the manual event and explicit button")
+    if source.count('window.addEventListener("ujani-check-updates", onManualCheck)') != 1:
+        raise ValueError("updater: manual event binding is missing")
+    if source.count('window.removeEventListener("ujani-check-updates", onManualCheck)') != 1:
+        raise ValueError("updater: manual event cleanup is missing")
+    if source.count("await available.downloadAndInstall(") != 1 or source.count("await relaunch()") != 1:
+        raise ValueError("updater: install and relaunch must each have one call site")
+    if "onClick={installUpdate}" not in source:
+        raise ValueError("updater: install must remain attached to the explicit user button")
+    require_order("updater install", source, (
+        "async function installUpdate()",
+        "await available.downloadAndInstall(",
+        "{ timeout: 300_000 }",
+        'setMessage("Update installed. Restarting UJANI…")',
+        "await relaunch()",
+    ))
+    if "const onManualCheck = () => { void checkForUpdates(); };" not in source:
+        raise ValueError("updater: metadata check must be initiated by the explicit event")
+    if "if (!isTauri() || isDevBuild || installingRef.current || checkingRef.current) return;" not in source:
+        raise ValueError("updater: desktop, dev-build and concurrency guards are required")
+    if "if (!available || installingRef.current || checkingRef.current) return;" not in source:
+        raise ValueError("updater: install availability and concurrency guards are required")
+
+
 def check_source(source: str, folder_source: str, history_source: str, local_search_source: str) -> None:
     check_document_workflow_policy(source)
+    check_updater_plugin_user_control(UPDATE_NOTICE_SOURCE.read_text(encoding="utf-8"))
 
     picker = async_function_body(source, "await_selected_folder_picker")
     require_order(
