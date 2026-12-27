@@ -1816,3 +1816,39 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 
 - Extended `scripts/check_native_command_security_map.py` and its tests to require the local-search picker waiter to be cancellation-aware and to require the PDF decoder to run through the registered task token plus the 30-second bounded cancellation/deadline wrapper.
 - These checks guard existing source behavior; they do not prove cancellation of an OS-level picker/decoder operation on installed devices.
+
+
+## 2026-12-27 — live reconciliation and 21-day correction-cycle baseline
+
+**Live repository baselines (GitHub, 27 December 2026):**
+- Public default branch: `main`, head `2da3e45bd7f7475b59fa113fff996e63030af3ea`.
+- Enterprise default branch: `main`, head `602cb40d3dc5aa8c3143552872458a4689cb5bd7`.
+- These replace older SHAs in historical entries; history is intentionally retained.
+
+**Public exact-main workflow evidence:** On `2da3e45bd7f7475b59fa113fff996e63030af3ea`, GitHub Actions runs 51795790351 (Native IPC policy manifest parity), 51795790303 (SBOM), 51795790312 (CodeQL), and 51795790325 (UJANI CI) completed successfully. This is CI evidence for this main SHA only; it is not device, integration, or release verification.
+
+**Public active PR reconciliation:**
+- PR #661 is the current-main successor to stale-base PR #657 for post-picker authorization of duplicate/large/recent-file previews. PR #657 must not be treated as a second independent implementation. #661 remains draft and requires its own exact-head CI/review.
+- PR #662 is the active Public negative Ed25519 task-signature tamper-test branch, paired with Enterprise #527. The shared signature-preimage correction is being handled independently in each repository; no runtime coupling is introduced. #662 remains draft and requires exact-head CI/review.
+- PR #659 is the dated register reconciliation proposal; PR #660 records shared schema parity and explicitly does not claim authenticated transport or execution.
+- PR #655 remains the Linux PDF worker deny-boundary proposal; cross-platform OS-enforced isolation is still unverified.
+- Older active IPC, cancellation, history, dependency and receipt PRs require a base/head/diff deduplication pass before further implementation. Do not create another overlapping #120 or model-pull cancellation PR.
+
+**Issue #120 — native IPC authorization:** Open. Main now has explicit command registration-to-policy parity and dispatch denial-before-handler tests, but these are not complete command-by-command proof. Remaining: per-handler capability/consent freshness, path/scope validation, durable receipt semantics, updater install/relaunch receipt boundary, alternate invocation paths, and installed Tauri runtime tests. PR #661 covers only three selected-folder preview workflows and does not close #120.
+
+**Issue #70 — PDF safety/recovery:** Open. Existing bounded decode/cancellation/source guards and platform launch-control work are not equivalent to OS-enforced isolation. PR #655 is limited to a Linux deny boundary; Windows/macOS isolation and UI recovery remain separate verification items. No physical-device or OS sandbox proof is claimed.
+
+**Model/runtime status:** `ollama.rs` is a real loopback-only adapter; source currently sets redirect policy to none, disables proxies, bounds HTTP operations and response sizes, and includes cancellation tests that assert active requests/streams close. The `model_runtime.rs` adapter remains a deterministic test-only mock and is not inference. Local model discovery/capability selection remains incomplete; do not infer GPU/NPU support or catalogue capabilities from absent metadata.
+
+**Enterprise coordination snapshot:** Enterprise #90, #353 and #356 remain open. The current main SHA is `602cb40d3dc5aa8c3143552872458a4689cb5bd7`. On this SHA, SBOM, RustSec dependency audit and CodeQL passed; Enterprise CI concluded failure solely because the macOS policy-test job was cancelled while Ubuntu, Windows, PostgreSQL 16 and PostgreSQL 17 jobs passed. The cancelled macOS job was requested for rerun; the result must be checked before calling main cross-platform CI green. Enterprise PR #527 is the corresponding task-signature preimage correction; #528 and #529 continue bounded consent checkpoint and device telemetry authentication work. These remain Enterprise-owned; Public must not duplicate them.
+
+**Current evidence labels:**
+- Public main: implementation merged; CI-verified on the exact SHA above for the listed workflows; integration/device/release readiness not established.
+- Public #661/#662/#655: implementation proposed in draft PRs; exact-head verification/review still required.
+- Enterprise main: implementation merged; partial CI evidence, with macOS rerun outstanding.
+- Enterprise #527/#528/#529: active PR work; do not treat PR presence as integration verification.
+- Public model runtime: real Ollama adapter exists; deterministic mock remains test-only; model-selection-to-inference workflow is not release-ready.
+
+**Next ordered Public work:** (1) finish the remaining #120 handler-by-handler denial-before-side-effect audit without duplicating #661/#626/#610; (2) complete PDF worker isolation/recovery across Windows/Linux/macOS; (3) verify dependency advisories and lockfile reproducibility, including yanked/RustSec paths; (4) verify history AAD, metadata, ACLs, export/cache privacy; (5) complete the narrow user-controlled local model-selection-to-real-inference path. P2 optional scope remains deferred.
+
+**Verification limitations:** No local Cargo/Python execution was performed in this reconciliation. Static source checks and GitHub Actions results are identified separately. No installer build, physical-device test, customer deployment, signed release, or release-readiness claim is made.
