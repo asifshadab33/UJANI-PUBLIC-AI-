@@ -17,8 +17,11 @@ fi
 graph="$(cargo tree --manifest-path "$manifest" --locked --all-features --target all --prefix none)"
 
 packages=(
-  "glib@0.18.5"
+  "keyring@3.6.3"
+  "dbus-secret-service@4.2.0"
+  "secret-service@4.0.0"
   "zbus@4.4.0"
+  "glib@0.18.5"
   "proc-macro-error@1.0.4"
   "ttf-parser@0.25.1"
   "zbus_names@3.0.0"
