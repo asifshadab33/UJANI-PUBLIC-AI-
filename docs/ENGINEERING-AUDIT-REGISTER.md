@@ -1924,11 +1924,12 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 - Integration workstream's latest completed result is dated 25 December; its status remains a prior snapshot, not current verification. Its next cross-repository pass must incorporate the new shared RustSec advisory and preserve the distinct Public/Enterprise remediation ownership.
 
 **Evidence labels:** Public PR #665 diagnostic source change implemented and read-back verified; exact-head CI pending; vulnerability remains open; no dependency remediation, integration verification, device verification or release readiness is claimed.
-**Exact reverse-dependency path confirmed from both committed lockfiles (28 December):**
-- Public desktop: ujani-desktop 0.1.0 -> keyring 3.6.3 -> secret-service 4.0.0 -> zbus 4.4.0.
-- Enterprise workspace: ujani-enterprise-policy 0.1.0 -> keyring 3.6.3 -> secret-service 4.0.0 -> zbus 4.4.0.
-- This proves the advisory is introduced through the shared OS credential-store dependency, not an unrelated direct app dependency. The same keyring feature configuration is present in both product repositories. A compatible upgrade must preserve native OS credential storage behavior and Windows/macOS/Linux support; do not downgrade to a weaker credential backend or disable the Linux persistent Secret Service feature without an approved product/security review.
-- PR #665's new diagnostic will provide Cargo's resolver-derived reverse tree in CI; the lockfile analysis above is a dependency-path identification only and is not a Cargo build/test.
+**Lockfile package chain observed in both products (28 December; not active-graph evidence):**
+- Public desktop Cargo.lock contains package entries for `keyring 3.6.3`, `secret-service 4.0.0` and `zbus 4.4.0`.
+- Enterprise root/control-plane Cargo.lock files also contain these package entries.
+- This is a lockfile inventory only. It does **not** prove that `zbus` is activated or compiled into either current product target. The subsequent Cargo tree result recorded below reports zbus as not activated in the resolved `--all-features --target all` graph.
+- Do not infer an active credential-store runtime path or change the OS credential backend from lockfile adjacency alone. Preserve native OS credential storage and Windows/macOS/Linux behavior while investigating a reproducible resolver-based way to remove stale optional package entries.
+- PR #665's diagnostic provides Cargo resolver-derived reverse-tree output; the lockfile inspection itself is not a Cargo build/test.
 **Enterprise PR #529 exact-head correction from live run inspection (28 December):**
 - The Enterprise workstream's 27 December report identified commit 9c4e3520d920837fd2590853081a120fbde4f3de as the Clippy-only helper correction. The exact-head run set is now terminal: Enterprise CodeQL, SBOM and security-sensitive change watch passed; Enterprise CI's Linux/Windows and PostgreSQL 16/17 jobs passed while macOS policy tests were cancelled; the customer-hosted HTTP adapter test job passed but its dependency-audit job failed on RUSTSEC-2026-0724. The standalone RustSec audit also failed on the same advisory.
 - Do not describe PR #529 as fully CI-green or merge-ready. The cancelled macOS job and dependency audit remain blockers; no Enterprise code changes were made in this Public-owned session.
