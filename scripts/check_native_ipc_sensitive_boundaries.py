@@ -150,7 +150,7 @@ def check_updater_plugin_user_control(source: str) -> None:
         raise ValueError("updater: metadata check must be initiated by the explicit event")
     # Count call expressions, not just the preferred void spelling. A direct
     # startup call such as checkForUpdates() must not bypass the manual event.
-    check_calls = re.findall(r"(?<!function )\\bcheckForUpdates\\s*\\(", source)
+    check_calls = re.findall(r"(?<!function )\bcheckForUpdates\s*\(", source)
     if len(check_calls) != 2:
         raise ValueError("updater: metadata checks must have exactly two user-triggered call sites")
     if "if (!isTauri() || isDevBuild || installingRef.current || checkingRef.current) return;" not in source:
