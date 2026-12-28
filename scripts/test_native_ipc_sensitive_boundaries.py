@@ -162,6 +162,14 @@ class UpdaterPluginUserControlTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "manual event and explicit button"):
             check_updater_plugin_user_control(source)
 
+    def test_startup_auto_check_without_void_is_rejected(self):
+        source = self.SOURCE.replace(
+            'const onManualCheck = () => { void checkForUpdates(); };',
+            'checkForUpdates(); const onManualCheck = () => { void checkForUpdates(); };',
+        )
+        with self.assertRaisesRegex(ValueError, "exactly two user-triggered call sites"):
+            check_updater_plugin_user_control(source)
+
     def test_unbounded_metadata_check_is_rejected(self):
         source = self.SOURCE.replace("check({ timeout: 8_000 })", "check()")
         with self.assertRaisesRegex(ValueError, "one bounded"):
