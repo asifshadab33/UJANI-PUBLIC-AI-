@@ -1889,3 +1889,13 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 - Exact-head CI: pending on `8ce07c85199d839aa763e5d44e778e63ef8f58cc`.
 - Integration/device verification: not established.
 - Release readiness: not established; no physical-device testing, complete installer matrix, signed release or human-testing gate is claimed.
+
+
+### Exact-head refresh — 28 December 2026, 08:38 IST
+
+- Public PR #661 head `cca6b4e888504206fa7f64ada15052cf103dbe4b`: CodeQL, Rust/React analysis, Rust and frontend dependency audits, Rust core tests/lint, React build, Linux/Windows/macOS native tests, SBOM, IPC manifest parity and sensitive-change watch passed. Linux and Windows installer jobs passed; macOS installer job was cancelled. PR remains draft; do not count the cancelled installer as complete cross-platform package evidence.
+- Public PR #662 head `9321fcff65923833883264721ed281c8464741bc`: all observed checks completed successfully, including Linux/Windows/macOS installers, native tests, Rust core tests/lint, React build, dependency audits, CodeQL, SBOM and sensitive-change watch. PR remains draft and unmerged pending review and integration-level assessment; a green PR does not prove a production peer transport.
+- Public PR #664 head `8ce07c85199d839aa763e5d44e778e63ef8f58cc`: latest exact-head checks are still running (IPC manifest parity, Rust/TypeScript CodeQL analyses, SBOM and Linux/Windows installers; macOS installer queued). Sensitive-change watch passed. The prior head's completed jobs are not reused. Keep draft and do not merge.
+- Enterprise main `602cb40d3dc5aa8c3143552872458a4689cb5bd7`: current push workflows and check-runs now show CI, SBOM, RustSec dependency audit and CodeQL successful, including policy tests on Ubuntu/Windows/macOS and PostgreSQL 16/17 tenant-isolation jobs. This corrects the prior snapshot that reported the macOS job cancelled; current main evidence is green for these listed workflows only.
+- Enterprise #90, #353 and #356 remain open. #356's current issue text confirms the anchor ADR is design only and the independent monotonic anchor provider/recovery path is not implemented. Do not treat #528 checkpoint-store timeouts as the external anchor implementation.
+- Public PR #664's new updater call-site guard and negative test are implemented but not yet exact-head CI-verified. The local clone attempt failed because the execution container could not resolve `github.com`; no local Python/Cargo command is claimed.
