@@ -199,14 +199,12 @@ pub async fn process_selected_folder(
     } else {
         model.as_str()
     };
-    let receipt_fields = folder_import_receipt_fields(&mode, &model, &[], 0);
-    let receipt_field_refs: Vec<&[u8]> =
-        receipt_fields.iter().map(Vec::as_slice).collect();
     let receipt = crate::local_receipt_context(
         "folder.import",
         receipt_model,
-        &receipt_field_refs,
+        &[mode.as_bytes()],
     )?;
+    let task_receipt_context = receipt.clone();
 
     let picker_app = app.clone();
     let operation_token = task_token.clone();
@@ -301,6 +299,18 @@ pub async fn process_selected_folder(
             let skipped_file_count = collected.skipped_file_count;
             let skipped_file_names = collected.skipped_file_names;
             let total_bytes = files.iter().map(|file| file.size_bytes).sum();
+            let receipt_model = if operation_model.trim().is_empty() {
+                "analysis-only"
+            } else {
+                operation_model.as_str()
+            };
+            let receipt_fields = folder_import_receipt_fields(
+                &operation_mode,
+                receipt_model,
+                &files,
+                skipped_file_count,
+            );
+            task_receipt_context.append_input_fields(&receipt_fields);
             let mut results = Vec::with_capacity(files.len());
 
             for file in files {
@@ -568,6 +578,53 @@ mod tests {
             "skipped-file count must bind the receipt shape"
         );
     }
+    #[test]
+    fn folder_import_final_receipt_binds_operational_shape_without_private_content() {
+        let digest = |files: Vec<super::SelectedTextFile>, skipped: usize| {
+            let context =
+                crate::local_receipt_context("folder.import", "analysis-only", &[b"smart"])
+                    .expect("valid receipt context");
+            let fields =
+                super::folder_import_receipt_fields("smart", "analysis-only", &files, skipped);
+            context.append_input_fields(&fields);
+            context.finalized_input_sha256()
+        };
+        let file = |name: &str, content: &str, size_bytes| super::SelectedTextFile {
+            name: name.into(),
+            content: content.into(),
+            size_bytes,
+        };
+
+        let first = digest(vec![file("private-a.txt", "secret-a", 8)], 2);
+        let same_shape_private_data = digest(vec![file("private-b.txt", "secret-b", 8)], 2);
+        assert_eq!(first, same_shape_private_data);
+
+        let different_size = digest(vec![file("private-a.txt", "secret-a", 9)], 2);
+        let different_count = digest(
+            vec![file("private-a.txt", "secret-a", 8), file("private-c.txt", "secret-c", 8)],
+            2,
+        );
+        let different_skipped_count = digest(vec![file("private-a.txt", "secret-a", 8)], 3);
+        assert_ne!(first, different_size);
+        assert_ne!(first, different_count);
+        assert_ne!(first, different_skipped_count);
+    }
+
+    #[test]
+    fn production_folder_import_appends_shape_metadata_after_collection_before_processing() {
+        let source = include_str!("folder_import.rs");
+        let collected = source
+            .find("let files = collected.files")
+            .expect("folder import must collect selected files");
+        let append = source
+            .find("task_receipt_context.append_input_fields(&receipt_fields)")
+            .expect("folder import must append late-bound receipt metadata");
+        let processing = source
+            .find("for file in files")
+            .expect("folder import must process the collected files");
+        assert!(collected < append && append < processing);
+    }
+
     #[test]
     fn analysis_only_folder_import_does_not_require_model_runtime() {
         assert!(!folder_import_needs_model_runtime(""));

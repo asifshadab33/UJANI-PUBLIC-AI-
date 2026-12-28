@@ -79,3 +79,12 @@ This register is an execution aid, not a release claim. It records the next inde
 
 - Subsequent exact-head CI on the consolidated document-workflow branch identified one additional stale guard in `scripts/check_sensitive_command_receipts.py`: it still required the removed direct `document.summarize` call. Updated the policy marker and ordered-marker sequence to require `require_document_workflow_operations` and the conditional `document_workflow_task_graph` before planning. Checker correction commit: `a0473d42a94503c86fd7756552077474ebaff117`.
 - The correction commit has no associated workflow runs or combined status yet through the connected GitHub interface; prior failing CI belongs to the preceding exact SHA and cannot be reused. The branch is not verified until the corrected exact-head CI executes and passes.
+
+
+## Selected-folder receipt-shape hardening — 21 December 2026
+
+- Current mainline candidate branch: `hardening/folder-import-receipt-shape-mainline2-20261221`. The earlier #642/#645 branches were superseded to preserve the later document-stage authorization merge; their CI results are not carried forward.
+- Selected-folder import still reserves durable receipt capacity before the native picker and file reads. Once the bounded selection is collected, it appends late-bound operational metadata to the reserved receipt context before analysis begins.
+- The receipt binds selected mode/model, file count, skipped-file count and per-file byte lengths. It excludes filenames, filesystem paths and document contents. A domain-separated, length-prefixed digest extension preserves the prior digest when no late-bound fields are appended.
+- Regression coverage verifies equal receipt inputs for different private names/content with the same operational shape, different digests when operational shape changes, preservation of the legacy digest when no late-bound fields are appended, and production append ordering after collection but before processing.
+- Exact-head CI on this mainline candidate is pending; no predecessor checks are counted as evidence. This does not make the local receipt ledger tamper-proof or independently anchored.
