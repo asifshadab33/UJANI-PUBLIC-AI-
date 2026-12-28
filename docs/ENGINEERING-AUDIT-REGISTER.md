@@ -1924,3 +1924,8 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 - Integration workstream's latest completed result is dated 25 December; its status remains a prior snapshot, not current verification. Its next cross-repository pass must incorporate the new shared RustSec advisory and preserve the distinct Public/Enterprise remediation ownership.
 
 **Evidence labels:** Public PR #665 diagnostic source change implemented and read-back verified; exact-head CI pending; vulnerability remains open; no dependency remediation, integration verification, device verification or release readiness is claimed.
+**Exact reverse-dependency path confirmed from both committed lockfiles (28 December):**
+- Public desktop: ujani-desktop 0.1.0 -> keyring 3.6.3 -> secret-service 4.0.0 -> zbus 4.4.0.
+- Enterprise workspace: ujani-enterprise-policy 0.1.0 -> keyring 3.6.3 -> secret-service 4.0.0 -> zbus 4.4.0.
+- This proves the advisory is introduced through the shared OS credential-store dependency, not an unrelated direct app dependency. The same keyring feature configuration is present in both product repositories. A compatible upgrade must preserve native OS credential storage behavior and Windows/macOS/Linux support; do not downgrade to a weaker credential backend or disable the Linux persistent Secret Service feature without an approved product/security review.
+- PR #665's new diagnostic will provide Cargo's resolver-derived reverse tree in CI; the lockfile analysis above is a dependency-path identification only and is not a Cargo build/test.
