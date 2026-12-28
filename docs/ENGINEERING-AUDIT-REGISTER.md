@@ -1852,3 +1852,40 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 **Next ordered Public work:** (1) finish the remaining #120 handler-by-handler denial-before-side-effect audit without duplicating #661/#626/#610; (2) complete PDF worker isolation/recovery across Windows/Linux/macOS; (3) verify dependency advisories and lockfile reproducibility, including yanked/RustSec paths; (4) verify history AAD, metadata, ACLs, export/cache privacy; (5) complete the narrow user-controlled local model-selection-to-real-inference path. P2 optional scope remains deferred.
 
 **Verification limitations:** No local Cargo/Python execution was performed in this reconciliation. Static source checks and GitHub Actions results are identified separately. No installer build, physical-device test, customer deployment, signed release, or release-readiness claim is made.
+
+
+## Engineering reconciliation — 28 December 2026
+
+**Live default-branch baselines (rechecked this run)**
+- Public `main`: `2da3e45bd7f7475b59fa113fff996e63030af3ea` (latest observed commit dated 25 December 2026).
+- Enterprise `main`: `602cb40d3dc5aa8c3143552872458a4689cb5bd7` (latest observed commit dated 25 December 2026).
+- Both repositories remain on `main`; neither baseline advanced during this inspection. Public and Enterprise remain separate products and codebases.
+
+**Public — additional #120 updater-boundary regression**
+- Continued existing draft PR [#664](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/664), rather than creating a duplicate updater branch.
+- Added a source guard that counts all `checkForUpdates(...)` call expressions and requires exactly the two intended user-triggered call sites (manual event and explicit button). This closes a test gap: a direct startup invocation without the `void` spelling would not have been rejected by the earlier marker-only assertion.
+- Added a focused negative regression for that direct startup invocation.
+- Commits on PR #664: `fc96b45a9d5e9d9a36fac606d315510df10f5e9f` (test) and final checker correction `8ce07c85199d839aa763e5d44e778e63ef8f58cc`. The exact PR head is `8ce07c85199d839aa763e5d44e778e63ef8f58cc`.
+- On predecessor PR head `482eed044057bb8c5b842645021e0a1b3f31e3cd`, CodeQL, Linux/Windows/macOS native tests, Rust core tests/lint, React build, dependency audits, SBOM, IPC manifest parity, and Linux/Windows installer jobs passed; macOS installer was cancelled. These results are not evidence for the new head.
+- Fresh exact-head checks on `8ce07c85199d839aa763e5d44e778e63ef8f58cc` were queued at the time of inspection (IPC manifest parity and sensitive-change watch). No local Python/Cargo run was possible because this session's container could not resolve `github.com`; do not mark the new tests passed until exact-head CI completes.
+- PR #664 remains draft and unmerged. The updater plugin still lacks a native pre-mutation receipt reservation and durable metadata-only install/relaunch outcome; issue #120 remains open. This guard is static source analysis, not runtime updater permission, signature, receipt or device proof.
+
+**Public P0/P1 order after this run**
+1. Continue #120 command-by-command review, prioritising remaining side-effect handlers and runtime denial-before-side-effect evidence. Avoid duplicating #661 (post-picker previews), #662 (signature tamper vectors), and #664 (updater source guard).
+2. Complete #70 PDF worker resource limits, cancellation and OS-enforced isolation verification; Windows/macOS isolation and installed-app recovery remain unverified. Linux static/launch controls are not OS/device proof.
+3. Reconcile RustSec/yanked dependency advisories and reproducible lockfile updates against current lockfiles and exact CI.
+4. Verify history AES-GCM AAD, metadata minimisation, database/file permissions, export and cache privacy.
+5. Continue the narrow Ollama-backed model-selection-to-real-inference workflow only after the preceding safety gates; `model_runtime.rs` remains a test-only mock and must not be described as inference.
+
+**Enterprise hand-off (no Enterprise code changed in this Public run)**
+- Issue #90 remains the highest architectural release blocker: no deployable self-hosted authenticated HTTP/OIDC control plane, production DB transaction/audit composition, or customer deployment evidence.
+- Issue #353 remains open: the database role/RLS foundation does not replace a verified server-side principal bound to bounded tenant transactions.
+- Issue #356 remains open: the consent chain/ADR is not an independently administered monotonic external anchor provider; #353 is a prerequisite.
+- Current Enterprise PRs #527–#529 remain Enterprise-owned. In particular, #527 task-signature preimage compatibility is paired with Public #662; #528 consent checkpoint timeouts and #529 telemetry authentication must not be duplicated in Public.
+
+**Evidence discipline**
+- Implementation: one additional static source guard and one negative test added on draft PR #664.
+- Unit-tested: not locally executed; pending exact-head workflow.
+- Exact-head CI: pending on `8ce07c85199d839aa763e5d44e778e63ef8f58cc`.
+- Integration/device verification: not established.
+- Release readiness: not established; no physical-device testing, complete installer matrix, signed release or human-testing gate is claimed.
