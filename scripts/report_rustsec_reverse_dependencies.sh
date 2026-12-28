@@ -18,6 +18,7 @@ graph="$(cargo tree --manifest-path "$manifest" --locked --all-features --target
 
 packages=(
   "glib@0.18.5"
+  "zbus@4.4.0"
   "proc-macro-error@1.0.4"
   "ttf-parser@0.25.1"
   "zbus_names@3.0.0"
