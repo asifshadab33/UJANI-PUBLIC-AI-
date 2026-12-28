@@ -1899,3 +1899,28 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 - Enterprise main `602cb40d3dc5aa8c3143552872458a4689cb5bd7`: current push workflows and check-runs now show CI, SBOM, RustSec dependency audit and CodeQL successful, including policy tests on Ubuntu/Windows/macOS and PostgreSQL 16/17 tenant-isolation jobs. This corrects the prior snapshot that reported the macOS job cancelled; current main evidence is green for these listed workflows only.
 - Enterprise #90, #353 and #356 remain open. #356's current issue text confirms the anchor ADR is design only and the independent monotonic anchor provider/recovery path is not implemented. Do not treat #528 checkpoint-store timeouts as the external anchor implementation.
 - Public PR #664's new updater call-site guard and negative test are implemented but not yet exact-head CI-verified. The local clone attempt failed because the execution container could not resolve `github.com`; no local Python/Cargo command is claimed.
+
+## 2026-12-28 17:40 IST — newly published RustSec advisory and diagnostic follow-up
+
+**Live dependency-audit regression (exact default-branch SHAs):**
+- Public main remains 2da3e45bd7f7475b59fa113fff996e63030af3ea. Scheduled UJANI CI run [52268613723](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/actions/runs/52268613723) completed with failure. Its job-level report shows Rust lint, Rust core tests, frontend build/audit and Linux/Windows/macOS native tests passed; the Rust dependency security audit failed. The downloaded audit log identifies zbus 4.4.0, advisory RUSTSEC-2026-0724 (published 26 December 2026; medium severity 5.5; D-Bus unknown-header denial-of-service), with patched releases >=5.19.1 or >=6.9.0. The desktop lockfile also reports unmaintained/yanked dependencies; these are distinct findings and need separate compatibility assessment.
+- Public PR #664 exact head 8ce07c85199d839aa763e5d44e778e63ef8f58cc has the same dependency-audit failure in workflow run [52214886916](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/actions/runs/52214886916). Its Rust core, frontend audit/build, Linux and Windows native jobs passed; macOS native test was cancelled. This is not a fully green PR.
+- Enterprise main remains 602cb40d3dc5aa8c3143552872458a4689cb5bd7. Scheduled Rust dependency security audit [52285899402](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/actions/runs/52285899402) failed on the same zbus 4.4.0 advisory. Enterprise job log also reports unmaintained zbus_names 3.0.0, zvariant 4.2.0, and zvariant_derive 4.2.0, plus yanked serde 1.0.229 components. Enterprise remains Enterprise-workstream owned; do not duplicate its dependency remediation.
+
+**Public diagnostic implementation — PR #665:**
+- Opened draft [PR #665](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/665), based on Public main SHA above.
+- Added zbus@4.4.0 to scripts/report_rustsec_reverse_dependencies.sh.
+- Changed the CI audit sequence so the existing reverse-dependency diagnostic runs after a failed desktop cargo audit step. The advisory failure still fails CI; no advisory is ignored, allow-listed, or suppressed.
+- Commits: 50f71f6b4da68fcb69651dbc3560d0e99693c65c (reverse dependency target) and 8d175386136cf93f776c9e3ac6ad66d7f306657b (CI diagnostic execution).
+- Read-back verification confirmed both changed files on branch fix/rustsec-zbus-reverse-path-diagnostics-20261228. Exact-head workflows were queued/in progress at the time of this register update. This PR is diagnostic only, not a dependency upgrade or vulnerability remediation.
+
+**Dependency remediation gate:**
+- Do not manually edit lockfile package versions/checksums or introduce a broad [patch] override without a reproducible Cargo resolver update and full platform regression.
+- The reverse-dependency output is required to determine whether the current Tauri/keyring/desktop graph can move to the patched zbus line without a breaking transitive API change.
+- Required next action: obtain exact reverse dependency paths from PR #665 CI, then prepare a minimal Cargo.lock update using a functioning Cargo environment and verify cargo check --locked, tests, Clippy, RustSec and platform native builds. Keep the Enterprise remediation with the Enterprise workstream.
+
+**Other workstream coordination:**
+- Enterprise scheduled workstream's latest 27 December result records a Clippy-only test-helper correction in PR #529 at commit 9c4e3520d920837fd2590853081a120fbde4f3de; exact-head CI was still underway in that report. No Enterprise source was changed in this Public session.
+- Integration workstream's latest completed result is dated 25 December; its status remains a prior snapshot, not current verification. Its next cross-repository pass must incorporate the new shared RustSec advisory and preserve the distinct Public/Enterprise remediation ownership.
+
+**Evidence labels:** Public PR #665 diagnostic source change implemented and read-back verified; exact-head CI pending; vulnerability remains open; no dependency remediation, integration verification, device verification or release readiness is claimed.
