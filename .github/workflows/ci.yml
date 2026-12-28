@@ -114,9 +114,11 @@ jobs:
       - name: Audit locked workspace dependencies
         run: cargo audit
       - name: Audit locked desktop dependencies
+        id: audit-desktop-dependencies
         working-directory: apps/desktop/src-tauri
         run: cargo audit
-      - name: Report locked desktop RustSec reverse dependency paths
+      - name: Report locked desktop RustSec reverse dependency paths after an audit failure
+        if: ${{ always() && steps.audit-desktop-dependencies.outcome == 'failure' }}
         run: bash scripts/report_rustsec_reverse_dependencies.sh
 
   rust-quality:
