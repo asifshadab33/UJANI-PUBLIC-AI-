@@ -6,19 +6,23 @@ Define a narrow, optional bridge from UJANI Public AI to an organisation-control
 
 This RFC describes a future protocol boundary. It does not enable transport, remote dispatch, worker execution or data sharing. Remote execution remains disabled until the Enterprise safety gates pass.
 
-## Verified current formats — not wire-compatible
+## Compatibility status: legacy formats versus shared contract v1
 
-| Concern | Public AI today | Enterprise AI today | Demonstrated gap |
+The legacy formats described below remain non-wire-compatible: Public peer protocol v2 and Enterprise WorkloadManifest v1 are distinct formats with different signing and authorisation domains. They must not be re-labelled or parsed as the shared contract.
+
+A separate language-neutral Personal-to-Enterprise task-contract v1 is present in both repositories, with byte-identical schema and pinned reference artifacts plus native decoders/verifiers. This establishes schema/parser-level compatibility only. It does **not** make the legacy peer envelope or WorkloadManifest interchangeable with v1, nor does it establish authenticated transport, production key-to-principal enrollment, atomic consent/replay/lease admission, live service integration, dispatch or execution. The shared v1 boundary remains disabled for remote execution until those gates are independently satisfied.
+
+| Concern | Public legacy peer protocol v2 | Enterprise legacy WorkloadManifest v1 | Demonstrated gap / shared-v1 status |
 |---|---|---|---|
 | Envelope and version | `peer_protocol::TaskEnvelope`, protocol version **2** | `WorkloadManifest` schema version **1**, plus a separate signed admin-approval claim | Different messages, versions and signing domains; neither can be deserialised as the other |
 | Task and sender identity | Task ID and recipient device fingerprint; no sender principal, organisation audience or signed key ID in the envelope | Workload ID and target device in approval claims; approver key ID | No common sender, tenant/audience or worker identity envelope |
 | Consent | Boolean user-consent claim, signed with the envelope; narrow allow-listed scopes | Signed administrator approval; scheduler policy separately checks device-owner opt-in | No single dual-consent state machine or consent records bound to one shared task digest |
 | Capabilities | Peer scopes such as `prompt.read`, `document.read`, `result.write` | Workload class/model and Enterprise capability policy; model inventory has its own capability vocabulary | Access scopes and model/task capabilities are different concepts and must remain separate fields |
-| Data and privacy | Peer envelope has no data/privacy classification | Workload manifest has public/internal/confidential/restricted data classification | No shared privacy classification or mapping rule |
-| Resources | Peer envelope has no CPU, memory, output or runtime budget | Workload manifest has CPU millis, memory MiB and max runtime | No common bounded resource request; v1 uses MiB (1 MiB = 1,048,576 bytes) for its `memory_mb` fields |
-| Expiry and replay | Unix seconds; maximum task lifetime 300 seconds; 16-byte hex nonce; bounded **in-memory** replay guard | Admin approval has its own expiry; device trust and durable ledger have separate replay/sequence primitives | No common nonce/expiry semantics or single transactional replay claim for a delegated task |
-| Task state | Public task engine tracks local work; peer envelope has no cross-product status stream | Enterprise ledger tracks reservations/leases; no shared task-status message | No common lifecycle, monotonic status sequence or cancellation acknowledgement |
-| Receipt | Public execution receipt v3 is a local hash-chained SQLite metadata record; it is not digitally signed or externally anchored | No interoperable worker execution receipt | No signed worker/organisation-bound receipt or common output-byte verification |
+| Data and privacy | Peer envelope has no data/privacy classification | Workload manifest has public/internal/confidential/restricted data classification | No shared privacy classification or mapping rule in the legacy formats |
+| Resources | Peer envelope has no CPU, memory, output or runtime budget | Workload manifest has CPU millis, memory MiB and max runtime | No common bounded resource request in the legacy formats; v1 uses MiB (1 MiB = 1,048,576 bytes) for its `memory_mb` fields |
+| Expiry and replay | Unix seconds; maximum task lifetime 300 seconds; 16-byte hex nonce; bounded **in-memory** replay guard | Admin approval has its own expiry; device trust and durable ledger have separate replay/sequence primitives | Shared-v1 durable replay helpers exist, but are not yet bound to authenticated intake, dual consent and lease admission in one transaction |
+| Task state | Public task engine tracks local work; peer envelope has no cross-product status stream | Enterprise ledger tracks reservations/leases; no shared task-status message | No common lifecycle, monotonic status sequence or cancellation acknowledgement in the legacy formats |
+| Receipt | Public execution receipt v3 is a local hash-chained SQLite metadata record; it is not digitally signed or externally anchored | No interoperable worker execution receipt | No production signed worker/organisation-bound receipt or common output-byte verification |
 
 ### Important implementation details
 
