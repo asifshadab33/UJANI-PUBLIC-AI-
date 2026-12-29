@@ -8,6 +8,7 @@ from check_native_ipc_sensitive_boundaries import (
     generic_function_body,
     require_order,
     check_document_workflow_policy,
+    check_selected_folder_preview_boundary,
 )
 
 
@@ -161,6 +162,72 @@ class RequireOrderTests(unittest.TestCase):
             "validate; consent; receipt; write",
             ("validate", "consent", "receipt", "write"),
         )
+
+
+class SelectedFolderPreviewBoundaryTests(unittest.TestCase):
+    SOURCE = """
+        pub async fn find_duplicate_files(
+            app: AppHandle,
+            control: State<'_, TaskControlState>,
+            task_id: String,
+        ) -> Result<DuplicateScanResult, String> {
+            register_active_task(&control, &task_id)?;
+            ensure_task_not_cancelled(&token)?;
+            get_selected_folder_capability_snapshot_for_task(&token).await;
+            run_selected_folder_preflight(&token, snapshot, &[\"file.duplicates.preview\"], picker);
+            blocking_pick_folder();
+            await_selected_folder_picker(&token).await;
+            require_selected_folder(selected, \"cancelled\")?;
+            if token.is_cancelled() { return Err(\"cancelled\".into()); }
+            get_selected_folder_capability_snapshot_for_task(&token).await;
+            run_selected_folder_preflight(&token, fresh_snapshot, &[\"file.duplicates.preview\"], scanner);
+            scan_duplicates(&folder, &token)
+        }
+    """
+
+    def check(self, source):
+        check_selected_folder_preview_boundary(
+            source,
+            "find_duplicate_files",
+            '"file.duplicates.preview"',
+            "await_selected_folder_picker(",
+            "scan_duplicates",
+        )
+
+    def test_requires_fresh_authorization_after_picker_before_scan(self):
+        self.check(self.SOURCE)
+
+    def test_rejects_missing_post_picker_authorization(self):
+        source = self.SOURCE.replace(
+            'get_selected_folder_capability_snapshot_for_task(&token).await;',
+            'get_selected_folder_capability_snapshot_for_task(&token).await;',
+            1,
+        )
+        marker = '            get_selected_folder_capability_snapshot_for_task(&token).await;'
+        first = source.find(marker)
+        second = source.find(marker, first + len(marker))
+        source = source[:second] + source[second:].replace(marker, '            // post-picker authorization removed', 1)
+        with self.assertRaisesRegex(ValueError, "missing or out of order"):
+            self.check(source)
+
+    def test_rejects_traversal_before_post_picker_authorization(self):
+        source = self.SOURCE.replace(
+            '            run_selected_folder_preflight(&token, fresh_snapshot, &[\"file.duplicates.preview\"], scanner);',
+            '            scan_duplicates(&folder, &token);',
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "missing or out of order"):
+            self.check(source)
+
+    def test_rejects_webview_supplied_path_parameter(self):
+        source = self.SOURCE.replace(
+            '            task_id: String,',
+            '            task_id: String,\n            path: String,',
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "webview-supplied filesystem paths are forbidden"):
+            self.check(source)
+
 
 
 if __name__ == "__main__":
