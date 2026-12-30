@@ -229,6 +229,85 @@ class SelectedFolderPreviewBoundaryTests(unittest.TestCase):
             self.check(source)
 
 
+class SelectedFolderInputValidationTests(unittest.TestCase):
+    CASES = (
+        (
+            "find_large_files",
+            "min_size_bytes: u64",
+            "if !(MIN_THRESHOLD_BYTES..=MAX_THRESHOLD_BYTES).contains(&min_size_bytes)",
+            '"file.large_files.preview"',
+            "scan_large_files(&folder",
+        ),
+        (
+            "find_recent_files",
+            "days: u32",
+            "validate_recent_file_window(days)?",
+            '"file.recent.preview"',
+            "scan_recent_files(&folder",
+        ),
+    )
+
+    def source_for(self, command, parameter, validation, capability, scanner):
+        return f"""
+            pub async fn {command}(task_id: String, {parameter}) {{
+                {validation};
+                register_active_task(&control, &task_id)?;
+                ensure_task_not_cancelled(&token)?;
+                get_selected_folder_capability_snapshot_for_task(&token).await;
+                run_selected_folder_preflight(&token, snapshot, &[{capability}], picker);
+                blocking_pick_folder();
+                await_selected_folder_picker(&token).await;
+                require_selected_folder(selected, "cancelled")?;
+                if token.is_cancelled() {{ return Err("cancelled".into()); }}
+                get_selected_folder_capability_snapshot_for_task(&token).await;
+                run_selected_folder_preflight(&token, fresh_snapshot, &[{capability}], scanner);
+                {scanner}(&folder, &token)
+            }}
+        """
+
+    def check_case(self, source, command, validation, capability, scanner):
+        check_selected_folder_preview_boundary(
+            source,
+            command,
+            capability,
+            "await_selected_folder_picker(",
+            scanner,
+            validation,
+        )
+
+    def test_large_and_recent_inputs_are_validated_before_task_registration(self):
+        for command, parameter, validation, capability, scanner in self.CASES:
+            with self.subTest(command=command):
+                self.check_case(
+                    self.source_for(command, parameter, validation, capability, scanner),
+                    command, validation, capability, scanner,
+                )
+
+    def test_missing_large_or_recent_input_validation_is_rejected(self):
+        for command, parameter, validation, capability, scanner in self.CASES:
+            with self.subTest(command=command):
+                source = self.source_for(command, parameter, validation, capability, scanner)
+                source = source.replace(validation + ";", "// validation removed", 1)
+                with self.assertRaisesRegex(ValueError, "missing or out of order"):
+                    self.check_case(source, command, validation, capability, scanner)
+
+    def test_large_or_recent_validation_after_registration_is_rejected(self):
+        for command, parameter, validation, capability, scanner in self.CASES:
+            with self.subTest(command=command):
+                source = self.source_for(command, parameter, validation, capability, scanner)
+                source = source.replace(
+                    validation + ";\\n                register_active_task",
+                    "register_active_task",
+                    1,
+                ).replace(
+                    "register_active_task(&control, &task_id)?;",
+                    "register_active_task(&control, &task_id)?;\\n                " + validation + ";",
+                    1,
+                )
+                with self.assertRaisesRegex(ValueError, "missing or out of order"):
+                    self.check_case(source, command, validation, capability, scanner)
+
+
 
 if __name__ == "__main__":
     unittest.main()
