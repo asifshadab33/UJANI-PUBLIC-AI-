@@ -1966,3 +1966,50 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 - No Cargo resolver execution or local build is available in this session. Do not hand-edit Cargo.lock or change the OS credential provider. Next dependency step remains resolver-generated lockfile cleanup in a controlled Cargo-capable environment, with exact diff and locked cross-platform verification.
 - Enterprise main remains 602cb40d3dc5aa8c3143552872458a4689cb5bd7. Scheduled CI run 52432143650 and CodeQL run 52438028119 passed on that SHA. Enterprise PR #530 remains open with its separate RustSec audit failure; Enterprise workstream owns remediation. No Enterprise files were changed here.
 - Status labels: selected-folder runtime implementation already exists on main and was extended by PR #661's static ordering guard; this run adds unit-test source only, not unit-tested until CI executes. Main parser fuzz smoke is CI-verified at the exact main SHA. No workflow-level everyday user journey, device verification, or release readiness is claimed.
+
+
+## 30 December 2026 — Public IPC and cross-repository evidence reconciliation
+
+This dated addendum preserves earlier entries and supersedes no historical test result. Live repository baseline at this inspection:
+
+- Public `main`: `2da3e45bd7f7475b59fa113fff996e63030af3ea`.
+- Enterprise `main`: `602cb40d3dc5aa8c3143552872458a4689cb5bd7`.
+
+### Public issue #120 — selected-folder preview slice
+
+PR #661 remains open and draft, based on the current Public main SHA above. Its current head is `c638c18888267766d617b39dab8efab6c653abcd` (commit `test(ipc): guard selected-folder input validation ordering`).
+
+The PR covers the duplicate-file, large-file and recent-file preview commands. Existing handler source shows a fresh selected-folder capability snapshot and operation-specific preflight after the native picker returns and before directory traversal. The source-order guard also rejects webview-supplied path parameters. The 30 December commit adds negative guard tests requiring large-file threshold validation and recent-file window validation before task registration; missing or reordered validation is rejected.
+
+Evidence boundary:
+- **Implemented:** source guard and test changes are committed on PR #661.
+- **CI-verified:** prior PR head `198a9537798206c39fc49034a7a912e966c108b9` passed native IPC manifest parity, Rust core tests, Rust lint, frontend build/audit and Linux/Windows/macOS native tests. RustSec failed; macOS installer-size job was cancelled.
+- **Current exact-head CI:** no checks were returned for the new head `c638c18888267766d617b39dab8efab6c653abcd` at the time of this update. Do not transfer prior-head results to this commit.
+- **Not established:** runtime adversarial integration tests for all handlers, complete #120 command matrix, complete receipt coverage, installed-device behavior or release readiness.
+
+The existing main-branch IPC denial matrix and command inventory parity are useful static/regression safeguards, not proof that every sensitive handler has a complete authorization and receipt boundary.
+
+### Public dependency security — verified failed audit detail
+
+Public main CI run `52491016523` on main SHA `2da3e45bd7f7475b59fa113fff996e63030af3ea` had successful Rust core tests, Rust lint, frontend dependency audit/build, workflow lint and Linux/Windows/macOS native tests. The Rust dependency security audit failed.
+
+The job log reports affected/unmaintained D-Bus packages including `zbus_names 3.0.0`, `zvariant 4.2.0`, `zvariant_derive 4.2.0`; it also reports an unsound `glib 0.18.5` advisory and yanked `field-offset 0.3.6` and `serde 1.0.229` family entries. The previously identified `RUSTSEC-2026-0724` remains a blocking audit finding. These are lockfile/audit findings; active runtime reachability must be established from reproducible resolver output before changing credential-storage providers.
+
+Do not hand-edit Cargo.lock, suppress advisories or claim remediation. Next step remains Cargo-generated lockfile resolution in a controlled Cargo-capable environment, followed by locked all-target builds and audit.
+
+### Enterprise cross-check for Public coordination
+
+Enterprise main CI run `52636850992` and CodeQL run `52649318999` passed on Enterprise main SHA `602cb40d3dc5aa8c3143552872458a4689cb5bd7`. Enterprise dependency audit run `52506004811` failed on that same SHA.
+
+Enterprise issues #90, #353 and #356 remain open. #90/#353 require the customer-hosted authenticated HTTP/OIDC service and server-derived tenant identity bound to tenant-scoped transactions. #356 remains a design-only independent monotonic checkpoint/anchor requirement and depends on #353. These are Enterprise-owned blockers; this Public run made no Enterprise code changes.
+
+### Updated remaining order
+
+1. **P0:** complete Public command-by-command IPC authorization/receipt matrix and denial-before-side-effect coverage; continue #661 exact-head verification.
+2. **P0:** reproducible Cargo resolver/lockfile remediation for RustSec, unmaintained and yanked dependency findings.
+3. **P0:** finish Ollama transport proxy/redirect/timeout/cancellation and model-pull bounds; inspect PDF isolation, filesystem race, history privacy and cancellation regressions against exact source/tests.
+4. **P0:** installed-package PDF/navigation/recovery matrix and platform isolation probes for #70; current hosted CI is not device evidence.
+5. **P1:** focused fuzzing, dependency policy and recovery tests.
+6. **P1:** complete local model discovery/selection and one everyday OS-backed Public workflow, without claiming the mock adapter is inference.
+
+No release readiness is asserted. Human/device testing, installer checksums and independent review remain outstanding.
