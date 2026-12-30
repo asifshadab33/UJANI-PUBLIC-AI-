@@ -2063,3 +2063,10 @@ The fresh run observed at this point (run IDs `52664647544`, `52664647526`, `526
 - No local Rust/Python build was run in this cycle. Hosted workflow results above are the only test evidence cited.
 - No production IdP, customer PostgreSQL deployment, KMS/HSM, external monotonic anchor, installed-device test or release artifact was produced.
 - Do not advance either product's readiness score based only on new tests or documentation. Both remain below the 7/10 human-testing gate; human testing remains closed.
+
+
+
+### PR #661 exact-head CI correction — 30 December 2026
+- Latest head 7c448416f9dc06a546d39ff095a9da97af10474d: Rust core tests, Rust lint, workflow lint, React/TypeScript build and frontend dependency audit passed. IPC policy manifest parity, SBOM and security-sensitive change watch passed; unsigned preview installers were skipped by policy.
+- The exact-head Rust dependency audit failed on the lockfile-only zbus/zvariant advisories tracked in issue #542. Ubuntu, Windows and macOS native tests remain pending; CodeQL Rust analysis is in progress; installer-size jobs are queued.
+- The Python newline-mutation correction is committed and read back, but no complete all-green claim is made. The RustSec failure is independent of the source-guard change.
