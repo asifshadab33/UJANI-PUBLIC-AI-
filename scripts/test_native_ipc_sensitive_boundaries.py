@@ -296,12 +296,12 @@ class SelectedFolderInputValidationTests(unittest.TestCase):
             with self.subTest(command=command):
                 source = self.source_for(command, parameter, validation, capability, scanner)
                 source = source.replace(
-                    validation + ";\\n                register_active_task",
+                    validation + ";\n                register_active_task",
                     "register_active_task",
                     1,
                 ).replace(
                     "register_active_task(&control, &task_id)?;",
-                    "register_active_task(&control, &task_id)?;\\n                " + validation + ";",
+                    "register_active_task(&control, &task_id)?;\n                " + validation + ";",
                     1,
                 )
                 with self.assertRaisesRegex(ValueError, "missing or out of order"):
