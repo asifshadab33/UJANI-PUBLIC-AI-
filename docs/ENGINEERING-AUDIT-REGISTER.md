@@ -2070,3 +2070,11 @@ The fresh run observed at this point (run IDs `52664647544`, `52664647526`, `526
 - Latest head 7c448416f9dc06a546d39ff095a9da97af10474d: Rust core tests, Rust lint, workflow lint, React/TypeScript build and frontend dependency audit passed. IPC policy manifest parity, SBOM and security-sensitive change watch passed; unsigned preview installers were skipped by policy.
 - The exact-head Rust dependency audit failed on the lockfile-only zbus/zvariant advisories tracked in issue #542. Ubuntu, Windows and macOS native tests remain pending; CodeQL Rust analysis is in progress; installer-size jobs are queued.
 - The Python newline-mutation correction is committed and read back, but no complete all-green claim is made. The RustSec failure is independent of the source-guard change.
+
+
+
+### Repository inventory pagination correction — 30 December 2026
+- Completed branch enumeration across all API pages: Public has 409 branches (pages 1–4 contain 100 each; page 5 contains 9). The earlier note that only the first 100 were inspected is superseded.
+- Enterprise has 317 branches (pages 1–3 contain 100 each; page 4 contains 17). The earlier note that only the first 100 were inspected is superseded.
+- Current open PR counts after the Enterprise #527 merge: Public 42; Enterprise 18. Current open issue counts: Public 15; Enterprise 18.
+- Enumeration is complete, but not every historical branch was individually re-audited; open PR heads and relevant active workstreams were reviewed. Stale-branch deletion remains deferred pending PR/issue/reference reconciliation.
