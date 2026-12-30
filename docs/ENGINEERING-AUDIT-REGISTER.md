@@ -2026,3 +2026,40 @@ Corrected the existing `.github/workflows/native-ipc-policy-map.yml` on PR #661:
 Current PR #661 head after this correction: `e007dec09f5764563bb3f02d7ded2dba16441dc5`. The test-only commit is `c638c18888267766d617b39dab8efab6c653abcd`; the workflow wiring commit is `e007dec09f5764563bb3f02d7ded2dba16441dc5`.
 
 The fresh run observed at this point (run IDs `52664647544`, `52664647526`, `52664647539`, `52664647562`, `52664647602`) was created against the immediately prior PR head `c638c18888267766d617b39dab8efab6c653abcd`, not the workflow-wiring head. It therefore does not verify the newly added unittest step. A new run for `e007dec09f5764563bb3f02d7ded2dba16441dc5` must be observed before marking the new test suite CI-verified. Do not infer success from PR mergeability.
+
+
+
+## Live continuation — 30 December 2026
+
+### Current repository baselines
+- Public main: 2da3e45bd7f7475b59fa113fff996e63030af3ea.
+- Enterprise main: 9039714fe1e0399053c994038107409b2bdfe7eb (includes the test-only task-contract correction merged as Enterprise PR #527).
+- Public open PRs: 42; Enterprise open PRs: 19. Public and Enterprise each returned 100 branch entries on the first branch-list page; branch inventory is therefore partial pending further pagination. Open issue counts from the current API listing: Public 15, Enterprise 18.
+- GitHub Dependabot alert endpoints were not accessible through the connected GitHub integration. Alert counts are unknown, not zero.
+
+### Public AI — issue #120 and current IPC hardening
+- Draft PR #661, branch hardening/selected-folder-preview-revalidation-rebased-20261225, latest head 7c448416f9dc06a546d39ff095a9da97af10474d, adds fresh post-native-picker capability checks before duplicate, large-file and recent-file preview traversal; rejects webview-supplied paths; and adds negative source-guard tests for threshold/window validation order.
+- The first exact-head run exposed two failing negative mutation tests because the Python test used a double-escaped newline and did not actually move validation after task registration. Corrected in the same PR at 7c448416. Fresh exact-head CI, CodeQL and installer workflows are queued/in progress; no pass is claimed yet. Policy manifest parity, SBOM and security watch passed; unsigned preview installers were skipped by policy.
+- Public main scheduled CI run 52719121188 failed at the locked desktop RustSec audit; Rust core tests, Rust lint, React/TypeScript build, frontend audit and Ubuntu/Windows native tests passed; macOS native tests were cancelled. CodeQL and parser fuzz smoke passed.
+- Issue #120 remains open: PR #661 is source-order/capability revalidation evidence only. It does not complete every sensitive handler's runtime authorization, consent, alternate invocation or receipt/recovery matrix, nor prove OS filesystem isolation.
+
+### Coordinated RustSec findings — Public issue #542 and Enterprise issue #414
+- Newly published advisories cause both products' current locked Cargo audits to fail:
+  - RUSTSEC-2026-0724: zbus 4.4.0, medium (CVSS 5.5).
+  - RUSTSEC-2026-0740: zbus 4.4.0, medium (CVSS 5.5).
+  - RUSTSEC-2026-0741: zvariant 4.2.0, medium (CVSS 5.5).
+- Public PR #665 and Enterprise PR #530 add reverse-dependency diagnostics only. Public's active all-features/all-targets path includes keyring 3.6.3 -> dbus-secret-service 4.2.0; the secret-service 4.0.0 -> zbus 4.4.0 family remains in Cargo.lock but is not activated in the current resolved graph. Enterprise has active keyring 3.6.3 through ujani-enterprise-policy, while secret-service and the zbus/zvariant family are lockfile-only in the current root/control-plane all-features/all-targets graphs.
+- This is not proof that the affected zbus crates are active in the current runtime. However, cargo audit scans the lockfile and fails. The diagnostic PRs do not remediate it; no advisories were ignored and no lockfile was hand-edited.
+- Required coordinated next step: evaluate replacing the legacy keyring facade with explicit keyring-core and platform credential-store adapters, preserving Windows/macOS/Linux semantics, Linux headless behavior, no plaintext fallback, zeroization and inter-process locking. This is a compatibility-sensitive migration; do not make a blind major-version jump.
+
+### Enterprise AI — tenant and consent work
+- Enterprise PR #527 merged at 9039714fe1e0399053c994038107409b2bdfe7eb. It fixes the task-contract negative Ed25519 vector to use actual NUL-byte separators, matching the canonical preimage used by both validators. Test-only change; no runtime identity or execution behavior changed.
+- PR #528's bounded consent-checkpoint load/confirmation timeouts and cancellation/drop tests passed their earlier exact-head workflows, but the green RustSec result predates the new 29 December advisories. Do not merge on stale audit evidence.
+- PR #524's strict device-auth HTTP header allowlist tests also passed earlier checks, but its RustSec result is stale relative to the new advisories; refresh before merge.
+- PR #529's strict telemetry authentication-envelope implementation has passing focused HTTP adapter tests, but aggregate CI is not green (macOS policy job cancelled) and RustSec checks fail. It remains draft.
+- Issue #353 remains open. The authenticated principal and tenant transaction code are provider-neutral ports, not a production OIDC/JWKS host or concrete PostgreSQL pool/transaction adapter. Customer-selected identity, authoritative membership/revocation, service-owned transaction context, cancellation rollback/connection reuse, durable audit, key custody and deployment/recovery evidence remain external/incomplete. Remote execution and lease dispatch remain disabled.
+
+### Verification and scoring boundary
+- No local Rust/Python build was run in this cycle. Hosted workflow results above are the only test evidence cited.
+- No production IdP, customer PostgreSQL deployment, KMS/HSM, external monotonic anchor, installed-device test or release artifact was produced.
+- Do not advance either product's readiness score based only on new tests or documentation. Both remain below the 7/10 human-testing gate; human testing remains closed.
