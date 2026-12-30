@@ -2013,3 +2013,16 @@ Enterprise issues #90, #353 and #356 remain open. #90/#353 require the customer-
 6. **P1:** complete local model discovery/selection and one everyday OS-backed Public workflow, without claiming the mock adapter is inference.
 
 No release readiness is asserted. Human/device testing, installer checksums and independent review remain outstanding.
+
+
+### 30 December follow-up — make the new IPC regression tests executable in CI
+
+A review of the PR #661 workflow found that `scripts/test_native_ipc_sensitive_boundaries.py` was not in the workflow path filters and its unittest suite was not invoked. The previous step only ran the source-order checker. This meant the new negative tests could otherwise be committed without being executed by that workflow.
+
+Corrected the existing `.github/workflows/native-ipc-policy-map.yml` on PR #661:
+- Added the sensitive-boundary test file to both pull-request and main-push path filters.
+- Added a dedicated unittest discovery step for `test_native_ipc_sensitive_boundaries.py`.
+
+Current PR #661 head after this correction: `e007dec09f5764563bb3f02d7ded2dba16441dc5`. The test-only commit is `c638c18888267766d617b39dab8efab6c653abcd`; the workflow wiring commit is `e007dec09f5764563bb3f02d7ded2dba16441dc5`.
+
+The fresh run observed at this point (run IDs `52664647544`, `52664647526`, `52664647539`, `52664647562`, `52664647602`) was created against the immediately prior PR head `c638c18888267766d617b39dab8efab6c653abcd`, not the workflow-wiring head. It therefore does not verify the newly added unittest step. A new run for `e007dec09f5764563bb3f02d7ded2dba16441dc5` must be observed before marking the new test suite CI-verified. Do not infer success from PR mergeability.
