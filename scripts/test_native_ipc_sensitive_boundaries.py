@@ -228,6 +228,24 @@ class SelectedFolderPreviewBoundaryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "webview-supplied filesystem paths are forbidden"):
             self.check(source)
 
+    def test_rejects_capability_missing_from_post_picker_preflight(self):
+        source = self.SOURCE.replace(
+            'run_selected_folder_preflight(&token, fresh_snapshot, &[\\\"file.duplicates.preview\\\"], scanner);',
+            'run_selected_folder_preflight(&token, fresh_snapshot, &[], scanner);',
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "after picker preflight does not request"):
+            self.check(source)
+
+    def test_rejects_wrong_capability_in_post_picker_preflight(self):
+        source = self.SOURCE.replace(
+            'run_selected_folder_preflight(&token, fresh_snapshot, &[\\\"file.duplicates.preview\\\"], scanner);',
+            'run_selected_folder_preflight(&token, fresh_snapshot, &[\\\"file.other.preview\\\"], scanner);',
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "after picker preflight does not request"):
+            self.check(source)
+
 
 class SelectedFolderInputValidationTests(unittest.TestCase):
     CASES = (
