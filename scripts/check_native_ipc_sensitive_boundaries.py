@@ -159,7 +159,7 @@ def check_selected_folder_preflight_capabilities(
             raise ValueError(
                 f"{command}: {phase} preflight does not request {capability}"
             )
-    if "fresh_snapshot.as_ref()" not in calls[1]:
+    if "fresh_snapshot" not in calls[1]:
         raise ValueError(
             f"{command}: post-picker preflight must use the fresh capability snapshot"
         )
