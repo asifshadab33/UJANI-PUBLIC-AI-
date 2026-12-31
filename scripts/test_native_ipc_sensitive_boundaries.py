@@ -247,6 +247,52 @@ class SelectedFolderPreviewBoundaryTests(unittest.TestCase):
             self.check(source)
 
 
+class SelectedFolderPreflightArgumentTests(unittest.TestCase):
+    BODY = r'''
+        run_selected_folder_preflight(
+            &token,
+            snapshot.as_ref(),
+            &["file.duplicates.preview"],
+            picker,
+        )?;
+        await_selected_folder_picker(&token).await;
+        let fresh_snapshot = get_selected_folder_capability_snapshot_for_task(&token).await;
+        run_selected_folder_preflight(
+            &token,
+            fresh_snapshot.as_ref(),
+            &["file.duplicates.preview"],
+            scanner,
+        )?;
+    '''
+
+    def test_both_preflights_request_the_operation_capability(self):
+        check_selected_folder_preflight_capabilities(
+            self.BODY, "find_duplicate_files", '"file.duplicates.preview"',
+        )
+
+    def test_missing_post_picker_capability_is_rejected(self):
+        source = self.BODY.replace(
+            'fresh_snapshot.as_ref(),\n            &["file.duplicates.preview"]',
+            'fresh_snapshot.as_ref(),\n            &[]',
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "after picker preflight does not request"):
+            check_selected_folder_preflight_capabilities(
+                source, "find_duplicate_files", '"file.duplicates.preview"',
+            )
+
+    def test_wrong_post_picker_capability_is_rejected(self):
+        source = self.BODY.replace(
+            'fresh_snapshot.as_ref(),\n            &["file.duplicates.preview"]',
+            'fresh_snapshot.as_ref(),\n            &["file.other.preview"]',
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "after picker preflight does not request"):
+            check_selected_folder_preflight_capabilities(
+                source, "find_duplicate_files", '"file.duplicates.preview"',
+            )
+
+
 class SelectedFolderInputValidationTests(unittest.TestCase):
     CASES = (
         (
