@@ -127,6 +127,44 @@ def check_document_workflow_policy(source: str) -> None:
     
     
 
+def selected_folder_preflight_arguments(body: str, command: str) -> list[str]:
+    """Return the raw arguments of each selected-folder preflight call."""
+    masked = strip_rust_noncode(body)
+    marker = "run_selected_folder_preflight("
+    arguments = []
+    cursor = 0
+    while True:
+        position = masked.find(marker, cursor)
+        if position < 0:
+            break
+        opening_paren = position + len(marker) - 1
+        closing_paren = find_matching_delimiter(masked, opening_paren, "(", ")")
+        arguments.append(body[opening_paren + 1:closing_paren])
+        cursor = closing_paren + 1
+    if len(arguments) != 2:
+        raise ValueError(
+            f"{command}: expected exactly two selected-folder preflight calls, found {len(arguments)}"
+        )
+    return arguments
+
+
+def check_selected_folder_preflight_capabilities(
+    body: str, command: str, capability: str,
+) -> None:
+    """Bind the operation-specific capability to both picker and scan preflights."""
+    calls = selected_folder_preflight_arguments(body, command)
+    for index, arguments in enumerate(calls):
+        if capability not in arguments:
+            phase = "before picker" if index == 0 else "after picker"
+            raise ValueError(
+                f"{command}: {phase} preflight does not request {capability}"
+            )
+    if "fresh_snapshot.as_ref()" not in calls[1]:
+        raise ValueError(
+            f"{command}: post-picker preflight must use the fresh capability snapshot"
+        )
+
+
 def check_selected_folder_preview_boundary(
     source: str, command: str, capability: str, picker_wait: str, scanner: str,
     validation: str | None = None,
@@ -154,6 +192,7 @@ def check_selected_folder_preview_boundary(
         f"{scanner}(&folder",
     ))
     require_order(command, body, tuple(markers))
+    check_selected_folder_preflight_capabilities(body, command, capability)
 
 def check_source(source: str, folder_source: str, history_source: str, local_search_source: str, everyday_tools_source: str, file_insights_source: str, recent_files_source: str) -> None:
     check_document_workflow_policy(source)
