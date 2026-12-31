@@ -9,6 +9,7 @@ from check_native_ipc_sensitive_boundaries import (
     require_order,
     check_document_workflow_policy,
     check_selected_folder_preview_boundary,
+    check_selected_folder_preflight_capabilities,
 )
 
 
@@ -229,20 +230,16 @@ class SelectedFolderPreviewBoundaryTests(unittest.TestCase):
             self.check(source)
 
     def test_rejects_capability_missing_from_post_picker_preflight(self):
-        source = self.SOURCE.replace(
-            'run_selected_folder_preflight(&token, fresh_snapshot, &[\\\"file.duplicates.preview\\\"], scanner);',
-            'run_selected_folder_preflight(&token, fresh_snapshot, &[], scanner);',
-            1,
-        )
+        before, separator, after = self.SOURCE.rpartition("file.duplicates.preview")
+        self.assertTrue(separator)
+        source = before + after
         with self.assertRaisesRegex(ValueError, "after picker preflight does not request"):
             self.check(source)
 
     def test_rejects_wrong_capability_in_post_picker_preflight(self):
-        source = self.SOURCE.replace(
-            'run_selected_folder_preflight(&token, fresh_snapshot, &[\\\"file.duplicates.preview\\\"], scanner);',
-            'run_selected_folder_preflight(&token, fresh_snapshot, &[\\\"file.other.preview\\\"], scanner);',
-            1,
-        )
+        before, separator, after = self.SOURCE.rpartition("file.duplicates.preview")
+        self.assertTrue(separator)
+        source = before + "file.other.preview" + after
         with self.assertRaisesRegex(ValueError, "after picker preflight does not request"):
             self.check(source)
 
