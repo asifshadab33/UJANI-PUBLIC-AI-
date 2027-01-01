@@ -373,6 +373,9 @@ class SelectedFolderInputValidationTests(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 
+if __name__ == "__main__":
+    unittest.main()
+
 class SelectedFolderPreflightCommentTests(unittest.TestCase):
     CAPABILITY = '"file.duplicates.preview"'
 
