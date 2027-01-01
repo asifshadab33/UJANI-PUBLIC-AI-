@@ -2101,3 +2101,10 @@ The fresh run observed at this point (run IDs `52664647544`, `52664647526`, `526
 - **Issue #120:** remains a P0 handler-level authorization, side-effect/receipt and end-to-end execution-boundary blocker. Selected-folder preview source guards do not complete it.
 - **Release decision:** no merge or release readiness is claimed from this entry. Resolve the RustSec lockfile findings through reproducible Cargo resolution and compatibility checks, rerun the cancelled macOS installer-size check, and complete handler-level/runtime and physical-device validation before release gates can advance.
 - **Verification limits:** this entry records hosted GitHub Actions evidence only. No local Rust/Python execution, independent security review, installed-package test, physical-device test or human testing is claimed.
+
+
+### 2027-01-01 — dependency reverse-path evidence refresh
+
+- Public PR #665's diagnostic workflow confirms `keyring 3.6.3 -> ujani-desktop` and `dbus-secret-service 4.2.0 -> keyring` are in the resolved Linux all-target dependency graph. `glib 0.18.5` is reached through the GTK/Tauri Linux stack; `ttf-parser 0.25.1` is reached through `lopdf -> pdf-extract`. The lockfile also contains `zbus 4.4.0`, `zbus_names 3.0.0`, `zvariant 4.2.0` and `zvariant_derive 4.2.0`, but the diagnostic `cargo tree --all-features --target all` did not activate those exact locked versions. This distinction is evidence, not a reason to suppress cargo-audit.
+- Public #661 exact-head installer-size workflow's cancelled macOS job was explicitly rerun; rerun was accepted and queued at last observation. RustSec still fails on the lockfile scan (three vulnerabilities, plus allowed warnings); Linux/Windows installer builds passed on the previous attempt.
+- Dependency remediation is deliberately not performed by editing lockfile package entries manually. Regenerate lockfiles with Cargo, inspect the actual graph and API compatibility, and verify all target-specific credential-store behavior before updating the manifest/lockfile pair. No local Cargo regeneration is claimed.
