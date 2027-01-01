@@ -21,6 +21,9 @@ SOURCE = ROOT / "apps/desktop/src-tauri/src/lib.rs"
 FOLDER_SOURCE = ROOT / "apps/desktop/src-tauri/src/folder_import.rs"
 HISTORY_SOURCE = ROOT / "apps/desktop/src-tauri/src/history.rs"
 LOCAL_SEARCH_SOURCE = ROOT / "apps/desktop/src-tauri/src/local_search.rs"
+EVERYDAY_TOOLS_SOURCE = ROOT / "apps/desktop/src-tauri/src/everyday_tools.rs"
+FILE_INSIGHTS_SOURCE = ROOT / "apps/desktop/src-tauri/src/file_insights.rs"
+RECENT_FILES_SOURCE = ROOT / "apps/desktop/src-tauri/src/recent_files.rs"
 
 
 def function_signature(source: str, name: str) -> str:
@@ -124,8 +127,160 @@ def check_document_workflow_policy(source: str) -> None:
     
     
 
-def check_source(source: str, folder_source: str, history_source: str, local_search_source: str) -> None:
+def strip_rust_comments(text: str) -> str:
+    """Blank Rust comments while preserving string literals used as policy values."""
+    output: list[str] = []
+    index = 0
+
+    def blank(segment: str) -> str:
+        return "".join("\n" if char == "\n" else " " for char in segment)
+
+    while index < len(text):
+        if text.startswith("//", index):
+            newline = text.find("\n", index + 2)
+            end = len(text) if newline < 0 else newline
+            output.append(blank(text[index:end]))
+            index = end
+            continue
+        if text.startswith("/*", index):
+            start = index
+            index += 2
+            depth = 1
+            while index < len(text) and depth:
+                if text.startswith("/*", index):
+                    depth += 1
+                    index += 2
+                elif text.startswith("*/", index):
+                    depth -= 1
+                    index += 2
+                else:
+                    index += 1
+            if depth:
+                raise ValueError("unterminated Rust block comment")
+            output.append(blank(text[start:index]))
+            continue
+        raw = re.match(r'r(#+)?"', text[index:])
+        if raw:
+            hashes = raw.group(1) or ""
+            terminator = '"' + hashes
+            start = index
+            index += raw.end()
+            end = text.find(terminator, index)
+            if end < 0:
+                raise ValueError("unterminated Rust raw string")
+            index = end + len(terminator)
+            output.append(text[start:index])
+            continue
+        if text[index] == '"':
+            start = index
+            index += 1
+            while index < len(text):
+                if text[index] == "\\":
+                    index += 2
+                elif text[index] == '"':
+                    index += 1
+                    break
+                else:
+                    index += 1
+            else:
+                raise ValueError("unterminated Rust string literal")
+            output.append(text[start:index])
+            continue
+        char_literal = re.match(
+            r"'(?:\\(?:u\{[0-9A-Fa-f_]+\}|x[0-9A-Fa-f]{2}|.)|[^\\'\n])'",
+            text[index:],
+        )
+        if char_literal:
+            output.append(char_literal.group(0))
+            index += char_literal.end()
+            continue
+        output.append(text[index])
+        index += 1
+    return "".join(output)
+
+
+def selected_folder_preflight_arguments(body: str, command: str) -> list[str]:
+    """Return the raw arguments of each selected-folder preflight call."""
+    masked = strip_rust_noncode(body)
+    marker = "run_selected_folder_preflight("
+    arguments = []
+    cursor = 0
+    while True:
+        position = masked.find(marker, cursor)
+        if position < 0:
+            break
+        opening_paren = position + len(marker) - 1
+        closing_paren = find_matching_delimiter(masked, opening_paren, "(", ")")
+        arguments.append(body[opening_paren + 1:closing_paren])
+        cursor = closing_paren + 1
+    if len(arguments) != 2:
+        raise ValueError(
+            f"{command}: expected exactly two selected-folder preflight calls, found {len(arguments)}"
+        )
+    return arguments
+
+
+def check_selected_folder_preflight_capabilities(
+    body: str, command: str, capability: str,
+) -> None:
+    """Bind the operation-specific capability to both picker and scan preflights."""
+    calls = selected_folder_preflight_arguments(body, command)
+    for index, arguments in enumerate(calls):
+        comment_free = strip_rust_comments(arguments)
+        if capability not in comment_free:
+            phase = "before picker" if index == 0 else "after picker"
+            raise ValueError(
+                f"{command}: {phase} preflight does not request {capability}"
+            )
+    post_picker_code = strip_rust_noncode(calls[1])
+    if not re.search(r"\bfresh_snapshot\b", post_picker_code):
+        raise ValueError(
+            f"{command}: post-picker preflight must use the fresh capability snapshot"
+        )
+
+
+def check_selected_folder_preview_boundary(
+    source: str, command: str, capability: str, picker_wait: str, scanner: str,
+    validation: str | None = None,
+) -> None:
+    """Require fresh selected-folder authorization before and after the native picker."""
+    signature = function_signature(source, command)
+    if re.search(r"\b(?:path|folder_path|root_path)\s*:", signature):
+        raise ValueError(f"{command}: webview-supplied filesystem paths are forbidden")
+    body = module_command_body(source, command)
+    markers = []
+    if validation is not None:
+        markers.append(validation)
+    markers.extend((
+        "register_active_task(",
+        "ensure_task_not_cancelled(&token)?",
+        "get_selected_folder_capability_snapshot_for_task(&token).await",
+        "run_selected_folder_preflight(",
+        capability,
+        "blocking_pick_folder()",
+        picker_wait,
+        "require_selected_folder(",
+        "if token.is_cancelled()",
+        "get_selected_folder_capability_snapshot_for_task(&token).await",
+        "run_selected_folder_preflight(",
+        f"{scanner}(&folder",
+    ))
+    require_order(command, body, tuple(markers))
+    check_selected_folder_preflight_capabilities(body, command, capability)
+
+def check_source(source: str, folder_source: str, history_source: str, local_search_source: str, everyday_tools_source: str, file_insights_source: str, recent_files_source: str) -> None:
     check_document_workflow_policy(source)
+
+    # Read-only previews still disclose selected-folder metadata. Revalidate the
+    # operation-specific capability after the picker returns and before traversal.
+    check_selected_folder_preview_boundary(everyday_tools_source, "find_duplicate_files",
+        '"file.duplicates.preview"', "await_selected_folder_picker(", "scan_duplicates")
+    check_selected_folder_preview_boundary(file_insights_source, "find_large_files",
+        '"file.large_files.preview"', "await_selected_folder_picker(", "scan_large_files",
+        "if !(MIN_THRESHOLD_BYTES..=MAX_THRESHOLD_BYTES).contains(&min_size_bytes)")
+    check_selected_folder_preview_boundary(recent_files_source, "find_recent_files",
+        '"file.recent.preview"', "_ = token.cancelled() => return Err", "scan_recent_files",
+        "validate_recent_file_window(days)?")
 
     picker = async_function_body(source, "await_selected_folder_picker")
     require_order(
@@ -490,6 +645,9 @@ def main() -> int:
             FOLDER_SOURCE.read_text(encoding="utf-8"),
             HISTORY_SOURCE.read_text(encoding="utf-8"),
             LOCAL_SEARCH_SOURCE.read_text(encoding="utf-8"),
+            EVERYDAY_TOOLS_SOURCE.read_text(encoding="utf-8"),
+            FILE_INSIGHTS_SOURCE.read_text(encoding="utf-8"),
+            RECENT_FILES_SOURCE.read_text(encoding="utf-8"),
         )
     except (OSError, ValueError) as error:
         print(f"Native IPC sensitive-boundary guard failed: {error}")
@@ -497,7 +655,7 @@ def main() -> int:
     print(
         "Native IPC sensitive-boundary ordering passed for cloud transfer, "
         "managed model pull, metadata-only document workflows, local summaries, translation, "
-        "local chat, PDF processing and history operations. This is a source-order guard "
+        "local chat, PDF processing, history operations and all three selected-folder preview workflows. This is a source-order guard "
         "only; runtime denial-before-side-effect tests and OS/device evidence "
         "remain separate requirements."
     )
