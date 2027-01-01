@@ -127,6 +127,78 @@ def check_document_workflow_policy(source: str) -> None:
     
     
 
+def strip_rust_comments(text: str) -> str:
+    """Blank Rust comments while preserving string literals used as policy values."""
+    output: list[str] = []
+    index = 0
+
+    def blank(segment: str) -> str:
+        return "".join("\\n" if char == "\\n" else " " for char in segment)
+
+    while index < len(text):
+        if text.startswith("//", index):
+            newline = text.find("\\n", index + 2)
+            end = len(text) if newline < 0 else newline
+            output.append(blank(text[index:end]))
+            index = end
+            continue
+        if text.startswith("/*", index):
+            start = index
+            index += 2
+            depth = 1
+            while index < len(text) and depth:
+                if text.startswith("/*", index):
+                    depth += 1
+                    index += 2
+                elif text.startswith("*/", index):
+                    depth -= 1
+                    index += 2
+                else:
+                    index += 1
+            if depth:
+                raise ValueError("unterminated Rust block comment")
+            output.append(blank(text[start:index]))
+            continue
+        raw = re.match(r'r(#+)?"', text[index:])
+        if raw:
+            hashes = raw.group(1) or ""
+            terminator = '"' + hashes
+            start = index
+            index += raw.end()
+            end = text.find(terminator, index)
+            if end < 0:
+                raise ValueError("unterminated Rust raw string")
+            index = end + len(terminator)
+            output.append(text[start:index])
+            continue
+        if text[index] == '"':
+            start = index
+            index += 1
+            while index < len(text):
+                if text[index] == "\\\\":
+                    index += 2
+                elif text[index] == '"':
+                    index += 1
+                    break
+                else:
+                    index += 1
+            else:
+                raise ValueError("unterminated Rust string literal")
+            output.append(text[start:index])
+            continue
+        char_literal = re.match(
+            r"'(?:\\\\(?:u\\{[0-9A-Fa-f_]+\\}|x[0-9A-Fa-f]{2}|.)|[^\\\\'\\n])'",
+            text[index:],
+        )
+        if char_literal:
+            output.append(char_literal.group(0))
+            index += char_literal.end()
+            continue
+        output.append(text[index])
+        index += 1
+    return "".join(output)
+
+
 def selected_folder_preflight_arguments(body: str, command: str) -> list[str]:
     """Return the raw arguments of each selected-folder preflight call."""
     masked = strip_rust_noncode(body)
@@ -154,12 +226,14 @@ def check_selected_folder_preflight_capabilities(
     """Bind the operation-specific capability to both picker and scan preflights."""
     calls = selected_folder_preflight_arguments(body, command)
     for index, arguments in enumerate(calls):
-        if capability not in arguments:
+        comment_free = strip_rust_comments(arguments)
+        if capability not in comment_free:
             phase = "before picker" if index == 0 else "after picker"
             raise ValueError(
                 f"{command}: {phase} preflight does not request {capability}"
             )
-    if "fresh_snapshot" not in calls[1]:
+    post_picker_code = strip_rust_noncode(calls[1])
+    if not re.search(r"\\bfresh_snapshot\\b", post_picker_code):
         raise ValueError(
             f"{command}: post-picker preflight must use the fresh capability snapshot"
         )
