@@ -1532,4 +1532,68 @@ mod tests {
         server.await.unwrap();
     }
 
+
+    #[tokio::test]
+    async fn cancelling_model_pull_drops_the_active_http_response_stream() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        use tokio::net::TcpListener;
+
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let (closed_tx, closed_rx) = tokio::sync::oneshot::channel();
+        let server = tokio::spawn(async move {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let mut request = [0_u8; 2048];
+            let _ = stream.read(&mut request).await;
+            let event = b"{\"status\":\"downloading\",\"total\":100,\"completed\":10}\\n";
+            let header = format!(
+                "HTTP/1.1 200 OK\\r\\nTransfer-Encoding: chunked\\r\\nConnection: keep-alive\\r\\n\\r\\n{:X}\\r\\n",
+                event.len()
+            );
+            stream.write_all(header.as_bytes()).await.unwrap();
+            stream.write_all(event).await.unwrap();
+            stream.write_all(b"\\r\\n").await.unwrap();
+            stream.flush().await.unwrap();
+
+            // Keep the NDJSON body open after a valid progress event. The client
+            // must close the response when cancellation wins the active read.
+            let mut probe = [0_u8; 1];
+            let closed = matches!(
+                tokio::time::timeout(Duration::from_secs(3), stream.read(&mut probe)).await,
+                Ok(Ok(0)) | Ok(Err(_))
+            );
+            let _ = closed_tx.send(closed);
+        });
+
+        let client = build_client(Some(Duration::from_secs(30))).unwrap();
+        let cancellation = CancellationToken::new();
+        let worker_cancellation = cancellation.clone();
+        let base_url = format!("http://{address}");
+        let (progress_tx, mut progress_rx) = tokio::sync::mpsc::unbounded_channel();
+        let pull = tokio::spawn(async move {
+            pull_model_with_client(
+                &client,
+                &base_url,
+                "llama3.2",
+                &worker_cancellation,
+                move |status, percent| {
+                    let _ = progress_tx.send((status, percent));
+                },
+            ).await
+        });
+
+        let progress = tokio::time::timeout(Duration::from_secs(3), progress_rx.recv())
+            .await.unwrap().unwrap();
+        assert_eq!(progress, ("downloading".to_string(), 10));
+        cancellation.cancel();
+        let result = tokio::time::timeout(Duration::from_secs(3), pull).await.unwrap().unwrap();
+        assert!(result.unwrap_err().contains("cancelled"));
+        assert!(
+            tokio::time::timeout(Duration::from_secs(3), closed_rx)
+                .await.unwrap().unwrap(),
+            "cancellation must close the active Ollama model-pull response stream"
+        );
+        server.await.unwrap();
+    }
+
 }
