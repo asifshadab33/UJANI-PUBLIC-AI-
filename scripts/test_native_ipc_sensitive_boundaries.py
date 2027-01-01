@@ -372,3 +372,28 @@ class SelectedFolderInputValidationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class SelectedFolderPreflightCommentTests(unittest.TestCase):
+    CAPABILITY = '"file.duplicates.preview"'
+
+    def test_comment_cannot_supply_fresh_snapshot_identifier(self):
+        body = (
+            'run_selected_folder_preflight(&token, snapshot, &["file.duplicates.preview"], picker);\\n'
+            'run_selected_folder_preflight(&token, stale_snapshot, &["file.duplicates.preview"], scanner '
+            '/* fresh_snapshot */);'
+        )
+        with self.assertRaisesRegex(ValueError, "fresh capability snapshot"):
+            check_selected_folder_preflight_capabilities(
+                body, "find_duplicate_files", self.CAPABILITY
+            )
+
+    def test_comment_cannot_supply_missing_operation_capability(self):
+        body = (
+            'run_selected_folder_preflight(&token, snapshot, &["file.duplicates.preview"], picker);\\n'
+            'run_selected_folder_preflight(&token, fresh_snapshot, &[], scanner '
+            '/* "file.duplicates.preview" */);'
+        )
+        with self.assertRaisesRegex(ValueError, "after picker preflight"):
+            check_selected_folder_preflight_capabilities(
+                body, "find_duplicate_files", self.CAPABILITY
+            )
