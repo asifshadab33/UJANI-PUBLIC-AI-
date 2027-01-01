@@ -133,11 +133,11 @@ def strip_rust_comments(text: str) -> str:
     index = 0
 
     def blank(segment: str) -> str:
-        return "".join("\\n" if char == "\\n" else " " for char in segment)
+        return "".join("\n" if char == "\n" else " " for char in segment)
 
     while index < len(text):
         if text.startswith("//", index):
-            newline = text.find("\\n", index + 2)
+            newline = text.find("\n", index + 2)
             end = len(text) if newline < 0 else newline
             output.append(blank(text[index:end]))
             index = end
@@ -175,7 +175,7 @@ def strip_rust_comments(text: str) -> str:
             start = index
             index += 1
             while index < len(text):
-                if text[index] == "\\\\":
+                if text[index] == "\\":
                     index += 2
                 elif text[index] == '"':
                     index += 1
@@ -187,7 +187,7 @@ def strip_rust_comments(text: str) -> str:
             output.append(text[start:index])
             continue
         char_literal = re.match(
-            r"'(?:\\\\(?:u\\{[0-9A-Fa-f_]+\\}|x[0-9A-Fa-f]{2}|.)|[^\\\\'\\n])'",
+            r"'(?:\\(?:u\{[0-9A-Fa-f_]+\}|x[0-9A-Fa-f]{2}|.)|[^\\'\n])'",
             text[index:],
         )
         if char_literal:
