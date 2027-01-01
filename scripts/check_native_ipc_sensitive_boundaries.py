@@ -233,7 +233,7 @@ def check_selected_folder_preflight_capabilities(
                 f"{command}: {phase} preflight does not request {capability}"
             )
     post_picker_code = strip_rust_noncode(calls[1])
-    if not re.search(r"\\bfresh_snapshot\\b", post_picker_code):
+    if not re.search(r"\bfresh_snapshot\b", post_picker_code):
         raise ValueError(
             f"{command}: post-picker preflight must use the fresh capability snapshot"
         )
