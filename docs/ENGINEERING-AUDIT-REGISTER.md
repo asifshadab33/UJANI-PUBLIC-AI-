@@ -1816,3 +1816,325 @@ Issue #120 is **not complete**. Current progress improves global dispatch gating
 
 - Extended `scripts/check_native_command_security_map.py` and its tests to require the local-search picker waiter to be cancellation-aware and to require the PDF decoder to run through the registered task token plus the 30-second bounded cancellation/deadline wrapper.
 - These checks guard existing source behavior; they do not prove cancellation of an OS-level picker/decoder operation on installed devices.
+
+
+## 2026-12-27 — live reconciliation and 21-day correction-cycle baseline
+
+**Live repository baselines (GitHub, 27 December 2026):**
+- Public default branch: `main`, head `2da3e45bd7f7475b59fa113fff996e63030af3ea`.
+- Enterprise default branch: `main`, head `602cb40d3dc5aa8c3143552872458a4689cb5bd7`.
+- These replace older SHAs in historical entries; history is intentionally retained.
+
+**Public exact-main workflow evidence:** On `2da3e45bd7f7475b59fa113fff996e63030af3ea`, GitHub Actions runs 51795790351 (Native IPC policy manifest parity), 51795790303 (SBOM), 51795790312 (CodeQL), and 51795790325 (UJANI CI) completed successfully. This is CI evidence for this main SHA only; it is not device, integration, or release verification.
+
+**Public active PR reconciliation:**
+- PR #661 is the current-main successor to stale-base PR #657 for post-picker authorization of duplicate/large/recent-file previews. PR #657 must not be treated as a second independent implementation. #661 remains draft and requires its own exact-head CI/review.
+- PR #662 is the active Public negative Ed25519 task-signature tamper-test branch, paired with Enterprise #527. The shared signature-preimage correction is being handled independently in each repository; no runtime coupling is introduced. #662 remains draft and requires exact-head CI/review.
+- PR #659 is the dated register reconciliation proposal; PR #660 records shared schema parity and explicitly does not claim authenticated transport or execution.
+- PR #655 remains the Linux PDF worker deny-boundary proposal; cross-platform OS-enforced isolation is still unverified.
+- Older active IPC, cancellation, history, dependency and receipt PRs require a base/head/diff deduplication pass before further implementation. Do not create another overlapping #120 or model-pull cancellation PR.
+
+**Issue #120 — native IPC authorization:** Open. Main now has explicit command registration-to-policy parity and dispatch denial-before-handler tests, but these are not complete command-by-command proof. Remaining: per-handler capability/consent freshness, path/scope validation, durable receipt semantics, updater install/relaunch receipt boundary, alternate invocation paths, and installed Tauri runtime tests. PR #661 covers only three selected-folder preview workflows and does not close #120.
+
+**Issue #70 — PDF safety/recovery:** Open. Existing bounded decode/cancellation/source guards and platform launch-control work are not equivalent to OS-enforced isolation. PR #655 is limited to a Linux deny boundary; Windows/macOS isolation and UI recovery remain separate verification items. No physical-device or OS sandbox proof is claimed.
+
+**Model/runtime status:** `ollama.rs` is a real loopback-only adapter; source currently sets redirect policy to none, disables proxies, bounds HTTP operations and response sizes, and includes cancellation tests that assert active requests/streams close. The `model_runtime.rs` adapter remains a deterministic test-only mock and is not inference. Local model discovery/capability selection remains incomplete; do not infer GPU/NPU support or catalogue capabilities from absent metadata.
+
+**Enterprise coordination snapshot:** Enterprise #90, #353 and #356 remain open. The current main SHA is `602cb40d3dc5aa8c3143552872458a4689cb5bd7`. On this SHA, SBOM, RustSec dependency audit and CodeQL passed; Enterprise CI concluded failure solely because the macOS policy-test job was cancelled while Ubuntu, Windows, PostgreSQL 16 and PostgreSQL 17 jobs passed. The cancelled macOS job was requested for rerun; the result must be checked before calling main cross-platform CI green. Enterprise PR #527 is the corresponding task-signature preimage correction; #528 and #529 continue bounded consent checkpoint and device telemetry authentication work. These remain Enterprise-owned; Public must not duplicate them.
+
+**Current evidence labels:**
+- Public main: implementation merged; CI-verified on the exact SHA above for the listed workflows; integration/device/release readiness not established.
+- Public #661/#662/#655: implementation proposed in draft PRs; exact-head verification/review still required.
+- Enterprise main: implementation merged; partial CI evidence, with macOS rerun outstanding.
+- Enterprise #527/#528/#529: active PR work; do not treat PR presence as integration verification.
+- Public model runtime: real Ollama adapter exists; deterministic mock remains test-only; model-selection-to-inference workflow is not release-ready.
+
+**Next ordered Public work:** (1) finish the remaining #120 handler-by-handler denial-before-side-effect audit without duplicating #661/#626/#610; (2) complete PDF worker isolation/recovery across Windows/Linux/macOS; (3) verify dependency advisories and lockfile reproducibility, including yanked/RustSec paths; (4) verify history AAD, metadata, ACLs, export/cache privacy; (5) complete the narrow user-controlled local model-selection-to-real-inference path. P2 optional scope remains deferred.
+
+**Verification limitations:** No local Cargo/Python execution was performed in this reconciliation. Static source checks and GitHub Actions results are identified separately. No installer build, physical-device test, customer deployment, signed release, or release-readiness claim is made.
+
+
+## Engineering reconciliation — 28 December 2026
+
+**Live default-branch baselines (rechecked this run)**
+- Public `main`: `2da3e45bd7f7475b59fa113fff996e63030af3ea` (latest observed commit dated 25 December 2026).
+- Enterprise `main`: `602cb40d3dc5aa8c3143552872458a4689cb5bd7` (latest observed commit dated 25 December 2026).
+- Both repositories remain on `main`; neither baseline advanced during this inspection. Public and Enterprise remain separate products and codebases.
+
+**Public — additional #120 updater-boundary regression**
+- Continued existing draft PR [#664](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/664), rather than creating a duplicate updater branch.
+- Added a source guard that counts all `checkForUpdates(...)` call expressions and requires exactly the two intended user-triggered call sites (manual event and explicit button). This closes a test gap: a direct startup invocation without the `void` spelling would not have been rejected by the earlier marker-only assertion.
+- Added a focused negative regression for that direct startup invocation.
+- Commits on PR #664: `fc96b45a9d5e9d9a36fac606d315510df10f5e9f` (test) and final checker correction `8ce07c85199d839aa763e5d44e778e63ef8f58cc`. The exact PR head is `8ce07c85199d839aa763e5d44e778e63ef8f58cc`.
+- On predecessor PR head `482eed044057bb8c5b842645021e0a1b3f31e3cd`, CodeQL, Linux/Windows/macOS native tests, Rust core tests/lint, React build, dependency audits, SBOM, IPC manifest parity, and Linux/Windows installer jobs passed; macOS installer was cancelled. These results are not evidence for the new head.
+- Fresh exact-head checks on `8ce07c85199d839aa763e5d44e778e63ef8f58cc` were queued at the time of inspection (IPC manifest parity and sensitive-change watch). No local Python/Cargo run was possible because this session's container could not resolve `github.com`; do not mark the new tests passed until exact-head CI completes.
+- PR #664 remains draft and unmerged. The updater plugin still lacks a native pre-mutation receipt reservation and durable metadata-only install/relaunch outcome; issue #120 remains open. This guard is static source analysis, not runtime updater permission, signature, receipt or device proof.
+
+**Public P0/P1 order after this run**
+1. Continue #120 command-by-command review, prioritising remaining side-effect handlers and runtime denial-before-side-effect evidence. Avoid duplicating #661 (post-picker previews), #662 (signature tamper vectors), and #664 (updater source guard).
+2. Complete #70 PDF worker resource limits, cancellation and OS-enforced isolation verification; Windows/macOS isolation and installed-app recovery remain unverified. Linux static/launch controls are not OS/device proof.
+3. Reconcile RustSec/yanked dependency advisories and reproducible lockfile updates against current lockfiles and exact CI.
+4. Verify history AES-GCM AAD, metadata minimisation, database/file permissions, export and cache privacy.
+5. Continue the narrow Ollama-backed model-selection-to-real-inference workflow only after the preceding safety gates; `model_runtime.rs` remains a test-only mock and must not be described as inference.
+
+**Enterprise hand-off (no Enterprise code changed in this Public run)**
+- Issue #90 remains the highest architectural release blocker: no deployable self-hosted authenticated HTTP/OIDC control plane, production DB transaction/audit composition, or customer deployment evidence.
+- Issue #353 remains open: the database role/RLS foundation does not replace a verified server-side principal bound to bounded tenant transactions.
+- Issue #356 remains open: the consent chain/ADR is not an independently administered monotonic external anchor provider; #353 is a prerequisite.
+- Current Enterprise PRs #527–#529 remain Enterprise-owned. In particular, #527 task-signature preimage compatibility is paired with Public #662; #528 consent checkpoint timeouts and #529 telemetry authentication must not be duplicated in Public.
+
+**Evidence discipline**
+- Implementation: one additional static source guard and one negative test added on draft PR #664.
+- Unit-tested: not locally executed; pending exact-head workflow.
+- Exact-head CI: pending on `8ce07c85199d839aa763e5d44e778e63ef8f58cc`.
+- Integration/device verification: not established.
+- Release readiness: not established; no physical-device testing, complete installer matrix, signed release or human-testing gate is claimed.
+
+
+### Exact-head refresh — 28 December 2026, 08:38 IST
+
+- Public PR #661 head `cca6b4e888504206fa7f64ada15052cf103dbe4b`: CodeQL, Rust/React analysis, Rust and frontend dependency audits, Rust core tests/lint, React build, Linux/Windows/macOS native tests, SBOM, IPC manifest parity and sensitive-change watch passed. Linux and Windows installer jobs passed; macOS installer job was cancelled. PR remains draft; do not count the cancelled installer as complete cross-platform package evidence.
+- Public PR #662 head `9321fcff65923833883264721ed281c8464741bc`: all observed checks completed successfully, including Linux/Windows/macOS installers, native tests, Rust core tests/lint, React build, dependency audits, CodeQL, SBOM and sensitive-change watch. PR remains draft and unmerged pending review and integration-level assessment; a green PR does not prove a production peer transport.
+- Public PR #664 head `8ce07c85199d839aa763e5d44e778e63ef8f58cc`: latest exact-head checks are still running (IPC manifest parity, Rust/TypeScript CodeQL analyses, SBOM and Linux/Windows installers; macOS installer queued). Sensitive-change watch passed. The prior head's completed jobs are not reused. Keep draft and do not merge.
+- Enterprise main `602cb40d3dc5aa8c3143552872458a4689cb5bd7`: current push workflows and check-runs now show CI, SBOM, RustSec dependency audit and CodeQL successful, including policy tests on Ubuntu/Windows/macOS and PostgreSQL 16/17 tenant-isolation jobs. This corrects the prior snapshot that reported the macOS job cancelled; current main evidence is green for these listed workflows only.
+- Enterprise #90, #353 and #356 remain open. #356's current issue text confirms the anchor ADR is design only and the independent monotonic anchor provider/recovery path is not implemented. Do not treat #528 checkpoint-store timeouts as the external anchor implementation.
+- Public PR #664's new updater call-site guard and negative test are implemented but not yet exact-head CI-verified. The local clone attempt failed because the execution container could not resolve `github.com`; no local Python/Cargo command is claimed.
+
+## 2026-12-28 17:40 IST — newly published RustSec advisory and diagnostic follow-up
+
+**Live dependency-audit regression (exact default-branch SHAs):**
+- Public main remains 2da3e45bd7f7475b59fa113fff996e63030af3ea. Scheduled UJANI CI run [52268613723](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/actions/runs/52268613723) completed with failure. Its job-level report shows Rust lint, Rust core tests, frontend build/audit and Linux/Windows/macOS native tests passed; the Rust dependency security audit failed. The downloaded audit log identifies zbus 4.4.0, advisory RUSTSEC-2026-0724 (published 26 December 2026; medium severity 5.5; D-Bus unknown-header denial-of-service), with the RustSec advisory listing >=6.9.0 as the patched release (no >=5.19.1 fix is listed in the advisory). The desktop lockfile also reports unmaintained/yanked dependencies; these are distinct findings and need separate compatibility assessment.
+- Public PR #664 exact head 8ce07c85199d839aa763e5d44e778e63ef8f58cc has the same dependency-audit failure in workflow run [52214886916](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/actions/runs/52214886916). Its Rust core, frontend audit/build, Linux and Windows native jobs passed; macOS native test was cancelled. This is not a fully green PR.
+- Enterprise main remains 602cb40d3dc5aa8c3143552872458a4689cb5bd7. Scheduled Rust dependency security audit [52285899402](https://github.com/asifshadab33/UJANI-ENTERPRISE-AI/actions/runs/52285899402) failed on the same zbus 4.4.0 advisory. Enterprise job log also reports unmaintained zbus_names 3.0.0, zvariant 4.2.0, and zvariant_derive 4.2.0, plus yanked serde 1.0.229 components. Enterprise remains Enterprise-workstream owned; do not duplicate its dependency remediation.
+
+**Public diagnostic implementation — PR #665:**
+- Opened draft [PR #665](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/pull/665), based on Public main SHA above.
+- Added zbus@4.4.0 to scripts/report_rustsec_reverse_dependencies.sh.
+- Changed the CI audit sequence so the existing reverse-dependency diagnostic runs after a failed desktop cargo audit step. The advisory failure still fails CI; no advisory is ignored, allow-listed, or suppressed.
+- Commits: 50f71f6b4da68fcb69651dbc3560d0e99693c65c (reverse dependency target) and 8d175386136cf93f776c9e3ac6ad66d7f306657b (CI diagnostic execution).
+- Read-back verification confirmed both changed files on branch fix/rustsec-zbus-reverse-path-diagnostics-20261228. Exact-head workflows were queued/in progress at the time of this register update. This PR is diagnostic only, not a dependency upgrade or vulnerability remediation.
+
+**Dependency remediation gate:**
+- Do not manually edit lockfile package versions/checksums or introduce a broad [patch] override without a reproducible Cargo resolver update and full platform regression.
+- The reverse-dependency output is required to determine whether the current Tauri/keyring/desktop graph can move to the patched zbus line without a breaking transitive API change.
+- Required next action: obtain exact reverse dependency paths from PR #665 CI, then prepare a minimal Cargo.lock update using a functioning Cargo environment and verify cargo check --locked, tests, Clippy, RustSec and platform native builds. Keep the Enterprise remediation with the Enterprise workstream.
+
+**Other workstream coordination:**
+- Enterprise scheduled workstream's latest 27 December result records a Clippy-only test-helper correction in PR #529 at commit 9c4e3520d920837fd2590853081a120fbde4f3de; exact-head CI was still underway in that report. No Enterprise source was changed in this Public session.
+- Integration workstream's latest completed result is dated 25 December; its status remains a prior snapshot, not current verification. Its next cross-repository pass must incorporate the new shared RustSec advisory and preserve the distinct Public/Enterprise remediation ownership.
+
+**Evidence labels:** Public PR #665 diagnostic source change implemented and read-back verified; exact-head CI pending; vulnerability remains open; no dependency remediation, integration verification, device verification or release readiness is claimed.
+**Lockfile package chain observed in both products (28 December; not active-graph evidence):**
+- Public desktop Cargo.lock contains package entries for `keyring 3.6.3`, `secret-service 4.0.0` and `zbus 4.4.0`.
+- Enterprise root/control-plane Cargo.lock files also contain these package entries.
+- This is a lockfile inventory only. It does **not** prove that `zbus` is activated or compiled into either current product target. The subsequent Cargo tree result recorded below reports zbus as not activated in the resolved `--all-features --target all` graph.
+- Do not infer an active credential-store runtime path or change the OS credential backend from lockfile adjacency alone. Preserve native OS credential storage and Windows/macOS/Linux behavior while investigating a reproducible resolver-based way to remove stale optional package entries.
+- PR #665's diagnostic provides Cargo resolver-derived reverse-tree output; the lockfile inspection itself is not a Cargo build/test.
+**Enterprise PR #529 exact-head correction from live run inspection (28 December):**
+- The Enterprise workstream's 27 December report identified commit 9c4e3520d920837fd2590853081a120fbde4f3de as the Clippy-only helper correction. The exact-head run set is now terminal: Enterprise CodeQL, SBOM and security-sensitive change watch passed; Enterprise CI's Linux/Windows and PostgreSQL 16/17 jobs passed while macOS policy tests were cancelled; the customer-hosted HTTP adapter test job passed but its dependency-audit job failed on RUSTSEC-2026-0724. The standalone RustSec audit also failed on the same advisory.
+- Do not describe PR #529 as fully CI-green or merge-ready. The cancelled macOS job and dependency audit remain blockers; no Enterprise code changes were made in this Public-owned session.
+## 2026-12-28 correction — lockfile residue versus active runtime dependency
+
+**Correction to the earlier reverse-path statement:** The previous note describing `ujani-desktop -> keyring 3.6.3 -> secret-service 4.0.0 -> zbus 4.4.0` as a confirmed active dependency path was too strong and is withdrawn. A GitHub Actions `cargo tree --locked --all-features --target all` run on Public PR #665 reported that `zbus@4.4.0`, `zbus_names@3.0.0`, `zvariant@4.2.0`, and `zvariant_derive@4.2.0` remain in Cargo.lock but are **not activated** in the resolved all-features/all-targets dependency graph. The same run showed the active `glib@0.18.5` and `proc-macro-error@1.0.4` paths through GTK/Tauri; these are separate findings.
+
+**Interpretation:** RustSec's lockfile audit is still failing because the vulnerable package remains in the committed lockfile, but the available Cargo graph evidence does not establish that zbus is compiled into the current Public desktop target graph. Do not claim an active runtime D-Bus vulnerability path without further evidence. Do not change or weaken the OS credential backend based on the earlier mistaken inference.
+
+**Diagnostic follow-up:** PR #665 now additionally reports reverse trees for `keyring@3.6.3`, `dbus-secret-service@4.2.0`, and `secret-service@4.0.0`, alongside `zbus@4.4.0`, so the next exact-head CI run can distinguish active credential-store edges from lockfile-only residue. The script change is diagnostic only; no dependency upgrade, lockfile pruning, or remediation is claimed.
+
+**Next safe remediation step:** Use a reproducible Cargo resolver operation in a controlled working tree to regenerate/prune the desktop lockfile, inspect the exact diff, then run `cargo check --locked`, tests, Clippy, RustSec and Windows/Linux/macOS native jobs. Do not hand-edit lockfile package/checksum blocks. If the package is only stale lockfile residue, a minimal resolver-pruned lockfile may remove the advisory without changing the credential-storage implementation; verify this before deciding.
+
+**Exact evidence:** Public PR #665 CI run [52292328518](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/actions/runs/52292328518), Rust dependency audit job [161717578631](https://github.com/asifshadab33/UJANI-PUBLIC-AI-/actions/runs/52292328518). The audit failed, while Rust lint, Rust core tests, frontend audit/build and Ubuntu native tests passed; Windows and macOS native tests were still in progress at last inspection. This is hosted CI evidence only.
+
+**Follow-up after correction (28 December):** Public PR #665 advanced to exact head `89aaa99ed56a0b1737aba37a821b3cd8c435a6f6`; the diagnostic script now probes keyring 3.6.3, dbus-secret-service 4.2.0 and secret-service 4.0.0 in addition to zbus and other known lockfile findings. Read-back verified the new script. Exact-head workflow runs 52293805226 (CodeQL), 52293805309 (CI), 52293805310 (SBOM) and 52293805179 (installer-size audit) were queued/in progress at the last check; security-sensitive change watch passed. No lockfile remediation is claimed.
+
+## RustSec reverse-path evidence — exact Public PR #665 run, 28 December 2026
+
+- Exact diagnostic head: `89aaa99ed56a0b1737aba37a821b3cd8c435a6f6`; RustSec audit job `161723567778` failed after scanning 641 Cargo.lock dependencies and reporting `zbus 4.4.0`, advisory RUSTSEC-2026-0724 (medium; advisory says patched in zbus 5.19.1 or >=6.9.0).
+- The same exact-head `cargo tree --locked --all-features --target all` reverse-path diagnostic did **not** find `zbus 4.4.0` in the activated all-target graph. `secret-service 4.0.0` was also lockfile-present but not activated. Therefore the RustSec lockfile failure is confirmed, but an active compiled zbus runtime path is **not** confirmed by this run. Do not claim the advisory is harmless or resolved.
+- Active credential-related graph evidence: `ujani-desktop -> keyring 3.6.3 -> dbus-secret-service 4.2.0`; the diagnostic did not show an activated zbus child beneath this path. Preserve the current OS credential backend; do not switch keyring providers based on lockfile adjacency alone.
+- Other active graph findings include `glib 0.18.5` through the GTK/Tauri desktop stack and `ttf-parser 0.25.1 -> lopdf 0.42.0 -> pdf-extract 0.12.1 -> ujani-desktop`. The advisory output also contains unmaintained and yanked-package warnings; they are separate from the single reported vulnerability.
+- Public #665 remains diagnostic-only and must not be merged as a dependency fix. Safe next step requires a reproducible Cargo resolver/lockfile regeneration in a controlled working tree, followed by inspection of the full lockfile diff and locked builds/tests/audit across supported platforms. Never hand-edit Cargo.lock package/checksum blocks or weaken the RustSec gate.
+- At latest check, #665's Rust core, lint, frontend audit/build, Ubuntu and Windows native tests passed; RustSec failed; macOS native test was still in progress; installer-size audit had Linux/Windows pass and macOS cancelled. A targeted macOS installer retry was requested; check the new attempt before recording a final result.
+
+
+## 2026-12-29 Public follow-up — selected-folder IPC regression tests and exact-head dependency status
+
+- Public main remains 2da3e45bd7f7475b59fa113fff996e63030af3ea at this inspection. Latest scheduled parser fuzz smoke on that exact SHA (run 52437820409) passed both bounded targets: pdf_text and image_header. This is focused parser-fuzz evidence only, not full cross-platform release verification.
+- Continued existing Public IPC work in PR #661 rather than creating a duplicate branch. Added four unit-level regression cases to scripts/test_native_ipc_sensitive_boundaries.py: valid fresh post-picker authorization; missing post-picker authorization; traversal moved ahead of fresh authorization; and rejection of a webview-supplied filesystem path parameter.
+- PR #661 new exact head: 198a9537798206c39fc49034a7a912e966c108b9. Commit was read back from GitHub. Exact-head workflow runs were not yet returned by workflow-run lookup at the time of this register update; no Python test execution is claimed. The checker remains a source-order guard, not proof of runtime authorization or denial-before-side-effect.
+- Public PR #665 exact head 89aaa99ed56a0b1737aba37a821b3cd8c435a6f6: Rust core tests, lint, frontend audit/build, Ubuntu and Windows native tests passed; Rust dependency audit failed on RUSTSEC-2026-0724 (zbus 4.4.0 in Cargo.lock); macOS native tests passed. Installer-size audit: Linux and Windows passed; macOS job was cancelled. SBOM, CodeQL and security-sensitive change watch passed. This PR remains diagnostic-only and is not a dependency remediation.
+- No Cargo resolver execution or local build is available in this session. Do not hand-edit Cargo.lock or change the OS credential provider. Next dependency step remains resolver-generated lockfile cleanup in a controlled Cargo-capable environment, with exact diff and locked cross-platform verification.
+- Enterprise main remains 602cb40d3dc5aa8c3143552872458a4689cb5bd7. Scheduled CI run 52432143650 and CodeQL run 52438028119 passed on that SHA. Enterprise PR #530 remains open with its separate RustSec audit failure; Enterprise workstream owns remediation. No Enterprise files were changed here.
+- Status labels: selected-folder runtime implementation already exists on main and was extended by PR #661's static ordering guard; this run adds unit-test source only, not unit-tested until CI executes. Main parser fuzz smoke is CI-verified at the exact main SHA. No workflow-level everyday user journey, device verification, or release readiness is claimed.
+
+
+## 30 December 2026 — Public IPC and cross-repository evidence reconciliation
+
+This dated addendum preserves earlier entries and supersedes no historical test result. Live repository baseline at this inspection:
+
+- Public `main`: `2da3e45bd7f7475b59fa113fff996e63030af3ea`.
+- Enterprise `main`: `602cb40d3dc5aa8c3143552872458a4689cb5bd7`.
+
+### Public issue #120 — selected-folder preview slice
+
+PR #661 remains open and draft, based on the current Public main SHA above. Its current head is `c638c18888267766d617b39dab8efab6c653abcd` (commit `test(ipc): guard selected-folder input validation ordering`).
+
+The PR covers the duplicate-file, large-file and recent-file preview commands. Existing handler source shows a fresh selected-folder capability snapshot and operation-specific preflight after the native picker returns and before directory traversal. The source-order guard also rejects webview-supplied path parameters. The 30 December commit adds negative guard tests requiring large-file threshold validation and recent-file window validation before task registration; missing or reordered validation is rejected.
+
+Evidence boundary:
+- **Implemented:** source guard and test changes are committed on PR #661.
+- **CI-verified:** prior PR head `198a9537798206c39fc49034a7a912e966c108b9` passed native IPC manifest parity, Rust core tests, Rust lint, frontend build/audit and Linux/Windows/macOS native tests. RustSec failed; macOS installer-size job was cancelled.
+- **Current exact-head CI:** no checks were returned for the new head `c638c18888267766d617b39dab8efab6c653abcd` at the time of this update. Do not transfer prior-head results to this commit.
+- **Not established:** runtime adversarial integration tests for all handlers, complete #120 command matrix, complete receipt coverage, installed-device behavior or release readiness.
+
+The existing main-branch IPC denial matrix and command inventory parity are useful static/regression safeguards, not proof that every sensitive handler has a complete authorization and receipt boundary.
+
+### Public dependency security — verified failed audit detail
+
+Public main CI run `52491016523` on main SHA `2da3e45bd7f7475b59fa113fff996e63030af3ea` had successful Rust core tests, Rust lint, frontend dependency audit/build, workflow lint and Linux/Windows/macOS native tests. The Rust dependency security audit failed.
+
+The job log reports affected/unmaintained D-Bus packages including `zbus_names 3.0.0`, `zvariant 4.2.0`, `zvariant_derive 4.2.0`; it also reports an unsound `glib 0.18.5` advisory and yanked `field-offset 0.3.6` and `serde 1.0.229` family entries. The previously identified `RUSTSEC-2026-0724` remains a blocking audit finding. These are lockfile/audit findings; active runtime reachability must be established from reproducible resolver output before changing credential-storage providers.
+
+Do not hand-edit Cargo.lock, suppress advisories or claim remediation. Next step remains Cargo-generated lockfile resolution in a controlled Cargo-capable environment, followed by locked all-target builds and audit.
+
+### Enterprise cross-check for Public coordination
+
+Enterprise main CI run `52636850992` and CodeQL run `52649318999` passed on Enterprise main SHA `602cb40d3dc5aa8c3143552872458a4689cb5bd7`. Enterprise dependency audit run `52506004811` failed on that same SHA.
+
+Enterprise issues #90, #353 and #356 remain open. #90/#353 require the customer-hosted authenticated HTTP/OIDC service and server-derived tenant identity bound to tenant-scoped transactions. #356 remains a design-only independent monotonic checkpoint/anchor requirement and depends on #353. These are Enterprise-owned blockers; this Public run made no Enterprise code changes.
+
+### Updated remaining order
+
+1. **P0:** complete Public command-by-command IPC authorization/receipt matrix and denial-before-side-effect coverage; continue #661 exact-head verification.
+2. **P0:** reproducible Cargo resolver/lockfile remediation for RustSec, unmaintained and yanked dependency findings.
+3. **P0:** finish Ollama transport proxy/redirect/timeout/cancellation and model-pull bounds; inspect PDF isolation, filesystem race, history privacy and cancellation regressions against exact source/tests.
+4. **P0:** installed-package PDF/navigation/recovery matrix and platform isolation probes for #70; current hosted CI is not device evidence.
+5. **P1:** focused fuzzing, dependency policy and recovery tests.
+6. **P1:** complete local model discovery/selection and one everyday OS-backed Public workflow, without claiming the mock adapter is inference.
+
+No release readiness is asserted. Human/device testing, installer checksums and independent review remain outstanding.
+
+
+### 30 December follow-up — make the new IPC regression tests executable in CI
+
+A review of the PR #661 workflow found that `scripts/test_native_ipc_sensitive_boundaries.py` was not in the workflow path filters and its unittest suite was not invoked. The previous step only ran the source-order checker. This meant the new negative tests could otherwise be committed without being executed by that workflow.
+
+Corrected the existing `.github/workflows/native-ipc-policy-map.yml` on PR #661:
+- Added the sensitive-boundary test file to both pull-request and main-push path filters.
+- Added a dedicated unittest discovery step for `test_native_ipc_sensitive_boundaries.py`.
+
+Current PR #661 head after this correction: `e007dec09f5764563bb3f02d7ded2dba16441dc5`. The test-only commit is `c638c18888267766d617b39dab8efab6c653abcd`; the workflow wiring commit is `e007dec09f5764563bb3f02d7ded2dba16441dc5`.
+
+The fresh run observed at this point (run IDs `52664647544`, `52664647526`, `52664647539`, `52664647562`, `52664647602`) was created against the immediately prior PR head `c638c18888267766d617b39dab8efab6c653abcd`, not the workflow-wiring head. It therefore does not verify the newly added unittest step. A new run for `e007dec09f5764563bb3f02d7ded2dba16441dc5` must be observed before marking the new test suite CI-verified. Do not infer success from PR mergeability.
+
+
+
+## Live continuation — 30 December 2026
+
+### Current repository baselines
+- Public main: 2da3e45bd7f7475b59fa113fff996e63030af3ea.
+- Enterprise main: 9039714fe1e0399053c994038107409b2bdfe7eb (includes the test-only task-contract correction merged as Enterprise PR #527).
+- Public open PRs: 42; Enterprise open PRs: 19. Public and Enterprise each returned 100 branch entries on the first branch-list page; branch inventory is therefore partial pending further pagination. Open issue counts from the current API listing: Public 15, Enterprise 18.
+- GitHub Dependabot alert endpoints were not accessible through the connected GitHub integration. Alert counts are unknown, not zero.
+
+### Public AI — issue #120 and current IPC hardening
+- Draft PR #661, branch hardening/selected-folder-preview-revalidation-rebased-20261225, latest head 7c448416f9dc06a546d39ff095a9da97af10474d, adds fresh post-native-picker capability checks before duplicate, large-file and recent-file preview traversal; rejects webview-supplied paths; and adds negative source-guard tests for threshold/window validation order.
+- The first exact-head run exposed two failing negative mutation tests because the Python test used a double-escaped newline and did not actually move validation after task registration. Corrected in the same PR at 7c448416. Fresh exact-head CI, CodeQL and installer workflows are queued/in progress; no pass is claimed yet. Policy manifest parity, SBOM and security watch passed; unsigned preview installers were skipped by policy.
+- Public main scheduled CI run 52719121188 failed at the locked desktop RustSec audit; Rust core tests, Rust lint, React/TypeScript build, frontend audit and Ubuntu/Windows native tests passed; macOS native tests were cancelled. CodeQL and parser fuzz smoke passed.
+- Issue #120 remains open: PR #661 is source-order/capability revalidation evidence only. It does not complete every sensitive handler's runtime authorization, consent, alternate invocation or receipt/recovery matrix, nor prove OS filesystem isolation.
+
+### Coordinated RustSec findings — Public issue #542 and Enterprise issue #414
+- Newly published advisories cause both products' current locked Cargo audits to fail:
+  - RUSTSEC-2026-0724: zbus 4.4.0, medium (CVSS 5.5).
+  - RUSTSEC-2026-0740: zbus 4.4.0, medium (CVSS 5.5).
+  - RUSTSEC-2026-0741: zvariant 4.2.0, medium (CVSS 5.5).
+- Public PR #665 and Enterprise PR #530 add reverse-dependency diagnostics only. Public's active all-features/all-targets path includes keyring 3.6.3 -> dbus-secret-service 4.2.0; the secret-service 4.0.0 -> zbus 4.4.0 family remains in Cargo.lock but is not activated in the current resolved graph. Enterprise has active keyring 3.6.3 through ujani-enterprise-policy, while secret-service and the zbus/zvariant family are lockfile-only in the current root/control-plane all-features/all-targets graphs.
+- This is not proof that the affected zbus crates are active in the current runtime. However, cargo audit scans the lockfile and fails. The diagnostic PRs do not remediate it; no advisories were ignored and no lockfile was hand-edited.
+- Required coordinated next step: evaluate replacing the legacy keyring facade with explicit keyring-core and platform credential-store adapters, preserving Windows/macOS/Linux semantics, Linux headless behavior, no plaintext fallback, zeroization and inter-process locking. This is a compatibility-sensitive migration; do not make a blind major-version jump.
+
+### Enterprise AI — tenant and consent work
+- Enterprise PR #527 merged at 9039714fe1e0399053c994038107409b2bdfe7eb. It fixes the task-contract negative Ed25519 vector to use actual NUL-byte separators, matching the canonical preimage used by both validators. Test-only change; no runtime identity or execution behavior changed.
+- PR #528's bounded consent-checkpoint load/confirmation timeouts and cancellation/drop tests passed their earlier exact-head workflows, but the green RustSec result predates the new 29 December advisories. Do not merge on stale audit evidence.
+- PR #524's strict device-auth HTTP header allowlist tests also passed earlier checks, but its RustSec result is stale relative to the new advisories; refresh before merge.
+- PR #529's strict telemetry authentication-envelope implementation has passing focused HTTP adapter tests, but aggregate CI is not green (macOS policy job cancelled) and RustSec checks fail. It remains draft.
+- Issue #353 remains open. The authenticated principal and tenant transaction code are provider-neutral ports, not a production OIDC/JWKS host or concrete PostgreSQL pool/transaction adapter. Customer-selected identity, authoritative membership/revocation, service-owned transaction context, cancellation rollback/connection reuse, durable audit, key custody and deployment/recovery evidence remain external/incomplete. Remote execution and lease dispatch remain disabled.
+
+### Verification and scoring boundary
+- No local Rust/Python build was run in this cycle. Hosted workflow results above are the only test evidence cited.
+- No production IdP, customer PostgreSQL deployment, KMS/HSM, external monotonic anchor, installed-device test or release artifact was produced.
+- Do not advance either product's readiness score based only on new tests or documentation. Both remain below the 7/10 human-testing gate; human testing remains closed.
+
+
+
+### PR #661 exact-head CI correction — 30 December 2026
+- Latest head 7c448416f9dc06a546d39ff095a9da97af10474d: Rust core tests, Rust lint, workflow lint, React/TypeScript build and frontend dependency audit passed. IPC policy manifest parity, SBOM and security-sensitive change watch passed; unsigned preview installers were skipped by policy.
+- The exact-head Rust dependency audit failed on the lockfile-only zbus/zvariant advisories tracked in issue #542. Ubuntu, Windows and macOS native tests remain pending; CodeQL Rust analysis is in progress; installer-size jobs are queued.
+- The Python newline-mutation correction is committed and read back, but no complete all-green claim is made. The RustSec failure is independent of the source-guard change.
+
+
+
+### Repository inventory pagination correction — 30 December 2026
+- Completed branch enumeration across all API pages: Public has 409 branches (pages 1–4 contain 100 each; page 5 contains 9). The earlier note that only the first 100 were inspected is superseded.
+- Enterprise has 317 branches (pages 1–3 contain 100 each; page 4 contains 17). The earlier note that only the first 100 were inspected is superseded.
+- Current open PR counts after the Enterprise #527 merge: Public 42; Enterprise 18. Current open issue counts: Public 15; Enterprise 18.
+- Enumeration is complete, but not every historical branch was individually re-audited; open PR heads and relevant active workstreams were reviewed. Stale-branch deletion remains deferred pending PR/issue/reference reconciliation.
+
+
+### 31 December 2026 — selected-folder preflight binding and refreshed RustSec evidence
+
+- Public main remains `2da3e45bd7f7475b59fa113fff996e63030af3ea`; Enterprise main has advanced to `9039714fe1e0399053c994038107409b2bdfe7eb`. Do not reuse the 30 December Enterprise SHA as current.
+- Public PR #661 exact head is now `60a5445cc4d3510adae13ab7aa347f2535a15b35`. It extends the selected-folder preview source guard so both native-picker and post-picker preflight calls must carry the same operation-specific capability, and the second call must use a fresh capability snapshot. Added negative tests for a missing or substituted post-picker capability. The prior head `7c448416f9dc06a546d39ff095a9da97af10474d` passed Rust core tests, lint, workflow lint, frontend build/audit, Linux and Windows native tests, IPC manifest parity, CodeQL, SBOM and security watch; RustSec failed and macOS native tests were cancelled. The prior installer-size audit passed Linux/Windows and macOS was cancelled. New exact-head CI for `60a5445c...` had not yet been returned at this register update.
+- Public main CI run 52719121188 on `2da3e45...`: Rust core tests, lint, workflow lint, frontend build/audit, Linux and Windows native tests passed; Rust dependency audit failed; macOS native tests were cancelled. CodeQL run 52890428253 and parser fuzz smoke run 52882721707 passed on the same main SHA.
+- Refreshed official RustSec findings: RUSTSEC-2026-0724 (zbus) lists patched `^5.19.1` and `>=6.9.0`; RUSTSEC-2026-0740 (zbus, issued 29 December) lists `^5.19.2` and `>=6.10.0`; RUSTSEC-2026-0741 (zvariant, issued 29 December) lists `>=5.15.2`. The locked desktop audit log reports zbus 4.4.0 for both zbus advisories and zvariant 4.2.0 for the zvariant advisory. This supersedes the earlier over-narrow statement that RUSTSEC-2026-0724 only listed >=6.9.0. Do not infer active runtime exposure solely from Cargo.lock; preserve the active-graph versus lockfile-only distinction from the reverse-tree diagnostic.
+- No dependency advisory was suppressed or waived. Cargo.lock has not been manually edited. The required resolver-generated migration must be compatibility-tested; do not blindly jump keyring, D-Bus or zvariant major versions.
+- Enterprise main `9039714fe1e0399053c994038107409b2bdfe7eb`: CodeQL passed (run 52882783590). Main CI run 52872030610 failed because the macOS policy job was cancelled; Linux/Windows policy tests and PostgreSQL 16/17 tests passed. Separate Rust dependency audit run 52765602349 failed. Enterprise #90/#353/#356 remain Enterprise-owned blockers; no Public implementation was repeated there.
+- Evidence labels: selected-folder preflight binding = Implemented (PR #661); new negative tests = committed, exact-head CI pending; prior-head CI = CI-verified only for the listed jobs; end-to-end filesystem authorization, OS isolation and physical-device behavior remain unverified.
+
+
+## 2027-01-01 — exact-head follow-up and current release blockers
+
+**Live main baseline:** Public `main` remains `2da3e45bd7f7475b59fa113fff996e63030af3ea` at this review. This entry supplements, and does not replace, the dated historical evidence above.
+
+- **PR #661 selected-folder preview authorization:** current PR head is `94c341a12ae550c8e450939042f30a38ad383455`. Exact-head Rust core tests, Rust lint, frontend dependency audit, React/TypeScript build, Windows/macOS/Ubuntu native tests, IPC policy/manifest parity, CodeQL, SBOM and security-sensitive change watch passed. Linux and Windows installer-size jobs passed; the macOS installer-size job was cancelled. RustSec remains failed on the new `zbus`/`zvariant` advisories. The earlier 31 December head `60a5445cc4d3510adae13ab7aa347f2535a15b35` had five focused source-guard test failures/errors; the current head includes the follow-up correction and the Rust core test job passed. PR #661 remains draft/unmerged and is not fully green.
+- **PR #665 RustSec diagnostic:** remains diagnostic-only. It does not update Cargo.lock, suppress advisories or remediate the audit. The lockfile/resolved-graph distinction must be preserved; do not infer an active runtime path from lockfile presence alone.
+- **PR #664 updater guard:** static source-regression coverage only; it does not close the updater execution-receipt gap under issue #120 or prove updater signature/receipt runtime enforcement.
+- **Issue #120:** remains a P0 handler-level authorization, side-effect/receipt and end-to-end execution-boundary blocker. Selected-folder preview source guards do not complete it.
+- **Release decision:** no merge or release readiness is claimed from this entry. Resolve the RustSec lockfile findings through reproducible Cargo resolution and compatibility checks, rerun the cancelled macOS installer-size check, and complete handler-level/runtime and physical-device validation before release gates can advance.
+- **Verification limits:** this entry records hosted GitHub Actions evidence only. No local Rust/Python execution, independent security review, installed-package test, physical-device test or human testing is claimed.
+
+
+### 2027-01-01 — dependency reverse-path evidence refresh
+
+- Public PR #665's diagnostic workflow confirms `keyring 3.6.3 -> ujani-desktop` and `dbus-secret-service 4.2.0 -> keyring` are in the resolved Linux all-target dependency graph. `glib 0.18.5` is reached through the GTK/Tauri Linux stack; `ttf-parser 0.25.1` is reached through `lopdf -> pdf-extract`. The lockfile also contains `zbus 4.4.0`, `zbus_names 3.0.0`, `zvariant 4.2.0` and `zvariant_derive 4.2.0`, but the diagnostic `cargo tree --all-features --target all` did not activate those exact locked versions. This distinction is evidence, not a reason to suppress cargo-audit.
+- Public #661 exact-head installer-size workflow's cancelled macOS job was explicitly rerun; rerun was accepted and queued at last observation. RustSec still fails on the lockfile scan (three vulnerabilities, plus allowed warnings); Linux/Windows installer builds passed on the previous attempt.
+- Dependency remediation is deliberately not performed by editing lockfile package entries manually. Regenerate lockfiles with Cargo, inspect the actual graph and API compatibility, and verify all target-specific credential-store behavior before updating the manifest/lockfile pair. No local Cargo regeneration is claimed.
+
+
+### 2027-01-01 — selected-folder IPC guard hardening follow-up
+
+- Public main remains `2da3e45bd7f7475b59fa113fff996e63030af3ea`; Enterprise main advanced to `9039714fe1e0399053c994038107409b2bdfe7eb` (Enterprise PR #527 merge).
+- Public PR #661 advanced to exact head `7c77df9b719648921173adc8b784ffffec9a28a4`. The source guard now blanks Rust comments while preserving string literals when checking operation-specific preflight capabilities, and separately masks strings/comments before checking that `fresh_snapshot` is a code identifier. This closes two static-check false-positive paths where comments could otherwise supply the evidence.
+- New negative tests cover a comment-supplied `fresh_snapshot` and a comment-supplied operation capability. The test class is placed before the unittest entrypoint. Commits: `af75a86b111086325b7c23efccb854e330be427f`, `4c3f6cf3f4712a7d6931546b98447d83763bdf07`, `1e6573495d2a567ea69c43b396010bb2ad9862aa`, `e0802d8c006609a35d23ef739d4ae4ce45461445`, `7c77df9b719648921173adc8b784ffffec9a28a4`. Changed files remain `scripts/check_native_ipc_sensitive_boundaries.py` and `scripts/test_native_ipc_sensitive_boundaries.py`.
+- Exact-head workflows for `7c77df9b719648921173adc8b784ffffec9a28a4` were in progress/pending at the last inspection: IPC parity `53081096538`, security watch `53081096563`, CodeQL `53081096543`, SBOM `53081096517`, installer size `53081096530`, preview installer workflow `53081096527`, CI `53081096583`. No local execution or test pass is claimed for this head.
+- The prior #661 head `94c341a12ae550c8e450939042f30a38ad383455` had Rust core, lint, frontend, Linux/Windows/macOS native tests and IPC parity passing; Rust dependency audit failed. The source-guard tests at an intermediate head had failures, so the follow-up commits must be evaluated only on the latest exact head.
+- Public main CI run `52938428626` failed; job inspection showed Rust core tests, Rust lint, workflow lint, frontend audit/build and Linux/Windows/macOS native tests passed, while the Rust dependency security audit failed. Public main CodeQL `53058066320` and parser fuzz smoke `53051297209` passed on `2da3e45bd7f7475b59fa113fff996e63030af3ea`.
+- RustSec advisory refresh includes RUSTSEC-2026-0752 for `zbus` (issued 1 January 2027; patched `^5.19.3` or `>=6.12.0`) and RUSTSEC-2026-0751 for `zgvariant` (issued 1 January 2027; patched `>=2.1.0`). These are new public advisories and must be checked against actual resolved/locked graphs; do not infer active runtime reachability from lockfile presence alone. The existing zbus 4.x dependency line has no fix for the newly reported deadlock advisory; migration compatibility and actual dependency activation require Cargo resolver and integration validation. Official records: https://rustsec.org/advisories/RUSTSEC-2026-0752.html and https://rustsec.org/advisories/RUSTSEC-2026-0751.html.
+- Enterprise latest main CI run `53077190338` passed on `9039714fe1e0399053c994038107409b2bdfe7eb`. Enterprise PR #526's dependency audit on `71a21dd82b4e39a59fddd50bbcca6a73fd0eeba4` failed; the Enterprise owner must reconcile this with the new RustSec advisories and current main lockfiles.
+- Scope remains limited: #661 static source guard and tests do not complete #120's command-by-command runtime authorization, denial-before-side-effect, receipt or integration acceptance criteria. #70 installed-package PDF/navigation/device matrix remains unverified. No release readiness is claimed.
+- Verification limits: GitHub Actions evidence only; no local Python/Rust execution, Cargo-generated lockfile update, independent review, physical-device testing or human testing is claimed.
+### 2027-01-01 — duplicate cancellation-test reconciliation and refreshed exact-head CI
+
+- Public PR #667 (5a17a1973f62e9606dd32e232550478a4f91dc04) was closed unmerged after diff review found the same active Ollama model-pull response-stream close assertion already proposed in draft PR #628. #628 is the canonical existing change; #667 added a second standalone test instead of strengthening the existing test and is not to be merged. PR #628 remains open/draft on stale base 8049197557e5e0ea23995c8c553565735146d605; it needs a fresh-base review and exact-head checks before acceptance.
+- The closed #667 head's hosted CI showed Rust lint, workflow lint, React/TypeScript build, Rust core tests, Windows/Ubuntu/macOS native tests, frontend dependency audit, CodeQL, SBOM, security watch, Android compatibility and installer-size audit passing. The aggregate Rust dependency audit failed: four vulnerabilities were reported in the locked desktop dependency set — zbus 4.4.0 (RUSTSEC-2026-0724, -0740 and -0752) and zvariant 4.2.0 (RUSTSEC-2026-0741). The log also reported yanked serde 1.0.229 family entries and allowed unmaintained/unsound warnings. Do not infer active runtime reachability solely from Cargo.lock; the #665 reverse-tree diagnostic distinguishes locked packages from the resolved active graph. This test-only PR did not modify or remediate dependencies.
+- Public main remains 2da3e45bd7f7475b59fa113fff996e63030af3ea. The push-triggered main workflow listing includes successful UJANI CI, SBOM and CodeQL runs on this SHA; separate pull-request exact-head RustSec evidence above remains a failing gate and must not be conflated with a green aggregate run on another event/head.
+- Enterprise main remains 9039714fe1e0399053c994038107409b2bdfe7eb. Its current push workflow evidence: CodeQL and SBOM passed; the Enterprise CI aggregate failed because the macOS policy-test job was cancelled, while Ubuntu and Windows policy tests and PostgreSQL 16/17 tenant-isolation jobs passed. The separate Enterprise Rust dependency audit failed. Keep both the cancelled macOS verification and RustSec audit as open gates; do not call Enterprise CI fully green.
+- No dependency was upgraded, no advisory was allow-listed, and no PR was merged. No local Cargo execution, runtime integration, installed-device validation, release or human-testing evidence is claimed.
+### 2027-01-02 — Ollama pending-request cancellation regression and live PR reconciliation
+
+- Public main remains `2da3e45bd7f7475b59fa113fff996e63030af3ea`; Enterprise main remains `9039714fe1e0399053c994038107409b2bdfe7eb`. Both repositories' default branch is `main`. Latest recent-commit listings still point to these main SHAs; feature-branch activity does not imply a main-branch advance.
+- Public PR #668 adds a missing assertion to the existing `pull_cancellation_aborts_a_pending_http_response` test in `apps/desktop/src-tauri/src/ollama.rs`: the loopback test server fully drains the HTTP request headers/body before waiting for the client socket to close, avoiding a false failure caused by unread request bytes. Response headers remain deliberately withheld; after cancellation the test requires the active request connection to close within a bounded interval. This tests actual HTTP teardown rather than only observing an outer task cancellation error, and complements (does not duplicate) the active-progress-stream close test proposed in PR #628. Latest commit `3ab9f50bf229e76f22820ac18235781230c418e9`; file blob `ce6ee8d4b99d527f5ae2d9b1a4f9044c94c2e315`; PR #668 is draft/open against current main. Exact-head workflows had not yet appeared at the last poll; no local Cargo execution is claimed.
+- Public PR #662 remains draft/open at `9321fcff65923833883264721ed281c8464741bc`, current main base, with UJANI CI, CodeQL, SBOM, security watch and installer-size workflows passing on that exact head; preview installer was skipped by policy. It adds signature-tampering negative vectors to the shared task-contract validator, not runtime authenticated dispatch.
+- Public PR #661 remains draft/open at `7c77df9b719648921173adc8b784ffffec9a28a4`; selected-folder preview static source guards do not close issue #120's full command-by-command runtime authorization and receipt requirements. Public PR #655 remains open for Linux PDF worker deny-boundary hardening; issue #70 remains blocked on installed-package and OS-enforcement evidence, especially Windows/macOS isolation and real-device freeze/navigation recovery.
+- Public main CI evidence previously recorded for SHA `2da3e45...` includes passing Rust core, lint, workflow lint, frontend audit/build and Linux/Windows/macOS native test jobs in run 51795790325; its dependency-audit job result belongs to that run/head and must be refreshed against the current advisory database before being called current. Enterprise main CI run 52765602350 had Linux/Windows policy and PostgreSQL 16/17 jobs pass, macOS policy job cancelled; separate dependency audit run 52765602349 failed. Enterprise #90, #353 and #356 remain open for authenticated self-hosted service, identity-bound tenant context and independent consent anti-rollback anchoring.
+- Fresh RustSec public information checked 2 January: RUSTSEC-2026-0752 (zbus deadlock; no fix for zbus 4, fixed in 5.19.3 / 6.12.0) and RUSTSEC-2026-0751 (zgvariant denial-of-service) were issued 1 January, in addition to the 29 December zbus/zvariant advisories. Resolve by reproducible dependency-graph/Cargo lockfile work; do not suppress findings or infer active runtime reachability from lockfile presence alone. Official current listing: https://rustsec.org/categories/denial-of-service.html.
+- No PR was merged and no release/device/integration test was performed in this reconciliation. Distinguish source changes, hosted exact-head CI, end-to-end service integration and physical-device evidence.
