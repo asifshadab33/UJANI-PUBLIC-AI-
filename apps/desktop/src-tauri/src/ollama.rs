@@ -1390,12 +1390,46 @@ mod tests {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
         let (accepted_tx, accepted_rx) = tokio::sync::oneshot::channel();
+        let (closed_tx, closed_rx) = tokio::sync::oneshot::channel();
         let server = tokio::spawn(async move {
             let (mut stream, _) = listener.accept().await.unwrap();
-            let mut request = [0_u8; 2048];
-            let _ = stream.read(&mut request).await;
+            let mut request = Vec::new();
+            let mut buffer = [0_u8; 1024];
+            let mut header_end = None;
+            let mut content_length = 0usize;
+            loop {
+                let count = stream.read(&mut buffer).await.unwrap();
+                if count == 0 {
+                    return;
+                }
+                request.extend_from_slice(&buffer[..count]);
+                if header_end.is_none() {
+                    if let Some(position) = request.windows(4).position(|window| window == b"\\r\\n\\r\\n") {
+                        let header = String::from_utf8_lossy(&request[..position]);
+                        content_length = header.lines().find_map(|line| {
+                            let (name, value) = line.split_once(':')?;
+                            if name.eq_ignore_ascii_case("content-length") {
+                                value.trim().parse::<usize>().ok()
+                            } else {
+                                None
+                            }
+                        }).unwrap_or(0);
+                        header_end = Some(position + 4);
+                    }
+                }
+                if header_end.is_some_and(|end| request.len() >= end.saturating_add(content_length)) {
+                    break;
+                }
+            }
             let _ = accepted_tx.send(());
-            tokio::time::sleep(Duration::from_secs(5)).await;
+            // Keep the response headers pending. The client must close its active
+            // request connection when cancellation wins the in-flight send.
+            let mut probe = [0_u8; 1];
+            let closed = matches!(
+                tokio::time::timeout(Duration::from_secs(3), stream.read(&mut probe)).await,
+                Ok(Ok(0)) | Ok(Err(_))
+            );
+            let _ = closed_tx.send(closed);
         });
 
         let client = build_client(Some(Duration::from_secs(30))).unwrap();
@@ -1416,7 +1450,12 @@ mod tests {
         cancellation.cancel();
         let result = tokio::time::timeout(Duration::from_secs(3), pull).await.unwrap().unwrap();
         assert!(result.unwrap_err().contains("cancelled"));
-        server.abort();
+        assert!(
+            tokio::time::timeout(Duration::from_secs(3), closed_rx)
+                .await.unwrap().unwrap(),
+            "cancellation must close the pending Ollama HTTP request connection"
+        );
+        server.await.unwrap();
     }
 
     #[tokio::test]
