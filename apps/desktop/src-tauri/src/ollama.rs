@@ -1393,8 +1393,34 @@ mod tests {
         let (closed_tx, closed_rx) = tokio::sync::oneshot::channel();
         let server = tokio::spawn(async move {
             let (mut stream, _) = listener.accept().await.unwrap();
-            let mut request = [0_u8; 2048];
-            let _ = stream.read(&mut request).await;
+            let mut request = Vec::new();
+            let mut buffer = [0_u8; 1024];
+            let mut header_end = None;
+            let mut content_length = 0usize;
+            loop {
+                let count = stream.read(&mut buffer).await.unwrap();
+                if count == 0 {
+                    return;
+                }
+                request.extend_from_slice(&buffer[..count]);
+                if header_end.is_none() {
+                    if let Some(position) = request.windows(4).position(|window| window == b"\\r\\n\\r\\n") {
+                        let header = String::from_utf8_lossy(&request[..position]);
+                        content_length = header.lines().find_map(|line| {
+                            let (name, value) = line.split_once(':')?;
+                            if name.eq_ignore_ascii_case("content-length") {
+                                value.trim().parse::<usize>().ok()
+                            } else {
+                                None
+                            }
+                        }).unwrap_or(0);
+                        header_end = Some(position + 4);
+                    }
+                }
+                if header_end.is_some_and(|end| request.len() >= end.saturating_add(content_length)) {
+                    break;
+                }
+            }
             let _ = accepted_tx.send(());
             // Keep the response headers pending. The client must close its active
             // request connection when cancellation wins the in-flight send.
